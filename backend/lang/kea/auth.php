@@ -8,4 +8,5 @@ return [
     'otp_throttled' => 'Spera :seconds sigundu antis di pidi utru kodigu.',
     'phone_invalid' => 'Numeru di telefoni ka sertu. Usa un numeru di Guine-Bisau (ezemplu: 955 12 34 56).',
     'account_disabled' => 'Es konta i disativadu.',
+    'forbidden' => 'Bu ka tene asesu a es parti.',
 ];

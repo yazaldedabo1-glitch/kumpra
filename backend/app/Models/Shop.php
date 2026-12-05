@@ -23,6 +23,7 @@ class Shop extends Model
         'logo_path',
         'neighborhood',
         'status',
+        'status_reason',
         'verified_at',
         'verified_by',
         'commission_bps',
