@@ -15,6 +15,6 @@ class HealthTest extends TestCase
 
     public function test_user_endpoint_requires_authentication(): void
     {
-        $this->getJson('/api/v1/user')->assertUnauthorized();
+        $this->getJson('/api/v1/me')->assertUnauthorized();
     }
 }
