@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'unavailable' => 'Ce produit n\'est plus disponible.',
+    'insufficient_stock' => 'Stock insuffisant : il en reste :stock.',
+    'cart_empty' => 'Votre panier est vide.',
+    'cart_has_problems' => 'Un article du panier n\'est plus disponible dans la quantité demandée (:product). Mettez votre panier à jour.',
+    'outside_delivery_zone' => 'Pour l\'instant, nous livrons uniquement à Bissau.',
+    'placed' => 'Commande enregistrée ! Vous paierez à la livraison.',
+    'not_cancellable' => 'Cette commande ne peut plus être annulée.',
+    'sms_placed' => 'Kumpra : commande :reference enregistrée. Total à payer à la livraison : :total XOF. Merci !',
+    'sms_seller_new_order' => 'Kumpra : nouvelle commande :reference (:count article(s)). Préparez-la dans votre espace vendeur.',
+];

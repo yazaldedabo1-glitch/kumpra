@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
 use App\Http\Controllers\Api\V1\Seller\ProductImageController;
 use App\Http\Controllers\Api\V1\SellerShopController;
@@ -31,12 +35,26 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+        Route::apiResource('addresses', AddressController::class)->except('show');
+
+        Route::get('/cart', [CartController::class, 'show']);
+        Route::post('/cart/items', [CartController::class, 'add']);
+        Route::patch('/cart/items/{item}', [CartController::class, 'update']);
+        Route::delete('/cart/items/{item}', [CartController::class, 'remove']);
+        Route::delete('/cart', [CartController::class, 'clear']);
+
+        Route::get('/orders', [OrderController::class, 'index']);
+        Route::post('/orders', [OrderController::class, 'store']);
+        Route::get('/orders/{order}', [OrderController::class, 'show']);
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+
         // espace vendeur : tout utilisateur connecté peut demander l'ouverture d'une boutique
         Route::prefix('seller')->group(function () {
             Route::get('/shop', [SellerShopController::class, 'show']);
             Route::post('/shop', [SellerShopController::class, 'store']);
             Route::patch('/shop', [SellerShopController::class, 'update']);
             Route::apiResource('products', SellerProductController::class);
+            Route::get('/orders', [SellerOrderController::class, 'index']);
             Route::post('/products/{product}/images', [ProductImageController::class, 'store']);
             Route::put('/products/{product}/images/order', [ProductImageController::class, 'reorder']);
             Route::delete('/products/{product}/images/{image}', [ProductImageController::class, 'destroy']);

@@ -1,0 +1,14 @@
+<?php
+
+// Kriol da Guiné-Bissau : traductions à faire relire par un locuteur natif.
+return [
+    'unavailable' => 'Es produtu ka sta mas disponivel.',
+    'insufficient_stock' => 'Stok ka tchiga: i sobra :stock.',
+    'cart_empty' => 'Bu karinhu sta limpu.',
+    'cart_has_problems' => 'Un kusa di bu karinhu ka sta mas na kantidadi ku bu pidi (:product). Atualiza bu karinhu.',
+    'outside_delivery_zone' => 'Pa gosi no ta intrega son na Bisau.',
+    'placed' => 'Bu ingomenda rejistadu! Bu na paga na intrega.',
+    'not_cancellable' => 'Es ingomenda ka pudi mas kansela.',
+    'sms_placed' => 'Kumpra: ingomenda :reference rejistadu. Total pa paga na intrega: :total XOF. Obrigadu!',
+    'sms_seller_new_order' => 'Kumpra: ingomenda nobu :reference (:count kusa). Prepara el na bu spasu di bendedor.',
+];

@@ -26,5 +26,20 @@ return [
         'max_upload_kb' => 8192,
     ],
 
+    'orders' => [
+        'default_commission_bps' => (int) env('DEFAULT_COMMISSION_BPS', 1000), // 10 %
+        // moyens de paiement proposés au client ; orange_money viendra ensuite
+        'payment_methods' => ['cash_on_delivery'],
+        'max_quantity_per_item' => 20,
+    ],
+
+    'delivery' => [
+        // zone de livraison du MVP : Bissau (centre et rayon)
+        'zone_center' => [11.8636, -15.5977],
+        'zone_radius_km' => (float) env('DELIVERY_ZONE_RADIUS_KM', 15),
+        'base_fee' => (int) env('DELIVERY_BASE_FEE', 1000), // XOF, première boutique
+        'extra_shop_fee' => (int) env('DELIVERY_EXTRA_SHOP_FEE', 500), // XOF par boutique supplémentaire
+    ],
+
     'locales' => ['pt', 'kea', 'fr'],
 ];

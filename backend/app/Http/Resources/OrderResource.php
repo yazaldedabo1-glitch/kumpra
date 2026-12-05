@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\MissingValue;
+
+/** @mixin Order */
+class OrderResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $delivery = $this->whenLoaded('deliveries', fn () => $this->deliveries->sortByDesc('id')->first());
+
+        return [
+            'reference' => $this->reference,
+            'status' => $this->status,
+            'payment_method' => $this->payment_method,
+            'subtotal' => $this->subtotal,
+            'delivery_fee' => $this->delivery_fee,
+            'total' => $this->total,
+            'currency' => 'XOF',
+            'delivery_address' => [
+                'neighborhood' => $this->delivery_neighborhood,
+                'landmark' => $this->delivery_landmark,
+                'latitude' => (float) $this->delivery_latitude,
+                'longitude' => (float) $this->delivery_longitude,
+                'phone' => $this->delivery_phone,
+            ],
+            'notes' => $this->notes,
+            'shops' => $this->whenLoaded('items', fn () => $this->items->groupBy('shop_id')->map(fn ($items) => [
+                'shop' => $items->first()->relationLoaded('shop') ? ['id' => $items->first()->shop->id, 'name' => $items->first()->shop->name] : ['id' => $items->first()->shop_id],
+                'items' => $items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'variant_id' => $item->product_variant_id,
+                    'product_name' => $item->product_name,
+                    'attributes' => $item->variant_attributes,
+                    'unit_price' => $item->unit_price,
+                    'quantity' => $item->quantity,
+                    'line_total' => $item->line_total,
+                    'status' => $item->status,
+                ])->values(),
+            ])->values()),
+            'delivery' => $this->when($delivery !== null && ! $delivery instanceof MissingValue, fn () => [
+                'status' => $delivery->status,
+                'cash_to_collect' => $delivery->cash_to_collect,
+                'delivered_at' => $delivery->delivered_at,
+            ]),
+            'cancelled_at' => $this->cancelled_at,
+            'cancellation_reason' => $this->cancellation_reason,
+            'created_at' => $this->created_at,
+        ];
+    }
+}
