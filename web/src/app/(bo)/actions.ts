@@ -1,0 +1,132 @@
+'use server';
+// Actions serveur de l'espace vendeur et de l'admin : chaque formulaire appelle l'API
+// puis revient sur la page avec un message (?ok=… ou ?erro=…).
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { ApiError, LOCALE_COOKIE, TOKEN_COOKIE, api } from '@/lib/bo/api.ts';
+import type { User } from '@/lib/bo/types.ts';
+import { parseVariants } from '@/lib/bo/forms.ts';
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+// Chemin interne uniquement (pas de redirection vers un autre site) ; garde les filtres, retire l'ancien message.
+const safePath = (to: string) => {
+  if (!to.startsWith('/') || to.startsWith('//') || to.includes('\\')) return '';
+  const url = new URL(to, 'http://x');
+  url.searchParams.delete('ok');
+  url.searchParams.delete('erro');
+  return url.pathname + url.search;
+};
+const back = (f: FormData) => safePath(str(f, '_back')) || '/vendedor';
+const withMsg = (path: string, key: 'ok' | 'erro', msg: string) => `${path}${path.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}`;
+
+async function run(f: FormData, call: () => Promise<unknown>, okMsg = '1') {
+  const path = back(f);
+  try {
+    await call();
+  } catch (e) {
+    if (e instanceof ApiError) redirect(withMsg(path, 'erro', e.firstMessage));
+    throw e;
+  }
+  // _done : page où revenir après un succès (sinon la page du formulaire)
+  const done = safePath(str(f, '_done')) || path;
+  revalidatePath(done.split('?')[0]);
+  redirect(withMsg(done, 'ok', okMsg));
+}
+
+// --- connexion ---
+export async function requestCode(f: FormData) {
+  const phone = str(f, 'phone');
+  let res: { phone: string; message: string };
+  try {
+    res = await api('POST', '/auth/otp/request', { phone }, { auth: false });
+  } catch (e) {
+    if (e instanceof ApiError) redirect(withMsg('/entrar', 'erro', e.firstMessage));
+    throw e;
+  }
+  redirect(`/entrar?tel=${encodeURIComponent(res.phone)}&msg=${encodeURIComponent(res.message)}`);
+}
+
+export async function verifyCode(f: FormData) {
+  const phone = str(f, 'phone');
+  let res: { token: string; user: User };
+  try {
+    res = await api('POST', '/auth/otp/verify', { phone, code: str(f, 'code'), device_name: 'Kumpra web' }, { auth: false });
+  } catch (e) {
+    if (e instanceof ApiError) redirect(`/entrar?tel=${encodeURIComponent(phone)}&erro=${encodeURIComponent(e.firstMessage)}`);
+    throw e;
+  }
+  (await cookies()).set(TOKEN_COOKIE, res.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+  redirect(res.user.role === 'admin' ? '/admin' : '/vendedor');
+}
+
+export async function logout() {
+  try { await api('POST', '/auth/logout'); } catch { /* jeton déjà invalide */ }
+  (await cookies()).delete(TOKEN_COOKIE);
+  redirect('/entrar');
+}
+
+export async function setLocale(f: FormData) {
+  (await cookies()).set(LOCALE_COOKIE, str(f, 'locale'), { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+  redirect(back(f));
+}
+
+// --- vendeur ---
+export async function saveShop(f: FormData) {
+  const body = { name: str(f, 'name'), neighborhood: str(f, 'neighborhood'), description: str(f, 'description') || null, whatsapp: str(f, 'whatsapp') || null };
+  await run(f, () => api(str(f, '_method') === 'PATCH' ? 'PATCH' : 'POST', '/seller/shop', body));
+}
+
+export async function saveProduct(f: FormData) {
+  const id = str(f, 'id');
+  const body = {
+    name: str(f, 'name'),
+    description: str(f, 'description') || null,
+    category_id: Number(str(f, 'category_id')),
+    draft: str(f, 'intent') === 'draft',
+    variants: parseVariants(f),
+  };
+  await run(f, () => api(id ? 'PUT' : 'POST', id ? `/seller/products/${id}` : '/seller/products', body));
+}
+
+export async function uploadImage(f: FormData) {
+  const data = new FormData();
+  data.set('image', f.get('image') as Blob);
+  await run(f, () => api('POST', `/seller/products/${str(f, 'id')}/images`, data));
+}
+
+export async function archiveProduct(f: FormData) {
+  await run(f, () => api('DELETE', `/seller/products/${str(f, 'id')}`));
+}
+
+export async function sellerOrderAction(f: FormData) {
+  const action = str(f, 'action') === 'ready' ? 'ready' : 'confirm';
+  await run(f, () => api('POST', `/seller/orders/${encodeURIComponent(str(f, 'reference'))}/${action}`));
+}
+
+// --- admin ---
+export async function reviewShop(f: FormData) {
+  const action = ['approve', 'reject', 'suspend'].includes(str(f, 'action')) ? str(f, 'action') : 'approve';
+  await run(f, () => api('POST', `/admin/shops/${Number(str(f, 'id'))}/${action}`, { reason: str(f, 'reason') || undefined }));
+}
+
+export async function reviewProduct(f: FormData) {
+  const action = str(f, 'action') === 'reject' ? 'reject' : 'approve';
+  await run(f, () => api('POST', `/admin/products/${Number(str(f, 'id'))}/${action}`, { reason: str(f, 'reason') || undefined }));
+}
+
+export async function assignCourier(f: FormData) {
+  await run(f, () => api('POST', `/admin/orders/${encodeURIComponent(str(f, 'reference'))}/assign`, { courier_id: Number(str(f, 'courier_id')) }));
+}
+
+export async function cancelOrder(f: FormData) {
+  await run(f, () => api('POST', `/admin/orders/${encodeURIComponent(str(f, 'reference'))}/cancel`, { reason: str(f, 'reason') }));
+}
+
+export async function createCourier(f: FormData) {
+  await run(f, () => api('POST', '/admin/couriers', { name: str(f, 'name'), phone: str(f, 'phone') }));
+}
+
+export async function reconcileCash(f: FormData) {
+  await run(f, () => api('POST', `/admin/deliveries/${Number(str(f, 'id'))}/reconcile`));
+}
