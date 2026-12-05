@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
+use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
@@ -55,6 +57,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('/shop', [SellerShopController::class, 'update']);
             Route::apiResource('products', SellerProductController::class);
             Route::get('/orders', [SellerOrderController::class, 'index']);
+            Route::post('/orders/{order}/confirm', [SellerOrderController::class, 'confirm']);
+            Route::post('/orders/{order}/ready', [SellerOrderController::class, 'ready']);
             Route::post('/products/{product}/images', [ProductImageController::class, 'store']);
             Route::put('/products/{product}/images/order', [ProductImageController::class, 'reorder']);
             Route::delete('/products/{product}/images/{image}', [ProductImageController::class, 'destroy']);
@@ -72,6 +76,24 @@ Route::prefix('v1')->group(function () {
             Route::post('/products/{product}/reject', [AdminProductController::class, 'reject']);
 
             Route::apiResource('categories', AdminCategoryController::class)->except('show');
+
+            Route::get('/orders', [AdminOrderController::class, 'index']);
+            Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
+            Route::post('/orders/{order}/assign', [AdminOrderController::class, 'assign']);
+            Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel']);
+            Route::get('/couriers', [AdminOrderController::class, 'couriers']);
+            Route::post('/couriers', [AdminOrderController::class, 'storeCourier']);
+            Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
+            Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
+        });
+
+        Route::prefix('courier')->middleware('role:courier')->group(function () {
+            Route::get('/deliveries', [CourierDeliveryController::class, 'index']);
+            Route::get('/cash', [CourierDeliveryController::class, 'cash']);
+            Route::get('/deliveries/{delivery}', [CourierDeliveryController::class, 'show']);
+            Route::post('/deliveries/{delivery}/pickup', [CourierDeliveryController::class, 'pickUp']);
+            Route::post('/deliveries/{delivery}/deliver', [CourierDeliveryController::class, 'deliver']);
+            Route::post('/deliveries/{delivery}/fail', [CourierDeliveryController::class, 'fail']);
         });
     });
 });
