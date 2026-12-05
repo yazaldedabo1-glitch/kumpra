@@ -1,0 +1,108 @@
+// Catalogue de la vitrine : API Laravel si API_URL est défini, sinon données de démonstration.
+import type { Locale } from './i18n.ts';
+import { demoCategories, demoProducts } from './demo.ts';
+
+export interface Category {
+  id: number;
+  slug: string;
+  name: string;
+  icon: string;
+}
+
+export interface Variant {
+  id: number;
+  label: string;
+  price: number;
+  compareAtPrice: number | null;
+  stock: number;
+}
+
+export interface ShopSummary {
+  slug: string;
+  name: string;
+  neighborhood: string;
+  rating?: number;
+  reviews?: number;
+  sales?: number;
+}
+
+export interface Product {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  categorySlug: string;
+  shop: ShopSummary;
+  variants: Variant[];
+  images: { url: string; thumbUrl: string; width: number; height: number }[];
+}
+
+const apiUrl = (process.env.API_URL ?? '').replace(/\/$/, '');
+export const usingDemoData = apiUrl === '';
+
+async function api<T>(path: string, locale: Locale): Promise<T | null> {
+  const res = await fetch(`${apiUrl}${path}`, {
+    headers: { Accept: 'application/json', 'Accept-Language': locale },
+    next: { revalidate: 300 },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`API ${path}: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+// --- Conversion des réponses de l'API (API Resources Laravel) ---
+interface ApiVariant { id: number; attributes: Record<string, string> | null; price: number; compare_at_price: number | null; stock: number }
+interface ApiProduct {
+  id: number; slug: string; name: string; description: string | null;
+  category?: { slug: string } | null;
+  shop?: { slug: string; name: string; neighborhood: string | null };
+  variants?: ApiVariant[];
+  images?: { url: string; thumb_url: string; width: number; height: number }[];
+}
+
+export function variantLabel(attributes: Record<string, string> | null): string {
+  const values = Object.values(attributes ?? {}).filter(Boolean);
+  return values.length ? values.join(' · ') : '—';
+}
+
+function fromApi(p: ApiProduct): Product {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description ?? '',
+    categorySlug: p.category?.slug ?? '',
+    shop: { slug: p.shop?.slug ?? '', name: p.shop?.name ?? '', neighborhood: p.shop?.neighborhood ?? '' },
+    variants: (p.variants ?? []).map((v) => ({ id: v.id, label: variantLabel(v.attributes), price: v.price, compareAtPrice: v.compare_at_price, stock: v.stock })),
+    images: (p.images ?? []).map((i) => ({ url: i.url, thumbUrl: i.thumb_url, width: i.width, height: i.height })),
+  };
+}
+
+// --- Fonctions utilisées par les pages ---
+export async function getCategories(locale: Locale): Promise<Category[]> {
+  if (usingDemoData) return demoCategories.map((c) => ({ id: c.id, slug: c.slug, icon: c.icon, name: c.names[locale] }));
+  const res = await api<{ data: { id: number; slug: string; name: string; icon: string | null }[] }>('/categories', locale);
+  return (res?.data ?? []).map((c) => ({ id: c.id, slug: c.slug, name: c.name, icon: c.icon ?? '' }));
+}
+
+export async function getProducts(locale: Locale, opts: { category?: string; perPage?: number } = {}): Promise<Product[]> {
+  if (usingDemoData) return demoProducts.filter((p) => !opts.category || p.categorySlug === opts.category).slice(0, opts.perPage ?? 48);
+  const params = new URLSearchParams({ per_page: String(opts.perPage ?? 24) });
+  if (opts.category) params.set('category', opts.category);
+  const res = await api<{ data: ApiProduct[] }>(`/products?${params}`, locale);
+  return (res?.data ?? []).map(fromApi);
+}
+
+export async function getProduct(locale: Locale, slug: string): Promise<Product | null> {
+  if (usingDemoData) return demoProducts.find((p) => p.slug === slug) ?? null;
+  const res = await api<{ data: ApiProduct }>(`/products/${encodeURIComponent(slug)}`, locale);
+  return res ? fromApi(res.data) : null;
+}
+
+export function priceFrom(p: Product): number {
+  return Math.min(...p.variants.map((v) => v.price));
+}
+
+export function inStock(p: Product): boolean {
+  return p.variants.some((v) => v.stock > 0);
+}

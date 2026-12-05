@@ -1,0 +1,117 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Header } from '@/components/Header.tsx';
+import { Footer } from '@/components/Footer.tsx';
+import { Icon } from '@/components/Icon.tsx';
+import { Photo } from '@/components/Photo.tsx';
+import { getCategories, getProduct, getProducts, inStock, priceFrom } from '@/lib/catalog.ts';
+import { fcfa, whatsappLink } from '@/lib/format.ts';
+import { type Locale, htmlLang, locales, t } from '@/lib/i18n.ts';
+import { siteUrl, whatsappNumber } from '@/lib/site.ts';
+
+export async function generateStaticParams({ params }: { params: { locale: Locale } }) {
+  return (await getProducts(params.locale, { perPage: 100 })).map((p) => ({ slug: p.slug }));
+}
+
+// Balises Open Graph : l'aperçu WhatsApp / Facebook montre photo, nom et prix.
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
+  const { locale, slug } = await params;
+  const product = await getProduct(locale, slug);
+  if (!product) return {};
+  const title = `${product.name} · ${fcfa(priceFrom(product))}`;
+  const image = product.images[0];
+  return {
+    title,
+    description: product.description,
+    alternates: { canonical: `/${locale}/p/${slug}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}/p/${slug}`])) },
+    openGraph: { title, description: product.description, locale: htmlLang[locale], images: image ? [{ url: image.url, width: image.width, height: image.height }] : [] },
+  };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
+  const { locale, slug } = await params;
+  const [categories, product] = await Promise.all([getCategories(locale), getProduct(locale, slug)]);
+  if (!product) notFound();
+  const category = categories.find((c) => c.slug === product.categorySlug);
+  const url = `${siteUrl}/${locale}/p/${slug}`;
+  const orderText = `${t(locale, 'order_message')} ${product.name} (${fcfa(priceFrom(product))})\n${url}`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    image: product.images.map((i) => i.url),
+    offers: product.variants.map((v) => ({
+      '@type': 'Offer',
+      name: v.label,
+      price: v.price,
+      priceCurrency: 'XOF',
+      availability: v.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      seller: { '@type': 'Organization', name: product.shop.name },
+    })),
+  };
+
+  return (
+    <>
+      <Header locale={locale} categories={categories} path={`/p/${slug}`} />
+      <main className="wrap section">
+        <nav className="crumbs">
+          <Link href={`/${locale}`}>{t(locale, 'home')}</Link>
+          {category && <> › <Link href={`/${locale}/c/${category.slug}`}>{category.name}</Link></>}
+        </nav>
+        <article className="product">
+          <div className="product-photo">
+            <Photo product={product} icon={category?.icon ?? ''} />
+            <span className="pill pill-white"><Icon name="camera" size={14} /> {t(locale, 'real_photos')}</span>
+          </div>
+          <div className="product-info">
+            <h1>{product.name}</h1>
+            <p className="price big">{fcfa(priceFrom(product))}</p>
+            <p className="muted">{product.description}</p>
+
+            {product.variants.length > 1 && (
+              <>
+                <h2 className="label">{t(locale, 'options')}</h2>
+                <ul className="variants">
+                  {product.variants.map((v) => (
+                    <li key={v.id} className={v.stock > 0 ? undefined : 'out'}>
+                      <span>{v.label}</span>
+                      <span>{v.stock > 0 ? fcfa(v.price) : t(locale, 'out_of_stock')}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <div className="box">
+              <div className="row"><strong>{product.shop.name}</strong><span className="ok"><Icon name="check" size={16} /> {t(locale, 'verified')}</span></div>
+              <p className="small muted">
+                {t(locale, 'sold_by')} {product.shop.name} · {product.shop.neighborhood}
+                {product.shop.rating ? <> · <Icon name="star" size={13} className="star" /> {product.shop.rating.toLocaleString(htmlLang[locale])} ({product.shop.reviews} {t(locale, 'reviews')}) · {product.shop.sales} {t(locale, 'sales')}</> : null}
+              </p>
+            </div>
+            <div className="box">
+              <div className="row"><span><Icon name="moto" size={18} /> {t(locale, 'delivery_bissau')}</span><strong>{fcfa(1000)}</strong></div>
+              <p className="small muted">{t(locale, 'delivery_note')}</p>
+            </div>
+
+            <div className="actions">
+              {inStock(product) ? (
+                <a className="btn btn-whatsapp" href={whatsappLink(whatsappNumber, orderText)} target="_blank" rel="noopener">
+                  <Icon name="whatsapp" /> {t(locale, 'order_whatsapp')}
+                </a>
+              ) : (
+                <span className="btn disabled">{t(locale, 'out_of_stock')}</span>
+              )}
+              <a className="btn btn-outline" href={`https://wa.me/?text=${encodeURIComponent(`${product.name}\n${url}`)}`} target="_blank" rel="noopener">
+                <Icon name="share" size={18} /> {t(locale, 'share')}
+              </a>
+            </div>
+          </div>
+        </article>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      </main>
+      <Footer locale={locale} />
+    </>
+  );
+}
