@@ -6,12 +6,13 @@ import { ProductCard } from '@/components/ProductCard.tsx';
 import { getCategories, getProducts } from '@/lib/catalog.ts';
 import { type Locale, locales, t } from '@/lib/i18n.ts';
 
-export async function generateStaticParams({ params }: { params: { locale: Locale } }) {
-  return (await getCategories(params.locale)).map((c) => ({ slug: c.slug }));
+export async function generateStaticParams({ params }: { params: { locale: string } }) {
+  return (await getCategories(params.locale as Locale)).map((c) => ({ slug: c.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
-  const { locale, slug } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
   const category = (await getCategories(locale)).find((c) => c.slug === slug);
   if (!category) return {};
   return {
@@ -20,8 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   };
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
-  const { locale, slug } = await params;
+export default async function CategoryPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
   const categories = await getCategories(locale);
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();

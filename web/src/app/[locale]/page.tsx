@@ -7,13 +7,13 @@ import { getCategories, getProducts } from '@/lib/catalog.ts';
 import { type Locale, locales, t } from '@/lib/i18n.ts';
 import { androidAppUrl } from '@/lib/site.ts';
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }) {
-  const { locale } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = (await params).locale as Locale;
   return { alternates: { canonical: `/${locale}`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])) } };
 }
 
-export default async function Home({ params }: { params: Promise<{ locale: Locale }> }) {
-  const { locale } = await params;
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = (await params).locale as Locale;
   const [categories, products] = await Promise.all([getCategories(locale), getProducts(locale, { perPage: 12 })]);
   const iconOf = (slug: string) => categories.find((c) => c.slug === slug)?.icon ?? '';
 

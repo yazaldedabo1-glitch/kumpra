@@ -9,13 +9,14 @@ import { fcfa, whatsappLink } from '@/lib/format.ts';
 import { type Locale, htmlLang, locales, t } from '@/lib/i18n.ts';
 import { siteUrl, whatsappNumber } from '@/lib/site.ts';
 
-export async function generateStaticParams({ params }: { params: { locale: Locale } }) {
-  return (await getProducts(params.locale, { perPage: 100 })).map((p) => ({ slug: p.slug }));
+export async function generateStaticParams({ params }: { params: { locale: string } }) {
+  return (await getProducts(params.locale as Locale, { perPage: 100 })).map((p) => ({ slug: p.slug }));
 }
 
 // Balises Open Graph : l'aperçu WhatsApp / Facebook montre photo, nom et prix.
-export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
-  const { locale, slug } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
   const product = await getProduct(locale, slug);
   if (!product) return {};
   const title = `${product.name} · ${fcfa(priceFrom(product))}`;
@@ -28,8 +29,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
-  const { locale, slug } = await params;
+export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
   const [categories, product] = await Promise.all([getCategories(locale), getProduct(locale, slug)]);
   if (!product) notFound();
   const category = categories.find((c) => c.slug === product.categorySlug);
