@@ -120,9 +120,10 @@ class CheckoutService
     }
 
     /** Annulation par le client tant que la commande n'est pas partie ; le stock est rendu. */
-    public function cancel(Order $order, string $reason): Order
+    public function cancel(Order $order, string $reason, bool $byAdmin = false): Order
     {
-        if (! $order->isCancellable()) {
+        $allowed = $order->isCancellable() || ($byAdmin && $order->status === OrderStatus::Preparing);
+        if (! $allowed) {
             throw ValidationException::withMessages(['status' => __('orders.not_cancellable')]);
         }
 
@@ -132,7 +133,7 @@ class CheckoutService
             }
             $order->items()->update(['status' => 'cancelled']);
             $order->payments()->where('status', PaymentStatus::Pending)->update(['status' => PaymentStatus::Failed]);
-            $order->deliveries()->update(['status' => DeliveryStatus::Failed, 'failure_reason' => 'cancelled']);
+            $order->deliveries()->whereNotIn('status', [DeliveryStatus::Failed])->update(['status' => DeliveryStatus::Failed, 'failure_reason' => 'cancelled']);
             $order->update([
                 'status' => OrderStatus::Cancelled,
                 'cancelled_at' => now(),

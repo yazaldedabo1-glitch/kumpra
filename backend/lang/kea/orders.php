@@ -11,4 +11,5 @@ return [
     'not_cancellable' => 'Es ingomenda ka pudi mas kansela.',
     'sms_placed' => 'Kumpra: ingomenda :reference rejistadu. Total pa paga na intrega: :total XOF. Obrigadu!',
     'sms_seller_new_order' => 'Kumpra: ingomenda nobu :reference (:count kusa). Prepara el na bu spasu di bendedor.',
+    'sms_confirmed' => 'Kumpra: bu ingomenda :reference konfirmadu pa bendedoris. No na fala bu ora ku i sai pa intrega.',
 ];

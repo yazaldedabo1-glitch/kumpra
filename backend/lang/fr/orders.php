@@ -10,4 +10,5 @@ return [
     'not_cancellable' => 'Cette commande ne peut plus être annulée.',
     'sms_placed' => 'Kumpra : commande :reference enregistrée. Total à payer à la livraison : :total XOF. Merci !',
     'sms_seller_new_order' => 'Kumpra : nouvelle commande :reference (:count article(s)). Préparez-la dans votre espace vendeur.',
+    'sms_confirmed' => 'Kumpra : votre commande :reference est confirmée par les vendeurs. Nous vous préviendrons quand elle partira en livraison.',
 ];

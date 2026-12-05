@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Contracts\SmsSender;
+use App\Models\Address;
+use App\Models\Delivery;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Shop;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class DeliveryFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $sent = [];
+
+    private User $customer;
+
+    private User $admin;
+
+    private User $courier;
+
+    /** @var array<int, Shop> */
+    private array $shops;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->instance(SmsSender::class, new class($this->sent) implements SmsSender
+        {
+            public function __construct(private array &$sent) {}
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = compact('phone', 'message');
+            }
+        });
+
+        $this->customer = User::factory()->create(['locale' => 'fr']);
+        $this->admin = User::factory()->admin()->create();
+        $this->courier = User::factory()->courier()->create(['name' => 'Braima']);
+        $this->shops = [Shop::factory()->verified()->create(), Shop::factory()->verified()->create()];
+    }
+
+    /** Commande de deux boutiques : 10 000 + 2 500, livraison 1 500, total 14 000 XOF. */
+    private function placeOrder(): Order
+    {
+        $address = Address::factory()->for($this->customer)->create(['latitude' => 11.86, 'longitude' => -15.6]);
+        Sanctum::actingAs($this->customer);
+
+        foreach ([[$this->shops[0], 10000], [$this->shops[1], 2500]] as [$shop, $price]) {
+            $variant = ProductVariant::factory()->for(Product::factory()->for($shop))->create(['price' => $price, 'stock' => 5]);
+            $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id])->assertOk();
+        }
+
+        $this->postJson('/api/v1/orders', ['address_id' => $address->id, 'payment_method' => 'cash_on_delivery'])->assertCreated();
+        $this->sent = [];
+
+        return Order::latest('id')->first();
+    }
+
+    private function confirmBySellers(Order $order): void
+    {
+        foreach ($this->shops as $shop) {
+            Sanctum::actingAs($shop->owner);
+            $this->postJson("/api/v1/seller/orders/{$order->reference}/ready")->assertOk();
+        }
+    }
+
+    private function assign(Order $order): int
+    {
+        Sanctum::actingAs($this->admin);
+
+        return $this->postJson("/api/v1/admin/orders/{$order->reference}/assign", ['courier_id' => $this->courier->id])
+            ->assertOk()
+            ->json('data.id');
+    }
+
+    public function test_full_cash_on_delivery_flow(): void
+    {
+        $order = $this->placeOrder();
+
+        // 1. les vendeurs acceptent : la commande n'est confirmée qu'après le dernier
+        Sanctum::actingAs($this->shops[0]->owner);
+        $this->postJson("/api/v1/seller/orders/{$order->reference}/confirm")->assertOk()->assertJsonPath('status', 'pending');
+        Sanctum::actingAs($this->shops[1]->owner);
+        $this->postJson("/api/v1/seller/orders/{$order->reference}/confirm")->assertOk()->assertJsonPath('status', 'confirmed');
+        $this->assertStringContainsString('est confirmée', $this->sent[0]['message']);
+
+        // 2. l'admin affecte un livreur
+        $deliveryId = $this->assign($order);
+        $this->assertSame('preparing', $order->fresh()->status->value);
+
+        // 3. le livreur voit sa course avec le GPS, le repère, les boutiques et le cash à encaisser
+        Sanctum::actingAs($this->courier);
+        $this->getJson('/api/v1/courier/deliveries')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.cash_to_collect', 14000)
+            ->assertJsonPath('data.0.destination.landmark', $order->delivery_landmark)
+            ->assertJsonCount(2, 'data.0.pickups');
+        $this->assertStringContainsString('google.com/maps', $this->getJson("/api/v1/courier/deliveries/{$deliveryId}")->json('data.destination.maps_url'));
+
+        // 4. récupération puis livraison
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup")->assertOk()->assertJsonPath('data.order_status', 'out_for_delivery');
+        $this->assertStringContainsString('Braima', end($this->sent)['message']);
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", ['cash_collected' => 14000])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'delivered')
+            ->assertJsonPath('data.order_status', 'delivered');
+
+        $order->refresh();
+        $this->assertSame('paid', $order->payments->first()->status->value);
+        $this->assertTrue($order->items->every(fn ($item) => $item->status->value === 'delivered'));
+        $this->getJson('/api/v1/courier/cash')->assertJson(['cash_in_hand' => 14000, 'deliveries' => 1]);
+
+        // 5. l'admin récupère le cash du livreur
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/v1/admin/couriers')->assertJsonPath('0.cash_in_hand', 14000);
+        $this->getJson('/api/v1/admin/deliveries/pending-cash')->assertJsonCount(1, 'data');
+        $this->postJson("/api/v1/admin/deliveries/{$deliveryId}/reconcile")->assertOk();
+        $this->postJson("/api/v1/admin/deliveries/{$deliveryId}/reconcile")->assertUnprocessable();
+        $this->getJson('/api/v1/admin/couriers')->assertJsonPath('0.cash_in_hand', 0);
+    }
+
+    public function test_cannot_assign_before_all_sellers_confirm_or_to_non_courier(): void
+    {
+        $order = $this->placeOrder();
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson("/api/v1/admin/orders/{$order->reference}/assign", ['courier_id' => $this->courier->id])
+            ->assertJsonValidationErrors('status');
+
+        $this->confirmBySellers($order);
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/admin/orders/{$order->reference}/assign", ['courier_id' => $this->customer->id])
+            ->assertJsonValidationErrors('courier_id');
+    }
+
+    public function test_failed_delivery_goes_back_to_admin_for_a_new_attempt(): void
+    {
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $first = $this->assign($order);
+
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$first}/pickup")->assertOk();
+        $this->postJson("/api/v1/courier/deliveries/{$first}/fail", ['reason' => 'Cliente ausente'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'failed')
+            ->assertJsonPath('data.order_status', 'confirmed');
+        $this->assertStringContainsString("n'avons pas pu livrer", end($this->sent)['message']);
+
+        $second = $this->assign($order);
+        $this->assertNotSame($first, $second);
+        $this->assertSame(14000, Delivery::find($second)->cash_to_collect);
+    }
+
+    public function test_courier_only_sees_own_deliveries_and_customers_cannot_use_courier_api(): void
+    {
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $id = $this->assign($order);
+
+        Sanctum::actingAs(User::factory()->courier()->create());
+        $this->getJson("/api/v1/courier/deliveries/{$id}")->assertNotFound();
+
+        Sanctum::actingAs($this->customer);
+        $this->getJson('/api/v1/courier/deliveries')->assertForbidden();
+    }
+
+    public function test_seller_cannot_act_on_orders_without_their_items(): void
+    {
+        $order = $this->placeOrder();
+        Sanctum::actingAs(Shop::factory()->verified()->create()->owner);
+
+        $this->postJson("/api/v1/seller/orders/{$order->reference}/confirm")->assertNotFound();
+    }
+
+    public function test_admin_can_cancel_an_order_in_preparation(): void
+    {
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $this->assign($order);
+
+        Sanctum::actingAs($this->customer);
+        $this->postJson("/api/v1/orders/{$order->reference}/cancel")->assertJsonValidationErrors('status');
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/admin/orders/{$order->reference}/cancel", ['reason' => 'Rupture chez le vendeur'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
+        $this->assertSame(5, $order->items->first()->variant->fresh()->stock);
+    }
+
+    public function test_admin_creates_a_courier(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson('/api/v1/admin/couriers', ['phone' => '955 44 33 22', 'name' => 'Sana'])
+            ->assertCreated()
+            ->assertJsonPath('data.role', 'courier')
+            ->assertJsonPath('data.phone', '+245955443322');
+    }
+}

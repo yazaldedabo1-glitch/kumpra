@@ -2,18 +2,23 @@
 
 namespace App\Http\Controllers\Api\V1\Seller;
 
+use App\Enums\OrderItemStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Shop;
+use App\Services\DeliveryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /** Espace vendeur : commandes reçues (seulement les articles de sa boutique). */
 class OrderController extends Controller
 {
+    public function __construct(private DeliveryService $deliveries) {}
+
     public function index(Request $request): LengthAwarePaginator
     {
-        $shop = $request->user()->shops()->first();
-        abort_unless($shop?->isVerified(), 403, __('catalog.shop_not_verified'));
+        $shop = $this->shop($request);
 
         return Order::whereHas('items', fn ($q) => $q->where('shop_id', $shop->id))
             ->with(['items' => fn ($q) => $q->where('shop_id', $shop->id)])
@@ -30,5 +35,39 @@ class OrderController extends Controller
                 'net' => $order->items->sum('line_total') - $order->items->sum('commission_amount'),
                 'created_at' => $order->created_at,
             ]);
+    }
+
+    /** Le vendeur accepte la commande (ses articles). */
+    public function confirm(Request $request, Order $order): JsonResponse
+    {
+        return $this->updateItems($request, $order, OrderItemStatus::Confirmed);
+    }
+
+    /** Les articles sont emballés et prêts pour le livreur. */
+    public function ready(Request $request, Order $order): JsonResponse
+    {
+        return $this->updateItems($request, $order, OrderItemStatus::Ready);
+    }
+
+    private function updateItems(Request $request, Order $order, OrderItemStatus $status): JsonResponse
+    {
+        $shop = $this->shop($request);
+        abort_unless($order->items()->where('shop_id', $shop->id)->exists(), 404);
+
+        $order = $this->deliveries->updateShopItems($order->load(['items', 'customer']), $shop, $status);
+
+        return response()->json([
+            'reference' => $order->reference,
+            'status' => $order->status,
+            'items' => $order->items->where('shop_id', $shop->id)->map->only(['id', 'product_name', 'quantity', 'status'])->values(),
+        ]);
+    }
+
+    private function shop(Request $request): Shop
+    {
+        $shop = $request->user()->shops()->first();
+        abort_unless($shop?->isVerified(), 403, __('catalog.shop_not_verified'));
+
+        return $shop;
     }
 }
