@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Category;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Category */
+class CategoryResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'parent_id' => $this->parent_id,
+            'slug' => $this->slug,
+            'name' => $this->localizedName(),
+            'names' => $this->when($request->is('api/v1/admin/*'), $this->name),
+            'icon' => $this->icon,
+            'position' => $this->position,
+            'is_active' => $this->when($request->is('api/v1/admin/*'), $this->is_active),
+            'children' => CategoryResource::collection($this->whenLoaded('children')),
+        ];
+    }
+}

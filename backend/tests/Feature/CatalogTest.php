@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ProductStatus;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Shop;
+use App\Models\User;
+use Database\Seeders\CategorySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CatalogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function product(array $attributes = [], int $price = 10000, ?Shop $shop = null): Product
+    {
+        $product = Product::factory()->for($shop ?? Shop::factory()->verified()->create())->create($attributes);
+        ProductVariant::factory()->for($product)->create(['price' => $price, 'stock' => 5]);
+
+        return $product;
+    }
+
+    public function test_seeded_category_tree_is_translated(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $this->getJson('/api/v1/categories', ['Accept-Language' => 'fr'])
+            ->assertOk()
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.name', 'Téléphones et accessoires')
+            ->assertJsonPath('data.1.children.0.name', 'Femme');
+    }
+
+    public function test_only_active_products_of_verified_shops_are_listed(): void
+    {
+        $visible = $this->product();
+        $this->product(['status' => ProductStatus::PendingReview]);
+        $this->product(shop: Shop::factory()->create()); // boutique en attente
+        Product::factory()->create(); // sans variante
+
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $visible->id)
+            ->assertJsonPath('data.0.price_from', 10000)
+            ->assertJsonPath('data.0.currency', 'XOF')
+            ->assertJsonMissingPath('data.0.status');
+    }
+
+    public function test_filters_by_category_including_subcategories_price_and_search(): void
+    {
+        $phones = Category::factory()->create(['slug' => 'telemoveis']);
+        $smartphones = Category::factory()->create(['parent_id' => $phones->id]);
+        $fashion = Category::factory()->create();
+
+        $tecno = $this->product(['category_id' => $smartphones->id, 'name' => 'Tecno Spark 20'], 85000);
+        $this->product(['category_id' => $phones->id, 'name' => 'Capa silicone'], 2500);
+        $this->product(['category_id' => $fashion->id, 'name' => 'Pano di pinti'], 15000);
+
+        $this->getJson('/api/v1/products?category=telemoveis')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/products?category=telemoveis&min_price=10000')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $tecno->id);
+        $this->getJson('/api/v1/products?q=spark')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/products?sort=price_asc')->assertJsonPath('data.0.price_from', 2500);
+        $this->getJson('/api/v1/products?sort=price_desc')->assertJsonPath('data.0.price_from', 85000);
+    }
+
+    public function test_product_page_by_slug(): void
+    {
+        $product = $this->product(['slug' => 'tecno-spark-20']);
+
+        $this->getJson('/api/v1/products/tecno-spark-20')
+            ->assertOk()
+            ->assertJsonPath('data.id', $product->id)
+            ->assertJsonPath('data.shop.slug', $product->shop->slug)
+            ->assertJsonCount(1, 'data.variants');
+
+        $this->getJson('/api/v1/products/inconnu')->assertNotFound();
+    }
+
+    public function test_seller_needs_a_verified_shop_to_add_products(): void
+    {
+        Sanctum::actingAs(Shop::factory()->create()->owner);
+
+        $this->postJson('/api/v1/seller/products', [])->assertForbidden();
+    }
+
+    public function test_seller_creates_product_which_goes_to_moderation_then_is_published(): void
+    {
+        $shop = Shop::factory()->verified()->create();
+        $category = Category::factory()->create();
+        Sanctum::actingAs($shop->owner);
+
+        $id = $this->postJson('/api/v1/seller/products', [
+            'name' => 'Sandálias de couro',
+            'category_id' => $category->id,
+            'variants' => [
+                ['price' => 7500, 'stock' => 3, 'attributes' => ['taille' => '40']],
+                ['price' => 7500, 'stock' => 0, 'attributes' => ['taille' => '42']],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'pending_review')
+            ->assertJsonCount(2, 'data.variants')
+            ->json('data.id');
+
+        $this->getJson('/api/v1/products')->assertJsonCount(0, 'data');
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $this->getJson('/api/v1/admin/products?status=pending_review')->assertJsonCount(1, 'data');
+        $this->postJson("/api/v1/admin/products/{$id}/approve")->assertOk()->assertJsonPath('data.status', 'active');
+
+        $this->getJson('/api/v1/products')->assertJsonCount(1, 'data');
+    }
+
+    public function test_price_change_keeps_product_online_but_name_change_needs_review(): void
+    {
+        $product = $this->product();
+        $variant = $product->variants->first();
+        Sanctum::actingAs($product->shop->owner);
+
+        $this->patchJson("/api/v1/seller/products/{$product->id}", [
+            'variants' => [['id' => $variant->id, 'price' => 9000, 'stock' => 2]],
+        ])->assertOk()->assertJsonPath('data.status', 'active')->assertJsonPath('data.variants.0.price', 9000);
+
+        $this->patchJson("/api/v1/seller/products/{$product->id}", ['name' => 'Nouveau nom'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending_review');
+    }
+
+    public function test_rejected_product_shows_reason_and_returns_to_review_after_edit(): void
+    {
+        $product = $this->product(['status' => ProductStatus::PendingReview]);
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $this->postJson("/api/v1/admin/products/{$product->id}/reject", ['reason' => 'Photo floue'])->assertOk();
+
+        Sanctum::actingAs($product->shop->owner);
+        $this->getJson("/api/v1/seller/products/{$product->id}")
+            ->assertJsonPath('data.status', 'rejected')
+            ->assertJsonPath('data.status_reason', 'Photo floue');
+        $this->patchJson("/api/v1/seller/products/{$product->id}", ['description' => 'Nouvelle photo'])
+            ->assertJsonPath('data.status', 'pending_review')
+            ->assertJsonPath('data.status_reason', null);
+    }
+
+    public function test_seller_cannot_touch_another_shops_product(): void
+    {
+        $product = $this->product();
+        Sanctum::actingAs(Shop::factory()->verified()->create()->owner);
+
+        $this->getJson("/api/v1/seller/products/{$product->id}")->assertNotFound();
+        $this->deleteJson("/api/v1/seller/products/{$product->id}")->assertNotFound();
+    }
+
+    public function test_seller_archives_product(): void
+    {
+        $product = $this->product();
+        Sanctum::actingAs($product->shop->owner);
+
+        $this->deleteJson("/api/v1/seller/products/{$product->id}")->assertNoContent();
+
+        $this->assertSoftDeleted($product);
+        $this->getJson('/api/v1/products')->assertJsonCount(0, 'data');
+    }
+
+    public function test_variant_validation(): void
+    {
+        $shop = Shop::factory()->verified()->create();
+        Sanctum::actingAs($shop->owner);
+
+        $this->postJson('/api/v1/seller/products', [
+            'name' => 'X',
+            'category_id' => 999,
+            'variants' => [['price' => 0, 'stock' => -1]],
+        ])->assertJsonValidationErrors(['name', 'category_id', 'variants.0.price', 'variants.0.stock']);
+    }
+
+    public function test_admin_manages_categories(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $id = $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'Alimentação', 'fr' => 'Alimentation']])
+            ->assertCreated()
+            ->assertJsonPath('data.slug', 'alimentacao')
+            ->json('data.id');
+
+        $this->patchJson("/api/v1/admin/categories/{$id}", ['is_active' => false])->assertOk();
+        $this->getJson('/api/v1/categories')->assertJsonCount(0, 'data');
+
+        $this->product(['category_id' => $id]);
+        $this->deleteJson("/api/v1/admin/categories/{$id}")->assertStatus(409);
+    }
+}
