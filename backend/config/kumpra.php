@@ -16,5 +16,15 @@ return [
         'driver' => env('SMS_DRIVER', 'log'),
     ],
 
+    'images' => [
+        // « public » en local, « s3 » (compatible S3) en production
+        'disk' => env('IMAGES_DISK', 'public'),
+        'large' => 1200, // côté le plus long, en pixels
+        'thumb' => 400, // vignette carrée
+        'quality' => 75, // qualité WebP
+        'max_per_product' => 8,
+        'max_upload_kb' => 8192,
+    ],
+
     'locales' => ['pt', 'kea', 'fr'],
 ];

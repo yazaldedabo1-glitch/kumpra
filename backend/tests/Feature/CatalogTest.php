@@ -195,4 +195,24 @@ class CatalogTest extends TestCase
         $this->product(['category_id' => $id]);
         $this->deleteJson("/api/v1/admin/categories/{$id}")->assertStatus(409);
     }
+
+    public function test_search_matches_category_names_and_hides_suspended_shops(): void
+    {
+        $phones = Category::factory()->create(['name' => ['pt' => 'Telemóveis', 'fr' => 'Téléphones']]);
+        $tecno = $this->product(['category_id' => $phones->id, 'name' => 'Tecno Spark 20']);
+        $this->product(['name' => 'Pano di pinti']);
+
+        $this->getJson('/api/v1/products?q=Spark')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $tecno->id);
+        // le moteur « collection » des tests ne cherche que dans les colonnes ; Meilisearch cherche aussi dans les catégories
+        $this->assertContains('Téléphones', $tecno->toSearchableArray()['category_names']);
+
+        $this->assertSame([
+            'id', 'name', 'description', 'shop_id', 'shop_name', 'category_ids', 'category_names', 'price_min', 'in_stock', 'published_at',
+        ], array_keys($tecno->toSearchableArray()));
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $this->postJson("/api/v1/admin/shops/{$tecno->shop_id}/suspend", ['reason' => 'Fraude'])->assertOk();
+        $this->assertFalse($tecno->fresh()->shouldBeSearchable());
+        $this->getJson('/api/v1/products?q=Spark')->assertJsonCount(0, 'data');
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
+use App\Http\Controllers\Api\V1\Seller\ProductImageController;
 use App\Http\Controllers\Api\V1\SellerShopController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/shop', [SellerShopController::class, 'store']);
             Route::patch('/shop', [SellerShopController::class, 'update']);
             Route::apiResource('products', SellerProductController::class);
+            Route::post('/products/{product}/images', [ProductImageController::class, 'store']);
+            Route::put('/products/{product}/images/order', [ProductImageController::class, 'reorder']);
+            Route::delete('/products/{product}/images/{image}', [ProductImageController::class, 'destroy']);
         });
 
         Route::prefix('admin')->middleware('role:admin')->group(function () {

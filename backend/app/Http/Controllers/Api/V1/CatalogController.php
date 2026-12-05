@@ -46,8 +46,9 @@ class CatalogController extends Controller
         $query = Product::visible()->with(['variants', 'images', 'shop']);
 
         if (! empty($filters['q'])) {
-            $query->where(fn ($q) => $q->where('name', 'like', '%'.$filters['q'].'%')
-                ->orWhere('description', 'like', '%'.$filters['q'].'%'));
+            // Meilisearch en production (tolère les fautes de frappe) ; filtres et tri restent en SQL
+            $ids = Product::search($filters['q'])->take(1000)->keys();
+            $query->whereIn('products.id', $ids);
         }
 
         if (! empty($filters['category'])) {
