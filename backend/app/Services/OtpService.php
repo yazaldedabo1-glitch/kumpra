@@ -2,21 +2,24 @@
 
 namespace App\Services;
 
-use App\Contracts\SmsSender;
 use App\Exceptions\OtpThrottledException;
 use App\Models\OtpCode;
+use App\Services\Otp\OtpDispatcher;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class OtpService
 {
-    public function __construct(private SmsSender $sms) {}
+    public function __construct(private OtpDispatcher $dispatcher) {}
 
     /**
-     * Génère un code, l'enregistre (haché) et l'envoie par SMS.
+     * Génère un code, l'enregistre (haché) et l'envoie (WhatsApp, SMS… selon OTP_CHANNELS).
+     *
+     * @return string le canal utilisé
      *
      * @throws OtpThrottledException si le numéro a demandé un code trop récemment ou trop souvent
      */
-    public function send(string $phone, string $locale): void
+    public function send(string $phone, string $locale, ?string $channel = null): string
     {
         $config = config('kumpra.otp');
 
@@ -37,16 +40,20 @@ class OtpService
 
         $code = str_pad((string) random_int(0, 10 ** $config['length'] - 1), $config['length'], '0', STR_PAD_LEFT);
 
-        OtpCode::create([
+        $otp = OtpCode::create([
             'phone' => $phone,
             'code_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes($config['ttl_minutes']),
         ]);
 
-        $this->sms->send($phone, __('auth.otp_sms', [
-            'code' => $code,
-            'minutes' => $config['ttl_minutes'],
-        ], $locale));
+        try {
+            return $this->dispatcher->send($phone, $code, $locale, $config['ttl_minutes'], $channel);
+        } catch (RuntimeException) {
+            // aucun canal n'a fonctionné : le code n'existe pas, le client peut réessayer tout de suite
+            $otp->delete();
+
+            abort(503, __('auth.otp_send_failed'));
+        }
     }
 
     /** Vérifie le code ; il ne peut servir qu'une fois et accepte un nombre limité d'essais. */
