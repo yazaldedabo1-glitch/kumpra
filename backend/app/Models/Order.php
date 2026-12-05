@@ -16,6 +16,7 @@ class Order extends Model
 
     protected $fillable = [
         'reference',
+        'idempotency_key',
         'user_id',
         'address_id',
         'delivery_neighborhood',
@@ -30,6 +31,7 @@ class Order extends Model
         'total',
         'notes',
         'cancelled_at',
+        'cancellation_reason',
     ];
 
     protected function casts(): array
@@ -75,5 +77,15 @@ class Order extends Model
     public function itemsByShop(): Collection
     {
         return $this->items->groupBy('shop_id');
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'reference';
+    }
+
+    public function isCancellable(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::Confirmed], true);
     }
 }
