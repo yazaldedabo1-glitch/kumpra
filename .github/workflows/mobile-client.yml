@@ -1,0 +1,26 @@
+name: App client (Flutter)
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/client/**', '.github/workflows/mobile-client.yml']
+  pull_request:
+    paths: ['mobile/client/**', '.github/workflows/mobile-client.yml']
+
+jobs:
+  analyze-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release --no-web-resources-cdn

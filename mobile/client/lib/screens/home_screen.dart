@@ -1,0 +1,174 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'product_screen.dart';
+
+/// Écran 1 « Início » : recherche, confiance, catégories, meilleures ventes.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.onOpenCategories});
+
+  final VoidCallback onOpenCategories;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Category> _categories = [];
+  List<Product> _products = [];
+  int? _categoryId;
+  String _query = '';
+  bool _loading = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loading) _load();
+  }
+
+  Future<void> _load() async {
+    final repo = AppScope.of(context).repository;
+    final results = await Future.wait([repo.categories(), repo.products(categoryId: _categoryId, query: _query)]);
+    if (!mounted) return;
+    setState(() {
+      _categories = results[0] as List<Category>;
+      _products = results[1] as List<Product>;
+      _loading = false;
+    });
+  }
+
+  String _categoryKey(int id) => _categories.where((c) => c.id == id).firstOrNull?.icon ?? '';
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+
+    return Column(children: [
+      Container(
+        color: K.verde,
+        padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, 14),
+        child: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            Row(children: [
+              const KumpraLogo(),
+              const Spacer(),
+              const Icon(Icons.place_outlined, color: Colors.white, size: 16),
+              const SizedBox(width: 2),
+              const Text('Bissau', style: TextStyle(color: Colors.white, fontSize: 12)),
+            ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 44,
+              child: TextField(
+                onSubmitted: (value) {
+                  _query = value;
+                  _load();
+                },
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: s.t('search'),
+                  prefixIcon: const Icon(Icons.search, color: K.cinza),
+                  contentPadding: EdgeInsets.zero,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: const BorderSide(color: K.caju, width: 2)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      Expanded(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: K.verde))
+            : ListView(padding: const EdgeInsets.all(K.screen), children: [
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  Pill(s.t('verified_sellers'), icon: Icons.check),
+                  Pill(s.t('pay_on_delivery'), background: K.cajuClaro, color: const Color(0xFF7A5200)),
+                ]),
+                if (app.offline) ...[
+                  const SizedBox(height: K.gap),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: K.cajuClaro, borderRadius: BorderRadius.circular(6), border: const Border(left: BorderSide(color: K.cajuEscuro, width: 4))),
+                    child: Text(s.t('offline'), style: const TextStyle(fontSize: 12)),
+                  ),
+                ],
+                const SizedBox(height: K.gap),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  for (final c in _categories)
+                    _CategoryButton(
+                      label: c.name(app.locale),
+                      icon: categoryIcon(c.icon),
+                      selected: _categoryId == c.id,
+                      onTap: () {
+                        _categoryId = _categoryId == c.id ? null : c.id;
+                        _load();
+                      },
+                    ),
+                ]),
+                const SizedBox(height: K.gap),
+                Row(children: [
+                  Expanded(child: Text(s.t('best_sellers'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                  TextButton(onPressed: widget.onOpenCategories, child: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12))),
+                ]),
+                if (_products.isEmpty)
+                  Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.76,
+                  children: [
+                    for (final p in _products)
+                      ProductCard(
+                        product: p,
+                        categoryKey: _categoryKey(p.categoryId),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => ProductScreen(product: p, categoryName: _categories.firstWhere((c) => c.id == p.categoryId).name(app.locale), categoryKey: _categoryKey(p.categoryId)),
+                        )),
+                      ),
+                  ],
+                ),
+              ]),
+      ),
+    ]);
+  }
+}
+
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton({required this.label, required this.icon, required this.selected, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 76,
+        child: Column(children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: selected ? K.verdeClaro : Colors.white, shape: BoxShape.circle, border: Border.all(color: selected ? K.verde : K.linha, width: 2)),
+            child: Icon(icon, color: K.verde),
+          ),
+          const SizedBox(height: 4),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
+        ]),
+      ),
+    );
+  }
+}
