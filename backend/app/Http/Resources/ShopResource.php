@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Shop;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Shop */
+class ShopResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'phone' => $this->phone,
+            'whatsapp' => $this->whatsapp,
+            'neighborhood' => $this->neighborhood,
+            'logo_url' => $this->logo_path ? asset('storage/'.$this->logo_path) : null,
+            'status' => $this->status,
+            'status_reason' => $this->status_reason,
+            'verified_at' => $this->verified_at,
+            'owner' => new UserResource($this->whenLoaded('owner')),
+            'created_at' => $this->created_at,
+        ];
+    }
+}

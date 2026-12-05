@@ -33,6 +33,7 @@ class UserFactory extends Factory
             'password' => null,
             'role' => UserRole::Customer,
             'locale' => 'pt',
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
