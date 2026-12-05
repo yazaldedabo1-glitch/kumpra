@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    // codes de connexion par WhatsApp (Meta Cloud API)
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'api_version' => env('WHATSAPP_API_VERSION', 'v23.0'),
+        'otp_template' => env('WHATSAPP_OTP_TEMPLATE', 'kumpra_otp'),
+        // langue du modèle WhatsApp selon la langue de l'utilisateur (pas de kriol chez Meta)
+        'languages' => ['pt' => 'pt_PT', 'kea' => 'pt_PT', 'fr' => 'fr'],
+    ],
+
+    'esmsafrica' => [
+        'api_key' => env('ESMSAFRICA_API_KEY'),
+        'sender_id' => env('ESMSAFRICA_SENDER_ID', 'Kumpra'),
+        'base_url' => env('ESMSAFRICA_BASE_URL', 'https://sms.esmsafrica.io'),
+    ],
+
 ];

@@ -10,6 +10,7 @@ use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -20,12 +21,14 @@ class AuthController extends Controller
     public function requestCode(Request $request): JsonResponse
     {
         $phone = $this->validatedPhone($request);
+        $request->validate(['channel' => ['nullable', Rule::in(config('kumpra.otp.channels'))]]);
 
-        $this->otp->send($phone, app()->getLocale());
+        $channel = $this->otp->send($phone, app()->getLocale(), $request->input('channel'));
 
         return response()->json([
-            'message' => __('auth.otp_sent'),
+            'message' => __('auth.otp_sent_'.$channel),
             'phone' => $phone,
+            'channel' => $channel,
             'expires_in' => config('kumpra.otp.ttl_minutes') * 60,
         ], 202);
     }
