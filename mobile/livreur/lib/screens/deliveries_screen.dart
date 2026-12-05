@@ -1,0 +1,148 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'delivery_screen.dart';
+
+/// Courses du jour (en cours) ou historique.
+class DeliveriesScreen extends StatelessWidget {
+  const DeliveriesScreen({super.key, this.history = false});
+
+  final bool history;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final rows = history ? app.history : app.active;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: history
+            ? Text(s.t('tab_history'))
+            : Row(children: [
+                const KumpraLogo(height: 22),
+                const SizedBox(width: 8),
+                Text(s.t('courier_app'), style: const TextStyle(color: K.caju, fontWeight: FontWeight.w700)),
+              ]),
+      ),
+      body: RefreshIndicator(
+        color: K.verde,
+        onRefresh: app.refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(K.screen),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (!history) _Summary(count: rows.length, cash: app.cashToCollectToday, name: app.courier?.name ?? ''),
+            if (app.error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: K.gap),
+                child: KCard(
+                  child: Row(children: [
+                    const Icon(Icons.wifi_off, color: K.terra),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(s.error(app.error!))),
+                    TextButton(onPressed: app.refresh, child: Text(s.t('retry'))),
+                  ]),
+                ),
+              ),
+            if (app.loading && rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+            if (!app.loading && rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: Column(children: [
+                  Icon(history ? Icons.history : Icons.two_wheeler, size: 48, color: K.linha),
+                  const SizedBox(height: 10),
+                  Text(s.t(history ? 'no_history' : 'no_deliveries'), textAlign: TextAlign.center, style: const TextStyle(color: K.cinza)),
+                ]),
+              ),
+            for (final d in rows) Padding(padding: const EdgeInsets.only(bottom: K.gap), child: DeliveryCard(delivery: d)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.count, required this.cash, required this.name});
+
+  final int count;
+  final int cash;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: K.verdeEscuro, borderRadius: BorderRadius.circular(K.radiusCard)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${s.t('hello')}, ${name.split(' ').first}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: _figure('$count', s.t('today_count'))),
+          Expanded(child: _figure(fcfa(cash), s.t('to_collect_total'))),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _figure(String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(color: K.caju, fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+      ]);
+}
+
+class DeliveryCard extends StatelessWidget {
+  const DeliveryCard({super.key, required this.delivery});
+
+  final Delivery delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    final d = delivery;
+
+    return KCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeliveryScreen(id: d.id))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(d.reference, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'monospace'))),
+          StatusChip(status: d.status, s: s),
+        ]),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.place, color: K.terra, size: 20),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.neighborhood, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(d.landmark, style: const TextStyle(color: K.cinza)),
+            ]),
+          ),
+        ]),
+        const Divider(height: 22, color: K.linha),
+        Row(children: [
+          const Icon(Icons.storefront_outlined, size: 18, color: K.cinza),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text('${s.count(d.pickups.length, 'shop', 'shops')} · ${s.count(d.itemCount, 'item', 'items')}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.cinza, fontSize: 13)),
+          ),
+          const SizedBox(width: 8),
+          if (d.status.active)
+            Text(d.cashToCollect > 0 ? fcfa(d.cashToCollect) : s.t('already_paid').split(' (').first,
+                style: TextStyle(fontWeight: FontWeight.w800, color: d.cashToCollect > 0 ? K.noite : K.verde))
+          else if (d.cashCollected != null)
+            Text('${s.t('collected')} ${fcfa(d.cashCollected!)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+        if (d.status == DeliveryStatus.failed && d.failureReason != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(d.failureReason!, style: const TextStyle(color: K.terra, fontSize: 13))),
+      ]),
+    );
+  }
+}

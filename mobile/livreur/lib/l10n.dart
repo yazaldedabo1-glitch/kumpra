@@ -1,0 +1,121 @@
+/// Textes de l'app livreur : portugais (référence), kriol (à faire relire) et français.
+class S {
+  S(this.locale);
+
+  final String locale;
+
+  static const locales = ['pt', 'kea', 'fr'];
+  static const localeNames = {'pt': 'Português', 'kea': 'Kriol', 'fr': 'Français'};
+
+  static const _t = <String, Map<String, String>>{
+    'courier_app': {'pt': 'Estafeta', 'kea': 'Intregador', 'fr': 'Livreur'},
+    'login_title': {'pt': 'Entrar como estafeta', 'kea': 'Entra suma intregador', 'fr': 'Se connecter comme livreur'},
+    'login_note': {
+      'pt': 'Use o número registado pela Kumpra. Enviamos um código por WhatsApp ou SMS.',
+      'kea': 'Usa numeru ku Kumpra rejista. No ta manda un kodigu pa WhatsApp o SMS.',
+      'fr': 'Utilisez le numéro enregistré par Kumpra. Nous envoyons un code par WhatsApp ou SMS.',
+    },
+    'phone': {'pt': 'Telefone', 'kea': 'Telefoni', 'fr': 'Téléphone'},
+    'send_code': {'pt': 'Receber código', 'kea': 'Risibi kodigu', 'fr': 'Recevoir le code'},
+    'code': {'pt': 'Código', 'kea': 'Kodigu', 'fr': 'Code'},
+    'code_sent_whatsapp': {'pt': 'Código enviado por WhatsApp para', 'kea': 'Kodigu manda ja pa WhatsApp pa', 'fr': 'Code envoyé par WhatsApp au'},
+    'code_sent_sms': {'pt': 'Código enviado por SMS para', 'kea': 'Kodigu manda ja pa SMS pa', 'fr': 'Code envoyé par SMS au'},
+    'enter': {'pt': 'Entrar', 'kea': 'Entra', 'fr': 'Se connecter'},
+    'change_number': {'pt': 'Mudar número', 'kea': 'Muda numeru', 'fr': 'Changer de numéro'},
+    'demo_hint': {
+      'pt': 'Demonstração: qualquer número de 9 algarismos e o código 123456.',
+      'kea': 'Demonstrason: kualker numeru di 9 algarismu ku kodigu 123456.',
+      'fr': 'Démonstration : n\'importe quel numéro à 9 chiffres et le code 123456.',
+    },
+    'invalid_phone': {'pt': 'Número inválido. Ex.: 955 12 34 56', 'kea': 'Numeru ka sta bon. Ezemplu: 955 12 34 56', 'fr': 'Numéro invalide. Ex. : 955 12 34 56'},
+    'invalid_code': {'pt': 'Código errado.', 'kea': 'Kodigu eradu.', 'fr': 'Code incorrect.'},
+    'not_courier': {
+      'pt': 'Este número não é de um estafeta. Fale com a Kumpra.',
+      'kea': 'Es numeru ka di intregador. Papia ku Kumpra.',
+      'fr': 'Ce numéro n\'est pas celui d\'un livreur. Contactez Kumpra.',
+    },
+    'network': {'pt': 'Sem rede. Tente de novo.', 'kea': 'Ka tene rede. Tenta utru bias.', 'fr': 'Pas de réseau. Réessayez.'},
+    'invalid_transition': {'pt': 'Esta entrega já mudou de estado.', 'kea': 'Es intrega muda ja di stadu.', 'fr': 'Cette livraison a déjà changé d\'état.'},
+    'not_found': {'pt': 'Entrega não encontrada.', 'kea': 'Ka atcha es intrega.', 'fr': 'Livraison introuvable.'},
+    'retry': {'pt': 'Tentar de novo', 'kea': 'Tenta utru bias', 'fr': 'Réessayer'},
+    'tab_route': {'pt': 'Entregas', 'kea': 'Intregas', 'fr': 'Courses'},
+    'tab_history': {'pt': 'Histórico', 'kea': 'Stória', 'fr': 'Historique'},
+    'tab_cash': {'pt': 'Caixa', 'kea': 'Kaxa', 'fr': 'Caisse'},
+    'hello': {'pt': 'Olá', 'kea': 'Kuma ku bu sta', 'fr': 'Bonjour'},
+    'today_count': {'pt': 'entregas por fazer', 'kea': 'intregas pa fasi', 'fr': 'livraisons à faire'},
+    'to_collect_total': {'pt': 'a cobrar hoje', 'kea': 'pa kobra aos', 'fr': 'à encaisser aujourd\'hui'},
+    'no_deliveries': {'pt': 'Nenhuma entrega atribuída. Puxe para atualizar.', 'kea': 'Nenhun intrega. Puxa pa atualiza.', 'fr': 'Aucune livraison assignée. Tirez pour actualiser.'},
+    'no_history': {'pt': 'Ainda não há entregas terminadas.', 'kea': 'Inda ka tene intrega kaba.', 'fr': 'Pas encore de livraison terminée.'},
+    'st_assigned': {'pt': 'Por recolher', 'kea': 'Pa toma', 'fr': 'À récupérer'},
+    'st_picked_up': {'pt': 'A caminho', 'kea': 'Na kaminhu', 'fr': 'En route'},
+    'st_delivered': {'pt': 'Entregue', 'kea': 'Intregadu', 'fr': 'Livrée'},
+    'st_failed': {'pt': 'Não entregue', 'kea': 'Ka intrega', 'fr': 'Non livrée'},
+    'st_pending': {'pt': 'Em espera', 'kea': 'Na spera', 'fr': 'En attente'},
+    'to_collect': {'pt': 'A cobrar', 'kea': 'Pa kobra', 'fr': 'À encaisser'},
+    'already_paid': {'pt': 'Já pago (nada a cobrar)', 'kea': 'Paga ja (nada pa kobra)', 'fr': 'Déjà payé (rien à encaisser)'},
+    'items': {'pt': 'artigos', 'kea': 'kusas', 'fr': 'articles'},
+    'item': {'pt': 'artigo', 'kea': 'kusa', 'fr': 'article'},
+    'shop': {'pt': 'loja', 'kea': 'loja', 'fr': 'boutique'},
+    'shops': {'pt': 'lojas', 'kea': 'lojas', 'fr': 'boutiques'},
+    'customer': {'pt': 'Cliente', 'kea': 'Kliente', 'fr': 'Client'},
+    'call': {'pt': 'Ligar', 'kea': 'Tchoma', 'fr': 'Appeler'},
+    'whatsapp': {'pt': 'WhatsApp', 'kea': 'WhatsApp', 'fr': 'WhatsApp'},
+    'destination': {'pt': 'Local de entrega', 'kea': 'Lugar di intrega', 'fr': 'Lieu de livraison'},
+    'landmark': {'pt': 'Ponto de referência', 'kea': 'Ponta di referensia', 'fr': 'Point de repère'},
+    'navigate': {'pt': 'Abrir no mapa', 'kea': 'Abri na mapa', 'fr': 'Ouvrir la carte'},
+    'pickups': {'pt': 'Recolher nas lojas', 'kea': 'Toma na lojas', 'fr': 'À récupérer en boutique'},
+    'notes': {'pt': 'Nota do cliente', 'kea': 'Nota di kliente', 'fr': 'Note du client'},
+    'picked_all': {'pt': 'Recolhi tudo', 'kea': 'N toma tudu', 'fr': 'J\'ai tout récupéré'},
+    'mark_delivered': {'pt': 'Entregue ao cliente', 'kea': 'Intrega ja kliente', 'fr': 'Remis au client'},
+    'mark_failed': {'pt': 'Não consegui entregar', 'kea': 'N ka konsigi intrega', 'fr': 'Je n\'ai pas pu livrer'},
+    'cash_received': {'pt': 'Dinheiro recebido (FCFA)', 'kea': 'Diñeru ku bu risibi (FCFA)', 'fr': 'Argent reçu (FCFA)'},
+    'cash_expected': {'pt': 'Valor esperado', 'kea': 'Balor ku no ta spera', 'fr': 'Montant attendu'},
+    'cash_differs': {
+      'pt': 'O valor é diferente do esperado. Confirme com o cliente antes de continuar.',
+      'kea': 'Balor ka igual ku kil ku no ta spera. Konfirma ku kliente antis di kontinua.',
+      'fr': 'Le montant diffère de celui attendu. Vérifiez avec le client avant de continuer.',
+    },
+    'confirm_delivery': {'pt': 'Confirmar entrega', 'kea': 'Konfirma intrega', 'fr': 'Confirmer la livraison'},
+    'confirm': {'pt': 'Confirmar', 'kea': 'Konfirma', 'fr': 'Confirmer'},
+    'cancel': {'pt': 'Cancelar', 'kea': 'Kansela', 'fr': 'Annuler'},
+    'reason': {'pt': 'Motivo', 'kea': 'Motivu', 'fr': 'Motif'},
+    'r_absent': {'pt': 'Cliente ausente', 'kea': 'Kliente ka sta', 'fr': 'Client absent'},
+    'r_unreachable': {'pt': 'Telefone não atende', 'kea': 'Telefoni ka ta toka', 'fr': 'Le téléphone ne répond pas'},
+    'r_refused': {'pt': 'Cliente recusou o produto', 'kea': 'Kliente nega produtu', 'fr': 'Le client a refusé le produit'},
+    'r_address': {'pt': 'Local não encontrado', 'kea': 'Ka atcha lugar', 'fr': 'Lieu introuvable'},
+    'r_other': {'pt': 'Outro motivo', 'kea': 'Utru motivu', 'fr': 'Autre motif'},
+    'reason_hint': {'pt': 'Explique em poucas palavras', 'kea': 'Splika ku poku palavra', 'fr': 'Expliquez en quelques mots'},
+    'done_picked': {'pt': 'Recolha registada. Boa viagem!', 'kea': 'Toma rejistadu. Bon biaji!', 'fr': 'Récupération enregistrée. Bonne route !'},
+    'done_delivered': {'pt': 'Entrega registada. Obrigado!', 'kea': 'Intrega rejistadu. Obrigadu!', 'fr': 'Livraison enregistrée. Merci !'},
+    'done_failed': {'pt': 'Falha registada. A Kumpra vai reagendar.', 'kea': 'Falha rejistadu. Kumpra na marka utru dia.', 'fr': 'Échec enregistré. Kumpra va reprogrammer.'},
+    'collected': {'pt': 'Recebido', 'kea': 'Risibidu', 'fr': 'Encaissé'},
+    'handed_over': {'pt': 'entregue à Kumpra', 'kea': 'intrega ja Kumpra', 'fr': 'remis à Kumpra'},
+    'cash_in_hand': {'pt': 'Dinheiro em mão', 'kea': 'Diñeru na mon', 'fr': 'Argent en main'},
+    'cash_hand_note': {
+      'pt': 'Entregue este valor na Kumpra no fim do dia. A Kumpra confirma a receção.',
+      'kea': 'Intrega es balor na Kumpra na fin di dia. Kumpra ta konfirma.',
+      'fr': 'Remettez ce montant à Kumpra en fin de journée. Kumpra confirme la réception.',
+    },
+    'deliveries_unreconciled': {'pt': 'entregas por acertar', 'kea': 'intregas pa diskonta', 'fr': 'livraisons à solder'},
+    'language': {'pt': 'Língua', 'kea': 'Lingua', 'fr': 'Langue'},
+    'logout': {'pt': 'Sair', 'kea': 'Sai', 'fr': 'Se déconnecter'},
+    'demo_mode': {
+      'pt': 'Modo demonstração: entregas de exemplo, nada é enviado.',
+      'kea': 'Modu demonstrason: intregas di ezemplu, nada ka ta manda.',
+      'fr': 'Mode démonstration : livraisons d\'exemple, rien n\'est envoyé.',
+    },
+  };
+
+  String t(String key) => _t[key]?[locale] ?? _t[key]?['pt'] ?? key;
+
+  /// Message d'erreur : code connu traduit, sinon le texte (déjà traduit) du serveur.
+  String error(Object e) {
+    final key = e.toString();
+    return _t.containsKey(key) ? t(key) : key;
+  }
+
+  String status(String value) => t('st_$value');
+
+  /// « 1 loja », « 2 lojas ».
+  String count(int n, String singular, String plural) => '$n ${t(n == 1 ? singular : plural)}';
+}
