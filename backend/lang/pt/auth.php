@@ -9,4 +9,5 @@ return [
     'phone_invalid' => 'Número de telefone inválido. Use um número da Guiné-Bissau (ex.: 955 12 34 56).',
     'account_disabled' => 'Esta conta está desativada.',
     'otp_send_failed' => 'Não foi possível enviar o código. Tente de novo dentro de alguns instantes.',
+    'forbidden' => 'Não tem acesso a esta área.',
 ];

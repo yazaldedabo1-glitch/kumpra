@@ -10,4 +10,5 @@ return [
     'phone_invalid' => 'Numeru di telefoni ka sertu. Usa un numeru di Guine-Bisau (ezemplu: 955 12 34 56).',
     'account_disabled' => 'Es konta i disativadu.',
     'otp_send_failed' => 'No ka pudi manda kodigu. Tenta utru bias dentu di bokadu.',
+    'forbidden' => 'Bu ka tene asesu a es parti.',
 ];
