@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kumpra — compras online em Bissau, paga na entrega.">
+  <meta name="theme-color" content="#0F6B4F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kumpra">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Kumpra</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #FAF6EC; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1E1E1E; }
+    /* Sur un vrai téléphone : l'app occupe tout l'écran. */
+    #app { position: fixed; inset: 0; }
+    #stage, #side { display: none; }
+    /* Sur un ordinateur : l'app s'affiche dans un cadre de téléphone 360 × 760. */
+    @media (min-width: 560px) {
+      body { display: flex; align-items: center; justify-content: center; gap: 40px; background: #E9E3D3; }
+      #stage { display: block; position: relative; width: 384px; height: min(800px, calc(100vh - 24px)); min-height: 520px; border-radius: 44px; background: #1E1E1E; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+      #stage::before { content: ""; position: absolute; top: 10px; left: 50%; width: 90px; height: 6px; margin-left: -45px; border-radius: 3px; background: #3A3A3A; }
+      #app { position: absolute; inset: 24px 12px 16px 12px; border-radius: 28px; overflow: hidden; background: #FAF6EC; }
+      #side { display: block; max-width: 280px; font-size: 14px; line-height: 1.5; }
+      #side h1 { margin: 0 0 8px; font-size: 20px; color: #0F6B4F; }
+      #side p { margin: 0 0 10px; color: #4A4A4A; }
+      #side .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #FFF1C2; color: #7A5200; font-size: 12px; font-weight: 600; }
+    }
+    @media (min-width: 560px) and (max-width: 819px) { #side { display: none !important; } }
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0F6B4F; color: #fff; font-size: 14px; }
+    #loading .dot { width: 34px; height: 34px; border: 4px solid rgba(255,255,255,.3); border-top-color: #F5B700; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="app"><div id="loading"><div class="dot"></div><div>Kumpra</div></div></div>
+  <div id="side">
+    <h1>Kumpra · app cliente</h1>
+    <p><span class="tag">Pré-visualização</span></p>
+    <p>Esta é a app Android mostrada num ecrã de telemóvel. Pode clicar e navegar como num telemóvel: catálogo, ficha de produto, carrinho, local de entrega e pagamento.</p>
+    <p>Os produtos são de demonstração. A língua (Português, Kriol, Français) muda-se no separador «Conta».</p>
+  </div>
+  <script src="frame.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
