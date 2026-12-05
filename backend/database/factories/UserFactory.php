@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,21 +26,43 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'phone' => '+2459'.fake()->unique()->numerify('########'),
+            'phone_verified_at' => now(),
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'email' => null,
+            'password' => null,
+            'role' => UserRole::Customer,
+            'locale' => 'pt',
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Numéro de téléphone non encore vérifié par code SMS.
      */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'phone_verified_at' => null,
+        ]);
+    }
+
+    public function seller(): static
+    {
+        return $this->state(['role' => UserRole::Seller]);
+    }
+
+    public function courier(): static
+    {
+        return $this->state(['role' => UserRole::Courier]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state([
+            'role' => UserRole::Admin,
+            'email' => fake()->unique()->safeEmail(),
+            'password' => static::$password ??= Hash::make('password'),
         ]);
     }
 }

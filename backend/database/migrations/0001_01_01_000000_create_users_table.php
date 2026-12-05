@@ -13,10 +13,15 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->string('phone', 20)->unique(); // format E.164, ex. +2459xxxxxxx
+            $table->timestamp('phone_verified_at')->nullable();
+            $table->string('name')->nullable();
+            $table->string('email')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // connexion par code SMS : mot de passe facultatif
+            $table->string('role', 20)->default('customer')->index();
+            $table->string('locale', 5)->default('pt');
+            $table->boolean('is_active')->default(true);
             $table->rememberToken();
             $table->timestamps();
         });
