@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+class OtpCode extends Model
+{
+    protected $fillable = [
+        'phone',
+        'code_hash',
+        'attempts',
+        'expires_at',
+        'consumed_at',
+    ];
+
+    protected $hidden = ['code_hash'];
+
+    protected function casts(): array
+    {
+        return [
+            'attempts' => 'integer',
+            'expires_at' => 'datetime',
+            'consumed_at' => 'datetime',
+        ];
+    }
+
+    public function scopeUsable(Builder $query): void
+    {
+        $query->whereNull('consumed_at')->where('expires_at', '>', now());
+    }
+}
