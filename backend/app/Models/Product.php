@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Enums\ShopStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,5 +57,13 @@ class Product extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    /** Produits visibles par les clients : actifs, d'une boutique vérifiée, avec au moins une variante. */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where('status', ProductStatus::Active)
+            ->whereHas('shop', fn (Builder $q) => $q->where('status', ShopStatus::Verified))
+            ->whereHas('variants');
     }
 }

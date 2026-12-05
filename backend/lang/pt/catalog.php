@@ -1,0 +1,9 @@
+<?php
+
+return [
+    'product_submitted' => 'Produto guardado. Será publicado depois da verificação pela equipa Kumpra.',
+    'shop_not_verified' => 'A sua loja tem de ser aprovada antes de adicionar produtos.',
+    'invalid_transition' => 'Ação impossível: o produto está no estado « :status ».',
+    'category_not_empty' => 'Esta categoria ainda contém produtos ou subcategorias.',
+    'category_cycle' => 'Uma categoria não pode ficar dentro de uma das suas subcategorias.',
+];

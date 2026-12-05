@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\ShopStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\CategoryResource;
+use App\Http\Resources\ProductResource;
+use App\Http\Resources\ShopResource;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Shop;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+
+/** Catalogue public : utilisé par l'app client et la vitrine web, sans connexion. */
+class CatalogController extends Controller
+{
+    /** Arborescence des catégories actives. */
+    public function categories(): AnonymousResourceCollection
+    {
+        $all = Category::where('is_active', true)->orderBy('position')->orderBy('id')->get();
+        $byParent = $all->groupBy('parent_id');
+
+        $attach = function (Category $category) use (&$attach, $byParent) {
+            return $category->setRelation('children', $byParent->get($category->id, collect())->each($attach)->values());
+        };
+
+        return CategoryResource::collection($byParent->get(null, collect())->each($attach)->values());
+    }
+
+    public function products(Request $request): AnonymousResourceCollection
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string'],
+            'shop' => ['nullable', 'string'],
+            'min_price' => ['nullable', 'integer', 'min:0'],
+            'max_price' => ['nullable', 'integer', 'min:0'],
+            'in_stock' => ['nullable', 'boolean'],
+            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $query = Product::visible()->with(['variants', 'images', 'shop']);
+
+        if (! empty($filters['q'])) {
+            $query->where(fn ($q) => $q->where('name', 'like', '%'.$filters['q'].'%')
+                ->orWhere('description', 'like', '%'.$filters['q'].'%'));
+        }
+
+        if (! empty($filters['category'])) {
+            $category = Category::where('slug', $filters['category'])->orWhere('id', $filters['category'])->firstOrFail();
+            $query->whereIn('category_id', $category->descendantIds());
+        }
+
+        if (! empty($filters['shop'])) {
+            $query->whereHas('shop', fn ($q) => $q->where('slug', $filters['shop']));
+        }
+
+        $priceRange = fn ($q) => $q
+            ->when(isset($filters['min_price']), fn ($q) => $q->where('price', '>=', $filters['min_price']))
+            ->when(isset($filters['max_price']), fn ($q) => $q->where('price', '<=', $filters['max_price']))
+            ->when(! empty($filters['in_stock']), fn ($q) => $q->where('stock', '>', 0));
+
+        if (isset($filters['min_price']) || isset($filters['max_price']) || ! empty($filters['in_stock'])) {
+            $query->whereHas('variants', $priceRange);
+        }
+
+        $minPrice = '(select min(price) from product_variants where product_variants.product_id = products.id and product_variants.deleted_at is null)';
+
+        match ($filters['sort'] ?? 'newest') {
+            'price_asc' => $query->orderByRaw("{$minPrice} asc"),
+            'price_desc' => $query->orderByRaw("{$minPrice} desc"),
+            default => $query->latest('published_at')->latest('id'),
+        };
+
+        return ProductResource::collection($query->paginate($filters['per_page'] ?? 20)->withQueryString());
+    }
+
+    public function product(string $slug): ProductResource
+    {
+        $product = Product::visible()->where('slug', $slug)->firstOrFail();
+
+        return new ProductResource($product->load(['variants', 'images', 'shop', 'category']));
+    }
+
+    public function shop(string $slug): ShopResource
+    {
+        return new ShopResource(Shop::where('slug', $slug)->where('status', ShopStatus::Verified)->firstOrFail());
+    }
+}

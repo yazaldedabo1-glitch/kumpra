@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Product */
+class ProductResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $public = ! $request->is('api/v1/seller/*', 'api/v1/admin/*');
+
+        return [
+            'id' => $this->id,
+            'slug' => $this->slug,
+            'name' => $this->name,
+            'description' => $this->description,
+            'status' => $this->when(! $public, $this->status),
+            'status_reason' => $this->when(! $public, $this->rejection_reason),
+            'price_from' => $this->whenLoaded('variants', fn () => $this->variants->min('price')),
+            'in_stock' => $this->whenLoaded('variants', fn () => $this->variants->sum('stock') > 0),
+            'currency' => 'XOF',
+            'category' => new CategoryResource($this->whenLoaded('category')),
+            'shop' => $this->whenLoaded('shop', fn () => [
+                'id' => $this->shop->id,
+                'slug' => $this->shop->slug,
+                'name' => $this->shop->name,
+                'neighborhood' => $this->shop->neighborhood,
+            ]),
+            'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
+                'id' => $image->id,
+                'url' => asset('storage/'.$image->path),
+                'variant_id' => $image->product_variant_id,
+            ])),
+            'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),
+            'published_at' => $this->published_at,
+        ];
+    }
+}

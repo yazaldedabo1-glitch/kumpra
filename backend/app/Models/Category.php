@@ -50,4 +50,22 @@ class Category extends Model
 
         return $this->name[$locale] ?? $this->name['pt'] ?? (string) collect($this->name)->first();
     }
+
+    /** Identifiants de la catégorie et de toutes ses sous-catégories. */
+    public function descendantIds(): array
+    {
+        $byParent = static::query()->get(['id', 'parent_id'])->groupBy('parent_id');
+        $ids = [];
+        $stack = [$this->id];
+
+        while ($stack) {
+            $id = array_pop($stack);
+            $ids[] = $id;
+            foreach ($byParent->get($id, []) as $child) {
+                $stack[] = $child->id;
+            }
+        }
+
+        return $ids;
+    }
 }
