@@ -6,4 +6,5 @@ return [
     'invalid_transition' => 'Ação impossível: o produto está no estado « :status ».',
     'category_not_empty' => 'Esta categoria ainda contém produtos ou subcategorias.',
     'category_cycle' => 'Uma categoria não pode ficar dentro de uma das suas subcategorias.',
+    'too_many_images' => 'Máximo de :max fotos por produto.',
 ];

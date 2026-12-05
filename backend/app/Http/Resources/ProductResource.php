@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Product;
+use App\Services\ProductImageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,6 +13,7 @@ class ProductResource extends JsonResource
     public function toArray(Request $request): array
     {
         $public = ! $request->is('api/v1/seller/*', 'api/v1/admin/*');
+        $images = app(ProductImageService::class);
 
         return [
             'id' => $this->id,
@@ -32,7 +34,10 @@ class ProductResource extends JsonResource
             ]),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,
-                'url' => asset('storage/'.$image->path),
+                'url' => $images->url($image->path),
+                'thumb_url' => $images->url(ProductImageService::thumbPath($image->path)),
+                'width' => $image->width,
+                'height' => $image->height,
                 'variant_id' => $image->product_variant_id,
             ])),
             'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),

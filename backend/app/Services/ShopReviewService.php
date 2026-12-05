@@ -32,6 +32,7 @@ class ShopReviewService
             }
         });
 
+        $this->syncProducts($shop);
         $this->notify($shop, 'shops.sms_approved');
 
         return $shop;
@@ -50,6 +51,7 @@ class ShopReviewService
     {
         $this->ensureStatus($shop, [ShopStatus::Verified]);
         $shop->update(['status' => ShopStatus::Suspended, 'status_reason' => $reason]);
+        $this->syncProducts($shop);
         $this->notify($shop, 'shops.sms_suspended', $reason);
 
         return $shop;
@@ -69,5 +71,11 @@ class ShopReviewService
     {
         $owner = $shop->owner;
         $this->sms->send($owner->phone, __($key, ['shop' => $shop->name, 'reason' => $reason], $owner->locale));
+    }
+
+    /** Les produits d'une boutique suspendue disparaissent de la recherche, et reviennent à sa réactivation. */
+    private function syncProducts(Shop $shop): void
+    {
+        $shop->products()->with(['shop', 'category', 'variants'])->each(fn ($product) => $product->syncSearchIndex());
     }
 }

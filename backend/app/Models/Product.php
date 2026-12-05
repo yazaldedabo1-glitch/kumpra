@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 class Product extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, Searchable, SoftDeletes;
 
     protected $fillable = [
         'shop_id',
@@ -65,5 +66,46 @@ class Product extends Model
         $query->where('status', ProductStatus::Active)
             ->whereHas('shop', fn (Builder $q) => $q->where('status', ShopStatus::Verified))
             ->whereHas('variants');
+    }
+
+    /** Seuls les produits visibles par les clients sont indexés. */
+    public function shouldBeSearchable(): bool
+    {
+        return ! $this->trashed()
+            && $this->status === ProductStatus::Active
+            && $this->shop?->status === ShopStatus::Verified
+            && $this->variants()->exists();
+    }
+
+    /** Document envoyé à Meilisearch. */
+    public function toSearchableArray(): array
+    {
+        $this->loadMissing(['shop', 'category', 'variants']);
+        $categoryIds = [];
+        $categoryNames = [];
+
+        for ($category = $this->category; $category; $category = $category->parent) {
+            $categoryIds[] = $category->id;
+            $categoryNames = [...$categoryNames, ...array_values($category->name ?? [])];
+        }
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'description' => (string) $this->description,
+            'shop_id' => $this->shop_id,
+            'shop_name' => $this->shop?->name,
+            'category_ids' => $categoryIds,
+            'category_names' => array_values(array_unique($categoryNames)),
+            'price_min' => (int) $this->variants->min('price'),
+            'in_stock' => $this->variants->sum('stock') > 0,
+            'published_at' => $this->published_at?->timestamp,
+        ];
+    }
+
+    /** Ajoute ou retire le produit de l'index selon son état actuel. */
+    public function syncSearchIndex(): void
+    {
+        $this->shouldBeSearchable() ? $this->searchable() : $this->unsearchable();
     }
 }

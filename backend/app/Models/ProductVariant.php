@@ -42,4 +42,12 @@ class ProductVariant extends Model
     {
         return $this->hasMany(ProductImage::class);
     }
+
+    protected static function booted(): void
+    {
+        // le prix et le stock font partie du document de recherche du produit
+        $sync = fn (ProductVariant $variant) => $variant->product?->syncSearchIndex();
+        static::saved($sync);
+        static::deleted($sync);
+    }
 }
