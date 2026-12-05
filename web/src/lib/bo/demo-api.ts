@@ -1,0 +1,285 @@
+// Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
+// Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
+import type { AdminOrder, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+
+export class DemoApiError extends Error {
+  constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
+}
+
+const now = () => new Date().toISOString();
+const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+
+const categories = [
+  { id: 1, slug: 'telemoveis', name: 'Telemóveis' },
+  { id: 2, slug: 'moda', name: 'Moda' },
+  { id: 3, slug: 'cosmeticos', name: 'Beleza' },
+  { id: 4, slug: 'eletrodomesticos', name: 'Casa' },
+];
+
+const users: User[] = [
+  { id: 1, phone: '+245955000001', name: 'Admin Kumpra', role: 'admin', locale: 'pt' },
+  { id: 2, phone: '+245955000101', name: 'Djassi Mendes', role: 'seller', locale: 'pt' },
+  { id: 3, phone: '+245955000202', name: 'Aminata Sanhá', role: 'customer', locale: 'pt' },
+  { id: 4, phone: '+245955000303', name: 'Braima Djaló', role: 'customer', locale: 'kea' },
+  { id: 5, phone: '+245966000401', name: 'Tcherno Baldé', role: 'courier', locale: 'pt' },
+  { id: 6, phone: '+245966000402', name: 'Fodé Camará', role: 'courier', locale: 'pt' },
+];
+
+const shops: Shop[] = [
+  { id: 1, name: 'Loja Djassi', slug: 'loja-djassi', description: 'Telemóveis e acessórios com garantia.', phone: '+245955000101', whatsapp: '+245955000101', neighborhood: 'Bandim', status: 'verified', status_reason: null, verified_at: daysAgo(40), created_at: daysAgo(45) },
+  { id: 2, name: 'Mindjer Moda', slug: 'mindjer-moda', description: 'Pano di pinti e roupa wax.', phone: '+245955000102', whatsapp: null, neighborhood: 'Pluba', status: 'verified', status_reason: null, verified_at: daysAgo(30), created_at: daysAgo(31) },
+  { id: 3, name: 'Beleza Natural Cuntum', slug: 'beleza-natural-cuntum', description: 'Karité e óleos naturais.', phone: '+245955000303', whatsapp: '+245955000303', neighborhood: 'Cuntum', status: 'pending', status_reason: null, verified_at: null, created_at: daysAgo(1) },
+  { id: 4, name: 'Eletro Bairro Militar', slug: 'eletro-bairro-militar', description: 'Ventoinhas, panelas, pequenos eletrodomésticos.', phone: '+245955000202', whatsapp: null, neighborhood: 'Bairro Militar', status: 'pending', status_reason: null, verified_at: null, created_at: daysAgo(2) },
+];
+const shopOwner: Record<number, number> = { 1: 2, 2: 7, 3: 4, 4: 3 };
+
+let nextId = 100;
+const v = (attributes: Record<string, string> | null, price: number, stock: number, compare: number | null = null): ApiVariant =>
+  ({ id: nextId++, sku: null, attributes, price, compare_at_price: compare, stock });
+
+const products: (SellerProduct & { shop_id: number })[] = [
+  { id: 1, shop_id: 1, slug: 'samsung-galaxy-a15', name: 'Samsung Galaxy A15 · 128 GB', description: 'Ecrã 6,5", bateria 5000 mAh.', status: 'active', status_reason: null, price_from: 95000, in_stock: true, category: categories[0], images: [], variants: [v({ cor: 'Preto' }, 95000, 4), v({ cor: 'Azul' }, 95000, 2), v({ cor: 'Verde' }, 97000, 0)] },
+  { id: 2, shop_id: 1, slug: 'tecno-spark-20', name: 'Tecno Spark 20', description: '128 GB, câmara 50 MP.', status: 'active', status_reason: null, price_from: 72000, in_stock: true, category: categories[0], images: [], variants: [v({ cor: 'Preto' }, 72000, 6, 80000)] },
+  { id: 3, shop_id: 1, slug: 'capa-silicone', name: 'Capa silicone + película', description: 'Para Samsung A15 e Tecno Spark 20.', status: 'active', status_reason: null, price_from: 2500, in_stock: true, category: categories[0], images: [], variants: [v({ modelo: 'A15' }, 2500, 20), v({ modelo: 'Spark 20' }, 2500, 15)] },
+  { id: 4, shop_id: 1, slug: 'carregador-rapido', name: 'Carregador rápido 25 W', description: 'USB-C, com cabo.', status: 'pending_review', status_reason: null, price_from: 6000, in_stock: true, category: categories[0], images: [], variants: [v(null, 6000, 12)] },
+  { id: 5, shop_id: 1, slug: 'auriculares', name: 'Auriculares Bluetooth', description: '', status: 'draft', status_reason: null, price_from: 9000, in_stock: true, category: categories[0], images: [], variants: [v(null, 9000, 5)] },
+  { id: 6, shop_id: 2, slug: 'vestido-pano-di-pinti', name: 'Vestido pano di pinti', description: 'Tecido tradicional.', status: 'pending_review', status_reason: null, price_from: 12500, in_stock: true, category: categories[1], images: [], variants: [v({ tamanho: 'S' }, 12500, 3), v({ tamanho: 'M' }, 12500, 5)] },
+];
+
+const item = (id: number, name: string, attrs: Record<string, string> | null, price: number, qty: number, status: SellerOrder['items'][number]['status']) =>
+  ({ id, product_name: name, variant_attributes: attrs, attributes: attrs, unit_price: price, quantity: qty, line_total: price * qty, status });
+
+interface DemoOrder {
+  reference: string; status: OrderStatus; customer_id: number; neighborhood: string; landmark: string; phone: string;
+  items: (ReturnType<typeof item> & { shop_id: number })[]; delivery_fee: number; created_at: string;
+  delivery: { id: number; status: DeliveryStatus; courier_id: number | null; cash_collected: number | null; delivered_at: string | null; reconciled: boolean } | null;
+  cancellation_reason: string | null;
+}
+
+const orders: DemoOrder[] = [
+  { reference: 'KP-7F3K9Q', status: 'pending', customer_id: 3, neighborhood: 'Bairro Militar', landmark: 'Atrás da escola, casa amarela', phone: '+245955000202', delivery_fee: 1500, created_at: daysAgo(0),
+    items: [{ ...item(1, 'Samsung Galaxy A15 · 128 GB', { cor: 'Preto' }, 95000, 1, 'pending'), shop_id: 1 }, { ...item(2, 'Vestido pano di pinti', { tamanho: 'M' }, 12500, 1, 'confirmed'), shop_id: 2 }],
+    delivery: { id: 11, status: 'pending', courier_id: null, cash_collected: null, delivered_at: null, reconciled: false }, cancellation_reason: null },
+  { reference: 'KP-H8M2RT', status: 'confirmed', customer_id: 4, neighborhood: 'Missirá', landmark: 'Perto da mesquita, portão azul', phone: '+245955000303', delivery_fee: 1000, created_at: daysAgo(1),
+    items: [{ ...item(3, 'Capa silicone + película', { modelo: 'A15' }, 2500, 2, 'ready'), shop_id: 1 }],
+    delivery: { id: 12, status: 'pending', courier_id: null, cash_collected: null, delivered_at: null, reconciled: false }, cancellation_reason: null },
+  { reference: 'KP-Q5WZ7C', status: 'out_for_delivery', customer_id: 3, neighborhood: 'Bairro Militar', landmark: 'Atrás da escola, casa amarela', phone: '+245955000202', delivery_fee: 1000, created_at: daysAgo(2),
+    items: [{ ...item(4, 'Tecno Spark 20', { cor: 'Preto' }, 72000, 1, 'ready'), shop_id: 1 }],
+    delivery: { id: 13, status: 'picked_up', courier_id: 5, cash_collected: null, delivered_at: null, reconciled: false }, cancellation_reason: null },
+  { reference: 'KP-B3N6XD', status: 'delivered', customer_id: 4, neighborhood: 'Missirá', landmark: 'Perto da mesquita, portão azul', phone: '+245955000303', delivery_fee: 1000, created_at: daysAgo(4),
+    items: [{ ...item(5, 'Samsung Galaxy A15 · 128 GB', { cor: 'Azul' }, 95000, 1, 'delivered'), shop_id: 1 }],
+    delivery: { id: 14, status: 'delivered', courier_id: 5, cash_collected: 96000, delivered_at: daysAgo(3), reconciled: false }, cancellation_reason: null },
+  { reference: 'KP-T9L4GA', status: 'delivered', customer_id: 3, neighborhood: 'Bairro Militar', landmark: 'Atrás da escola, casa amarela', phone: '+245955000202', delivery_fee: 1500, created_at: daysAgo(6),
+    items: [{ ...item(6, 'Capa silicone + película', { modelo: 'Spark 20' }, 2500, 1, 'delivered'), shop_id: 1 }, { ...item(7, 'Vestido pano di pinti', { tamanho: 'S' }, 12500, 1, 'delivered'), shop_id: 2 }],
+    delivery: { id: 15, status: 'delivered', courier_id: 6, cash_collected: 15000, delivered_at: daysAgo(5), reconciled: false }, cancellation_reason: null },
+];
+
+const COMMISSION = 0.1; // provisoire, comme DEFAULT_COMMISSION_BPS=1000
+const sessions = new Map<string, number>();
+
+function sellerOrder(o: DemoOrder, shopId: number): SellerOrder {
+  const items = o.items.filter((i) => i.shop_id === shopId).map(({ shop_id: _s, attributes: _a, ...rest }) => rest);
+  const total = items.reduce((s, i) => s + i.line_total, 0);
+  const commission = Math.round(total * COMMISSION);
+  return { reference: o.reference, status: o.status, payment_method: 'cash_on_delivery', delivery_neighborhood: o.neighborhood, items, shop_total: total, commission, net: total - commission, created_at: o.created_at };
+}
+
+function adminOrder(o: DemoOrder): AdminOrder {
+  const byShop = new Map<number, DemoOrder['items']>();
+  for (const i of o.items) byShop.set(i.shop_id, [...(byShop.get(i.shop_id) ?? []), i]);
+  const subtotal = o.items.reduce((s, i) => s + i.line_total, 0);
+  const customer = users.find((u) => u.id === o.customer_id);
+  const courier = users.find((u) => u.id === o.delivery?.courier_id);
+  return {
+    reference: o.reference, status: o.status, payment_method: 'cash_on_delivery', subtotal, delivery_fee: o.delivery_fee, total: subtotal + o.delivery_fee,
+    delivery_address: { neighborhood: o.neighborhood, landmark: o.landmark, phone: o.phone },
+    customer: { name: customer?.name ?? null, phone: o.phone },
+    shops: [...byShop].map(([id, items]) => ({ shop: { id, name: shops.find((s) => s.id === id)?.name }, items: items.map(({ shop_id: _s, ...rest }) => rest) })),
+    delivery: o.delivery ? { status: o.delivery.status, cash_to_collect: subtotal + o.delivery_fee, delivered_at: o.delivery.delivered_at, courier: courier ? { id: courier.id, name: courier.name } : null } : undefined,
+    cancellation_reason: o.cancellation_reason, created_at: o.created_at,
+  };
+}
+
+const findOrder = (ref: string) => orders.find((o) => o.reference === ref) ?? fail(404, 'Encomenda não encontrada.');
+function fail(status: number, message: string, field?: string): never {
+  throw new DemoApiError(status, message, field ? { [field]: [message] } : {});
+}
+const page = <T>(data: T[]) => ({ data, meta: { current_page: 1, last_page: 1, total: data.length } });
+
+function productFromBody(body: Record<string, unknown>, base: Partial<SellerProduct & { shop_id: number }>) {
+  const variants = ((body.variants as ApiVariant[] | undefined) ?? base.variants ?? []).map((x) => ({ ...x, id: x.id ?? nextId++ }));
+  const category = categories.find((c) => c.id === Number(body.category_id ?? base.category?.id)) ?? null;
+  return {
+    ...base,
+    name: String(body.name ?? base.name ?? ''),
+    description: (body.description as string | undefined) ?? base.description ?? null,
+    category, variants,
+    price_from: variants.length ? Math.min(...variants.map((x) => x.price)) : null,
+    in_stock: variants.some((x) => x.stock > 0),
+    status: body.draft ? 'draft' : 'pending_review',
+    status_reason: null,
+  } as SellerProduct & { shop_id: number };
+}
+
+/** Exécute une requête sur la fausse API et renvoie le corps JSON (ou null pour 204). */
+export function demoCall(method: string, path: string, body: Record<string, unknown> = {}, token?: string): unknown {
+  const [route, query = ''] = path.split('?');
+  const params = new URLSearchParams(query);
+  const user = token ? users.find((u) => u.id === sessions.get(token)) : undefined;
+  const need = (...roles: string[]) => {
+    if (!user) fail(401, 'Unauthenticated.');
+    if (roles.length && !roles.includes(user.role)) fail(403, 'Acesso reservado.');
+    return user;
+  };
+  const myShop = () => {
+    const u = need();
+    const id = Object.entries(shopOwner).find(([, owner]) => owner === u.id)?.[0];
+    return shops.find((s) => s.id === Number(id)) ?? fail(404, 'Ainda não tem loja.');
+  };
+  const m = (re: RegExp) => route.match(re);
+  let r: RegExpMatchArray | null;
+
+  // --- connexion ---
+  if (method === 'POST' && route === '/auth/otp/request') {
+    const phone = String(body.phone ?? '').replace(/\D/g, '').slice(-9);
+    if (!/^9\d{8}$/.test(phone)) fail(422, 'Número de telemóvel inválido.', 'phone');
+    return { message: 'Código de demonstração: 123456', phone: `+245${phone}`, channel: 'sms', expires_in: 600 };
+  }
+  if (method === 'POST' && route === '/auth/otp/verify') {
+    const phone = `+245${String(body.phone ?? '').replace(/\D/g, '').slice(-9)}`;
+    if (body.code !== '123456') fail(422, 'Código errado ou expirado.', 'code');
+    let u = users.find((x) => x.phone === phone);
+    if (!u) { u = { id: nextId++, phone, name: (body.name as string) || null, role: 'customer', locale: 'pt' }; users.push(u); }
+    const t = `demo|${u.id}|${Math.random().toString(36).slice(2)}`;
+    sessions.set(t, u.id);
+    return { token: t, is_new: false, user: u };
+  }
+  if (method === 'GET' && route === '/me') return { data: need() };
+  if (method === 'POST' && route === '/auth/logout') { if (token) sessions.delete(token); return null; }
+
+  if (route === '/categories' && method === 'GET') return { data: categories };
+
+  // --- vendeur ---
+  if (route === '/seller/shop') {
+    const u = need();
+    if (method === 'GET') return { data: myShop() };
+    if (method === 'POST') {
+      if (Object.values(shopOwner).includes(u.id)) fail(409, 'Já tem uma loja.');
+      if (!body.name || !body.neighborhood) fail(422, 'Nome e bairro são obrigatórios.', 'name');
+      const shop: Shop = { id: nextId++, name: String(body.name), slug: String(body.name).toLowerCase().replace(/\W+/g, '-'), description: (body.description as string) ?? null, phone: u.phone, whatsapp: (body.whatsapp as string) ?? null, neighborhood: String(body.neighborhood), status: 'pending', status_reason: null, verified_at: null, created_at: now() };
+      shops.push(shop); shopOwner[shop.id] = u.id;
+      return { data: shop };
+    }
+    if (method === 'PATCH') {
+      const shop = myShop(); Object.assign(shop, body);
+      if (shop.status === 'rejected') shop.status = 'pending';
+      return { data: shop };
+    }
+  }
+  if (route === '/seller/products' && method === 'GET') {
+    const shop = myShop();
+    return page(products.filter((p) => p.shop_id === shop.id && (!params.get('status') || p.status === params.get('status'))).reverse());
+  }
+  if (route === '/seller/products' && method === 'POST') {
+    const shop = myShop();
+    const p = productFromBody(body, { id: nextId++, shop_id: shop.id, slug: String(body.name).toLowerCase().replace(/\W+/g, '-'), images: [] });
+    products.push(p);
+    return { data: p };
+  }
+  if ((r = m(/^\/seller\/products\/(\d+)$/))) {
+    const shop = myShop();
+    const i = products.findIndex((p) => p.id === Number(r![1]) && p.shop_id === shop.id);
+    if (i < 0) fail(404, 'Produto não encontrado.');
+    if (method === 'GET') return { data: products[i] };
+    if (method === 'PUT' || method === 'PATCH') { products[i] = productFromBody(body, products[i]); return { data: products[i] }; }
+    if (method === 'DELETE') { products[i].status = 'archived'; return null; }
+  }
+  if (route === '/seller/orders' && method === 'GET') {
+    const shop = myShop();
+    return page(orders.filter((o) => o.items.some((i) => i.shop_id === shop.id)).map((o) => sellerOrder(o, shop.id)));
+  }
+  if ((r = m(/^\/seller\/orders\/([\w-]+)\/(confirm|ready)$/)) && method === 'POST') {
+    const shop = myShop(); const o = findOrder(r[1]);
+    const mine = o.items.filter((i) => i.shop_id === shop.id);
+    const from = r[2] === 'confirm' ? 'pending' : 'confirmed';
+    if (!mine.some((i) => i.status === from)) fail(422, 'Esta ação já não é possível.', 'status');
+    for (const i of mine) if (i.status === from) i.status = r[2] === 'confirm' ? 'confirmed' : 'ready';
+    if (o.status === 'pending' && o.items.every((i) => i.status !== 'pending')) o.status = 'confirmed';
+    return { data: sellerOrder(o, shop.id) };
+  }
+
+  // --- admin ---
+  if (route.startsWith('/admin')) need('admin');
+  if (route === '/admin/shops' && method === 'GET') {
+    const st = params.get('status');
+    return page(shops.filter((s) => !st || s.status === st).map((s) => ({ ...s, owner: users.find((u) => u.id === shopOwner[s.id]) })));
+  }
+  if ((r = m(/^\/admin\/shops\/(\d+)\/(approve|reject|suspend)$/)) && method === 'POST') {
+    const shop = shops.find((s) => s.id === Number(r![1])) ?? fail(404, 'Loja não encontrada.');
+    if (r[2] !== 'approve' && !body.reason) fail(422, 'Indique o motivo.', 'reason');
+    const allowed = { approve: ['pending', 'rejected', 'suspended'], reject: ['pending'], suspend: ['verified'] }[r[2] as 'approve'];
+    if (!allowed.includes(shop.status)) fail(422, 'Mudança de estado impossível.', 'status');
+    shop.status = ({ approve: 'verified', reject: 'rejected', suspend: 'suspended' } as const)[r[2] as 'approve'];
+    shop.status_reason = (body.reason as string) ?? null;
+    if (shop.status === 'verified') { shop.verified_at = now(); const owner = users.find((u) => u.id === shopOwner[shop.id]); if (owner && owner.role === 'customer') owner.role = 'seller'; }
+    return { data: shop };
+  }
+  if (route === '/admin/products' && method === 'GET') {
+    const st = params.get('status');
+    return page(products.filter((p) => !st || p.status === st).map((p) => ({ ...p, shop: { id: p.shop_id, name: shops.find((s) => s.id === p.shop_id)?.name ?? '', neighborhood: null } })));
+  }
+  if ((r = m(/^\/admin\/products\/(\d+)\/(approve|reject)$/)) && method === 'POST') {
+    const p = products.find((x) => x.id === Number(r![1])) ?? fail(404, 'Produto não encontrado.');
+    if (r[2] === 'reject' && !body.reason) fail(422, 'Indique o motivo.', 'reason');
+    p.status = r[2] === 'approve' ? 'active' : 'rejected';
+    p.status_reason = (body.reason as string) ?? null;
+    return { data: p };
+  }
+
+  if (route === '/admin/orders' && method === 'GET') {
+    const st = params.get('status');
+    return page(orders.filter((o) => !st || o.status === st).map(adminOrder));
+  }
+  if ((r = m(/^\/admin\/orders\/([\w-]+)\/assign$/)) && method === 'POST') {
+    const o = findOrder(r[1]);
+    if (o.status !== 'confirmed') fail(422, 'Só uma encomenda confirmada pode ser atribuída.', 'status');
+    const courier = users.find((u) => u.id === Number(body.courier_id) && u.role === 'courier') ?? fail(422, 'Estafeta inválido.', 'courier_id');
+    o.status = 'preparing';
+    o.delivery = { id: nextId++, status: 'assigned', courier_id: courier.id, cash_collected: null, delivered_at: null, reconciled: false };
+    return { data: adminOrder(o) };
+  }
+  if ((r = m(/^\/admin\/orders\/([\w-]+)\/cancel$/)) && method === 'POST') {
+    const o = findOrder(r[1]);
+    if (!body.reason) fail(422, 'Indique o motivo.', 'reason');
+    if (!['pending', 'confirmed', 'preparing'].includes(o.status)) fail(422, 'Já não é possível cancelar.', 'status');
+    o.status = 'cancelled'; o.cancellation_reason = String(body.reason);
+    return { data: adminOrder(o) };
+  }
+  if (route === '/admin/couriers' && method === 'GET') {
+    return users.filter((u) => u.role === 'courier').map((u): Courier => ({
+      ...u,
+      active_deliveries: orders.filter((o) => o.delivery?.courier_id === u.id && ['assigned', 'picked_up'].includes(o.delivery.status)).length,
+      cash_in_hand: orders.filter((o) => o.delivery?.courier_id === u.id && o.delivery.status === 'delivered' && !o.delivery.reconciled).reduce((s, o) => s + (o.delivery!.cash_collected ?? 0), 0),
+    }));
+  }
+  if (route === '/admin/couriers' && method === 'POST') {
+    const phone = `+245${String(body.phone ?? '').replace(/\D/g, '').slice(-9)}`;
+    if (!body.name || phone.length !== 13) fail(422, 'Nome e telemóvel são obrigatórios.', 'phone');
+    const u: User = { id: nextId++, phone, name: String(body.name), role: 'courier', locale: 'pt' };
+    users.push(u);
+    return { data: u };
+  }
+  if (route === '/admin/deliveries/pending-cash' && method === 'GET') {
+    return page(orders.filter((o) => o.delivery?.status === 'delivered' && !o.delivery.reconciled).map((o): CashDelivery => {
+      const a = adminOrder(o); const courier = users.find((u) => u.id === o.delivery!.courier_id);
+      return { id: o.delivery!.id, order_reference: o.reference, cash_to_collect: a.total, cash_collected: o.delivery!.cash_collected, delivered_at: o.delivery!.delivered_at, courier: courier ? { id: courier.id, name: courier.name, phone: courier.phone } : null, customer: a.customer! };
+    }));
+  }
+  if ((r = m(/^\/admin\/deliveries\/(\d+)\/reconcile$/)) && method === 'POST') {
+    const o = orders.find((x) => x.delivery?.id === Number(r![1])) ?? fail(404, 'Entrega não encontrada.');
+    o.delivery!.reconciled = true;
+    return { data: { id: o.delivery!.id } };
+  }
+
+  fail(404, `Rota de demonstração inexistente: ${method} ${route}`);
+}

@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types src/lib/*.test.ts",
-    "preview": "STATIC_EXPORT=1 next build && node scripts/static-preview.mjs"
+    "test": "node --test --experimental-strip-types src/lib/*.test.ts src/lib/bo/*.test.ts",
+    "preview": "node scripts/static-preview.cjs",
+    "e2e": "node scripts/e2e-backoffice.cjs"
   },
   "dependencies": {
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "^22",
@@ -21,5 +23,7 @@
     "@types/react-dom": "^19",
     "typescript": "^5"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -63,6 +63,7 @@ const dictionary = {
   how_3: { pt: 'O estafeta entrega e paga na hora.', kea: 'Estafeta ta intrega i bu ta paga na ora.', fr: 'Le livreur livre et vous payez sur place.' },
   sell_title: { pt: 'Tem uma loja em Bissau?', kea: 'Bu tene loja na Bisau?', fr: 'Vous avez une boutique à Bissau ?' },
   sell_text: { pt: 'Venda na Kumpra: nós tratamos da entrega e do pagamento.', kea: 'Bindi na Kumpra: anos no ta trata di intrega ku pagamentu.', fr: 'Vendez sur Kumpra : nous gérons la livraison et le paiement.' },
+  seller_login: { pt: 'Já vende na Kumpra? Entrar', kea: 'Bu ta bindi dja na Kumpra? Entra', fr: 'Déjà vendeur sur Kumpra ? Se connecter' },
   sell_cta: { pt: 'Quero vender', kea: 'N misti bindi', fr: 'Je veux vendre' },
   sell_message: { pt: 'Olá Kumpra! Quero vender na Kumpra.', kea: 'Olá Kumpra! N misti bindi na Kumpra.', fr: 'Bonjour Kumpra ! Je voudrais vendre sur Kumpra.' },
   demo_note: {

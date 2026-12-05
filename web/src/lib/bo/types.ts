@@ -1,0 +1,50 @@
+// Types des réponses de l'API Laravel utilisées par l'espace vendeur et l'admin.
+export type Role = 'customer' | 'seller' | 'courier' | 'admin';
+export type ShopStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
+export type ProductStatus = 'draft' | 'pending_review' | 'active' | 'rejected' | 'archived';
+export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'returned';
+export type ItemStatus = 'pending' | 'confirmed' | 'ready' | 'delivered' | 'cancelled';
+export type DeliveryStatus = 'pending' | 'assigned' | 'picked_up' | 'delivered' | 'failed';
+
+export interface User { id: number; phone: string; name: string | null; role: Role; locale: string }
+
+export interface Shop {
+  id: number; name: string; slug: string; description: string | null; phone: string | null; whatsapp: string | null;
+  neighborhood: string | null; status: ShopStatus; status_reason: string | null; verified_at: string | null;
+  owner?: User; created_at: string;
+}
+
+export interface ApiVariant { id?: number; sku?: string | null; attributes: Record<string, string> | null; price: number; compare_at_price: number | null; stock: number }
+
+export interface SellerProduct {
+  id: number; slug: string; name: string; description: string | null; status: ProductStatus; status_reason: string | null;
+  price_from: number | null; in_stock: boolean; category: { id: number; slug: string; name: string } | null;
+  shop?: { id: number; name: string; neighborhood: string | null };
+  images: { id: number; url: string; thumb_url: string }[]; variants: ApiVariant[];
+}
+
+export interface SellerOrderItem { id: number; product_name: string; variant_attributes: Record<string, string> | null; unit_price: number; quantity: number; line_total: number; status: ItemStatus }
+export interface SellerOrder {
+  reference: string; status: OrderStatus; payment_method: string; delivery_neighborhood: string;
+  items: SellerOrderItem[]; shop_total: number; commission: number; net: number; created_at: string;
+}
+
+export interface AdminOrder {
+  reference: string; status: OrderStatus; payment_method: string; subtotal: number; delivery_fee: number; total: number;
+  delivery_address: { neighborhood: string; landmark: string; phone: string };
+  customer?: { name: string | null; phone: string };
+  shops: { shop: { id: number; name?: string }; items: (SellerOrderItem & { attributes: Record<string, string> | null })[] }[];
+  delivery?: { status: DeliveryStatus; cash_to_collect: number; delivered_at: string | null; courier?: { id: number; name: string | null } | null };
+  cancellation_reason: string | null; created_at: string;
+}
+
+export interface Courier extends User { active_deliveries: number; cash_in_hand: number }
+
+export interface CashDelivery {
+  id: number; order_reference: string; cash_to_collect: number; cash_collected: number | null; delivered_at: string | null;
+  courier: { id: number; name: string | null; phone: string } | null; customer: { name: string | null; phone: string };
+}
+
+export interface Category { id: number; slug: string; name: string }
+
+export interface Page<T> { data: T[]; meta?: { current_page: number; last_page: number; total: number } }

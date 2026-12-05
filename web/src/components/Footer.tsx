@@ -19,6 +19,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <a className="btn btn-outline" href={whatsappLink(whatsappNumber, t(locale, 'sell_message'))} target="_blank" rel="noopener">
             <Icon name="store" size={18} /> {t(locale, 'sell_cta')}
           </a>
+          <p><a href="/entrar" className="small">{t(locale, 'seller_login')}</a></p>
         </div>
       </div>
       {usingDemoData && <p className="wrap demo">{t(locale, 'demo_note')}</p>}
