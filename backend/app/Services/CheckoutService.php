@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Contracts\SmsSender;
 use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -11,17 +10,16 @@ use App\Models\Address;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Services\Notifications\Notifier;
 use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /** Transforme le panier en commande : vérifie les stocks, réserve, calcule les montants, prévient les vendeurs. */
 class CheckoutService
 {
-    public function __construct(private CartService $carts, private SmsSender $sms) {}
+    public function __construct(private CartService $carts, private Notifier $notifier) {}
 
     public function placeOrder(User $user, Address $address, PaymentMethod $method, ?string $notes, ?string $idempotencyKey): Order
     {
@@ -144,6 +142,19 @@ class CheckoutService
             ]);
         });
 
+        // Le client qui annule lui-même le sait déjà ; sinon (admin, paiement refusé) on le prévient.
+        $order->loadMissing(['customer', 'items.shop.owner']);
+        if ($reason !== 'customer') {
+            $this->notifier->send($order->customer?->phone, $order->customer?->locale, 'orders.sms_cancelled', ['reference' => $order->reference]);
+        }
+        // Les vendeurs arrêtent de préparer : seulement si la commande leur avait été annoncée (pas un Orange Money jamais payé).
+        if (! str_starts_with($reason, 'payment_')) {
+            foreach ($order->items->groupBy('shop_id') as $items) {
+                $shop = $items->first()->shop;
+                $this->notifier->send($shop->phone, $shop->owner?->locale, 'orders.sms_seller_cancelled', ['reference' => $order->reference]);
+            }
+        }
+
         return $order;
     }
 
@@ -163,21 +174,17 @@ class CheckoutService
         $order->loadMissing(['customer', 'items.shop.owner']);
         $customerMessage = $order->payment_method === PaymentMethod::OrangeMoney ? 'orders.sms_placed_paid' : 'orders.sms_placed';
 
-        try {
-            $this->sms->send($order->customer->phone, __($customerMessage, [
-                'reference' => $order->reference,
-                'total' => number_format($order->total, 0, ',', ' '),
-            ], $order->customer->locale));
+        $this->notifier->send($order->customer->phone, $order->customer->locale, $customerMessage, [
+            'reference' => $order->reference,
+            'total' => number_format($order->total, 0, ',', ' '),
+        ]);
 
-            foreach ($order->items->groupBy('shop_id') as $items) {
-                $shop = $items->first()->shop;
-                $this->sms->send($shop->phone, __('orders.sms_seller_new_order', [
-                    'reference' => $order->reference,
-                    'count' => $items->sum('quantity'),
-                ], $shop->owner->locale));
-            }
-        } catch (Throwable $e) {
-            Log::warning('SMS de commande non envoyé : '.$e->getMessage(), ['order' => $order->reference]);
+        foreach ($order->items->groupBy('shop_id') as $items) {
+            $shop = $items->first()->shop;
+            $this->notifier->send($shop->phone, $shop->owner->locale, 'orders.sms_seller_new_order', [
+                'reference' => $order->reference,
+                'count' => $items->sum('quantity'),
+            ]);
         }
     }
 

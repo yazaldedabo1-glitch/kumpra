@@ -11,6 +11,8 @@ return [
     'not_cancellable' => 'Es ingomenda ka pudi mas kansela.',
     'sms_placed' => 'Kumpra: ingomenda :reference rejistadu. Total pa paga na intrega: :total XOF. Obrigadu!',
     'sms_seller_new_order' => 'Kumpra: ingomenda nobu :reference (:count kusa). Prepara el na bu spasu di bendedor.',
+    'sms_cancelled' => 'Kumpra: ingomenda :reference kanseladu. Si bu tene diskunfiansa, rispondi es mensajen.',
+    'sms_seller_cancelled' => 'Kumpra: ingomenda :reference kanseladu. Ka bu prepara el nin bu intrega el.',
     'sms_confirmed' => 'Kumpra: bu ingomenda :reference konfirmadu pa bendedoris. No na fala bu ora ku i sai pa intrega.',
     'placed_orange_money' => 'Ingomenda rejistadu! Konfirma pagamentu Orange Money na bu telefoni.',
     'sms_placed_paid' => 'Kumpra: no risibi pagamentu Orange Money. Ingomenda :reference di :total XOF konfirmadu. Obrigadu!',

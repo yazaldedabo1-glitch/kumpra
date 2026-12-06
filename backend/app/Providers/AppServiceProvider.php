@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\OrangeMoneyGateway;
 use App\Contracts\SmsSender;
+use App\Services\Notifications\Notifier;
 use App\Services\Otp\OtpDispatcher;
 use App\Services\Otp\SmsOtpChannel;
 use App\Services\Otp\WhatsAppOtpChannel;
@@ -30,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
             'esmsafrica' => new EsmsAfricaSmsSender(config('services.esmsafrica')),
             default => new LogSmsSender,
         });
+
+        $this->app->bind(Notifier::class, fn ($app) => new Notifier(
+            $app->make(SmsSender::class),
+            config('kumpra.notifications.channels'),
+            config('services.whatsapp'),
+        ));
 
         $this->app->bind(OtpDispatcher::class, fn ($app) => new OtpDispatcher(
             collect(config('kumpra.otp.channels'))

@@ -218,10 +218,16 @@ class DeliveryFlowTest extends TestCase
         $this->postJson("/api/v1/orders/{$order->reference}/cancel")->assertJsonValidationErrors('status');
 
         Sanctum::actingAs($this->admin);
+        $this->sent = [];
         $this->postJson("/api/v1/admin/orders/{$order->reference}/cancel", ['reason' => 'Rupture chez le vendeur'])
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
         $this->assertSame(5, $order->items->first()->variant->fresh()->stock);
+
+        // client et les deux vendeurs prévenus
+        $this->assertSame([$this->customer->phone, $this->shops[0]->phone, $this->shops[1]->phone], array_column($this->sent, 'phone'));
+        $this->assertStringContainsString('annulée', $this->sent[0]['message']);
+        $this->assertStringContainsString($order->reference, $this->sent[1]['message']);
     }
 
     public function test_admin_creates_a_courier(): void
