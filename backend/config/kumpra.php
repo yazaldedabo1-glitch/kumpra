@@ -11,6 +11,11 @@ return [
         'channels' => array_values(array_filter(array_map('trim', explode(',', env('OTP_CHANNELS', 'sms'))))),
     ],
 
+    // messages de suivi : « whatsapp,sms » une fois les modèles approuvés par Meta (docs/notifications-whatsapp.md)
+    'notifications' => [
+        'channels' => array_values(array_filter(array_map('trim', explode(',', env('NOTIFY_CHANNELS', 'sms'))))),
+    ],
+
     'sms' => [
         // « log » écrit le SMS dans les logs (développement), « esmsafrica » l'envoie réellement
         'driver' => env('SMS_DRIVER', 'log'),

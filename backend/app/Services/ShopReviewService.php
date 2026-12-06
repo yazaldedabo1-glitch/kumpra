@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
-use App\Contracts\SmsSender;
 use App\Enums\ShopStatus;
 use App\Enums\UserRole;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** Décisions de l'admin sur les boutiques, avec SMS au vendeur. */
 class ShopReviewService
 {
-    public function __construct(private SmsSender $sms) {}
+    public function __construct(private Notifier $notifier) {}
 
     public function approve(Shop $shop, User $admin): Shop
     {
@@ -70,7 +70,7 @@ class ShopReviewService
     private function notify(Shop $shop, string $key, ?string $reason = null): void
     {
         $owner = $shop->owner;
-        $this->sms->send($owner->phone, __($key, ['shop' => $shop->name, 'reason' => $reason], $owner->locale));
+        $this->notifier->send($owner->phone, $owner->locale, $key, ['shop' => $shop->name, 'reason' => $reason]);
     }
 
     /** Les produits d'une boutique suspendue disparaissent de la recherche, et reviennent à sa réactivation. */

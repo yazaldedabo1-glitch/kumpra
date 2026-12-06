@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Contracts\SmsSender;
 use App\Enums\DeliveryStatus;
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderStatus;
@@ -13,10 +12,9 @@ use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * Cycle de vie d'une commande après sa création :
@@ -24,7 +22,7 @@ use Throwable;
  */
 class DeliveryService
 {
-    public function __construct(private SmsSender $sms) {}
+    public function __construct(private Notifier $notifier) {}
 
     /** Le vendeur accepte ou déclare prêts ses articles d'une commande. */
     public function updateShopItems(Order $order, Shop $shop, OrderItemStatus $status): Order
@@ -184,10 +182,6 @@ class DeliveryService
             return;
         }
 
-        try {
-            $this->sms->send($user->phone, __($key, $params, $user->locale));
-        } catch (Throwable $e) {
-            Log::warning('SMS de suivi non envoyé : '.$e->getMessage());
-        }
+        $this->notifier->send($user->phone, $user->locale, $key, $params);
     }
 }

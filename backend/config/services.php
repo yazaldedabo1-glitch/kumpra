@@ -43,6 +43,18 @@ return [
         'otp_template' => env('WHATSAPP_OTP_TEMPLATE', 'kumpra_otp'),
         // langue du modèle WhatsApp selon la langue de l'utilisateur (pas de kriol chez Meta)
         'languages' => ['pt' => 'pt_PT', 'kea' => 'pt_PT', 'fr' => 'fr'],
+        // modèles « Utility » des messages de suivi (clé de traduction → nom du modèle chez Meta)
+        'templates' => [
+            'orders.sms_placed' => 'kumpra_encomenda_registada',
+            'orders.sms_placed_paid' => 'kumpra_encomenda_paga',
+            'orders.sms_confirmed' => 'kumpra_encomenda_confirmada',
+            'orders.sms_cancelled' => 'kumpra_encomenda_cancelada',
+            'orders.sms_seller_new_order' => 'kumpra_vendedor_nova_encomenda',
+            'orders.sms_seller_cancelled' => 'kumpra_vendedor_encomenda_cancelada',
+            'delivery.sms_on_the_way' => 'kumpra_entrega_a_caminho',
+            'delivery.sms_delivered' => 'kumpra_entrega_feita',
+            'delivery.sms_failed' => 'kumpra_entrega_falhada',
+        ],
     ],
 
     'esmsafrica' => [
