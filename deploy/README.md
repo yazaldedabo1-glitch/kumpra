@@ -38,5 +38,33 @@ flutter build apk --release --dart-define=API_URL=https://api.<domaine>
 ```
 
 ## Sauvegardes
-- Base MySQL : à ajouter (dump quotidien envoyé hors du serveur) avant les premières vraies commandes.
-- Photos : `backend/storage/app/public` tant que les images ne sont pas sur un stockage S3.
+La base MySQL est sauvegardée chaque nuit à 3 h (UTC, même heure qu'à Bissau) par
+`kumpra-backup.timer`, qui lance `deploy/backup.sh` :
+- copie cohérente de la base sans arrêter le site, compressée puis **chiffrée** (AES-256, GPG) ;
+- mot de passe de chiffrement `BACKUP_PASSPHRASE` dans `/root/kumpra-secrets.txt`.
+  **Le noter aussi hors du serveur** (gestionnaire de mots de passe) : sans lui, les sauvegardes
+  sont illisibles ;
+- 14 jours gardés dans `/var/backups/kumpra/`.
+
+### Copie hors du serveur (obligatoire avant les vraies commandes)
+Une sauvegarde qui reste sur le serveur disparaît avec lui. Avec n'importe quel stockage
+compatible S3 (celui des photos, ou un autre fournisseur) :
+1. `rclone config` en root : créer un « remote » nommé par exemple `sauvegarde`.
+2. Créer `/root/kumpra-backup.env` (`chmod 600`) :
+   ```
+   BACKUP_REMOTE=sauvegarde:kumpra-sauvegardes
+   KEEP_REMOTE_DAYS=60
+   ```
+3. Tester : `systemctl start kumpra-backup && journalctl -u kumpra-backup -n 20`
+
+Les photos (`backend/storage/app/public`) sont alors copiées au même endroit, dans `photos/`.
+
+### Vérifier et restaurer
+```
+ls -lh /var/backups/kumpra/
+bash /srv/kumpra/deploy/restore.sh /var/backups/kumpra/<fichier>.sql.gz.gpg          # vérifie seulement
+bash /srv/kumpra/deploy/restore.sh /var/backups/kumpra/<fichier>.sql.gz.gpg --apply  # remplace la base
+```
+Avec `--apply`, le site passe en maintenance le temps de la restauration. Un fichier copié
+hors du serveur se récupère avec `rclone copy sauvegarde:kumpra-sauvegardes/db/<fichier> /tmp/`.
+Faire un essai de restauration (sans `--apply`) une fois par mois.
