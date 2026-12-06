@@ -10,7 +10,7 @@ import 'screens/home_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
-/// URL de l'API (ex. --dart-define=API_URL=https://api.kumpra.gw/api/v1).
+/// Adresse du serveur, sans /api/v1 (ex. --dart-define=API_URL=https://api.kumpra.gw).
 /// Vide : données de démonstration intégrées.
 const apiUrl = String.fromEnvironment('API_URL');
 

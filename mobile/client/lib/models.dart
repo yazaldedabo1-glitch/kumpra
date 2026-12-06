@@ -81,3 +81,30 @@ class PlacedOrder {
   final PaymentMethod method;
   final int shops;
 }
+
+/// Client connecté (jeton Sanctum).
+class ClientUser {
+  const ClientUser({required this.phone, this.name});
+
+  final String phone;
+  final String? name;
+}
+
+/// Erreur lisible : code connu (traduit par l'app) ou message déjà traduit par le serveur.
+class ApiFailure implements Exception {
+  ApiFailure(this.message, {this.status});
+
+  final String message;
+  final int? status;
+
+  @override
+  String toString() => message;
+}
+
+/// « 955 12 34 56 », « 00245… », « +245… » → « +245955123456 » ; null si invalide (même règle que le backend).
+String? normalizePhone(String input) {
+  var digits = input.replaceAll(RegExp(r'\D'), '');
+  if (digits.startsWith('00')) digits = digits.substring(2);
+  if (digits.length == 9) digits = '245$digits';
+  return RegExp(r'^2459\d{8}$').hasMatch(digits) ? '+$digits' : null;
+}

@@ -8,6 +8,26 @@ class S {
   static const localeNames = {'pt': 'Português', 'kea': 'Kriol', 'fr': 'Français'};
 
   static const _t = <String, Map<String, String>>{
+    'login_title': {'pt': 'Entrar com o seu número', 'kea': 'Entra ku bu numeru', 'fr': 'Se connecter avec son numéro'},
+    'login_note': {
+      'pt': 'Para confirmar a encomenda, enviamos um código por WhatsApp ou SMS. Sem palavra-passe.',
+      'kea': 'Pa konfirma ingomenda, no ta manda un kodigu pa WhatsApp o SMS. Sin palavra-pasi.',
+      'fr': 'Pour confirmer la commande, nous envoyons un code par WhatsApp ou SMS. Sans mot de passe.',
+    },
+    'send_code': {'pt': 'Receber código', 'kea': 'Risibi kodigu', 'fr': 'Recevoir le code'},
+    'code': {'pt': 'Código', 'kea': 'Kodigu', 'fr': 'Code'},
+    'code_sent_whatsapp': {'pt': 'Código enviado por WhatsApp para', 'kea': 'Kodigu manda ja pa WhatsApp pa', 'fr': 'Code envoyé par WhatsApp au'},
+    'code_sent_sms': {'pt': 'Código enviado por SMS para', 'kea': 'Kodigu manda ja pa SMS pa', 'fr': 'Code envoyé par SMS au'},
+    'your_name': {'pt': 'O seu nome (opcional)', 'kea': 'Bu nomi (si bu misti)', 'fr': 'Votre nom (facultatif)'},
+    'enter': {'pt': 'Entrar', 'kea': 'Entra', 'fr': 'Se connecter'},
+    'change_number': {'pt': 'Mudar número', 'kea': 'Muda numeru', 'fr': 'Changer de numéro'},
+    'demo_code': {'pt': 'Demonstração: código 123456.', 'kea': 'Demonstrason: kodigu 123456.', 'fr': 'Démonstration : code 123456.'},
+    'invalid_phone': {'pt': 'Número inválido. Ex.: 955 12 34 56', 'kea': 'Numeru ka sta bon. Ezemplu: 955 12 34 56', 'fr': 'Numéro invalide. Ex. : 955 12 34 56'},
+    'invalid_code': {'pt': 'Código errado.', 'kea': 'Kodigu eradu.', 'fr': 'Code incorrect.'},
+    'network': {'pt': 'Sem rede. Tente de novo, a encomenda não será duplicada.', 'kea': 'Ka tene rede. Tenta utru bias, ingomenda ka na dobra.', 'fr': 'Pas de réseau. Réessayez, la commande ne sera pas dupliquée.'},
+    'sign_in': {'pt': 'Entrar', 'kea': 'Entra', 'fr': 'Se connecter'},
+    'sign_out': {'pt': 'Sair', 'kea': 'Sai', 'fr': 'Se déconnecter'},
+    'signed_in_as': {'pt': 'Ligado como', 'kea': 'Entra suma', 'fr': 'Connecté en tant que'},
     'search': {'pt': 'Procurar produtos', 'kea': 'Buska produtus', 'fr': 'Rechercher des produits'},
     'verified_sellers': {'pt': 'Vendedores verificados', 'kea': 'Bendedoris verifikadu', 'fr': 'Vendeurs vérifiés'},
     'pay_on_delivery': {'pt': 'Paga na entrega', 'kea': 'Paga na intrega', 'fr': 'Payez à la livraison'},
@@ -92,4 +112,10 @@ class S {
   };
 
   String t(String key) => _t[key]?[locale] ?? _t[key]?['pt'] ?? key;
+
+  /// Message d'erreur : code connu traduit, sinon le texte (déjà traduit) du serveur.
+  String error(Object e) {
+    final key = e.toString();
+    return _t.containsKey(key) ? t(key) : key;
+  }
 }

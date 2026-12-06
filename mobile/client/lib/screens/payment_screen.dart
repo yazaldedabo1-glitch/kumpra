@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'confirmation_screen.dart';
+import 'login_screen.dart';
 
 /// Écran 5 « Pagamento » : cash à la livraison par défaut, Orange Money, Telecel bientôt.
 class PaymentScreen extends StatefulWidget {
@@ -16,6 +17,25 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   bool _sending = false;
+
+  /// Connexion d'abord si besoin, puis envoi. En cas d'échec, on peut réessayer sans créer de doublon.
+  Future<void> _confirm(AppState app) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!app.signedIn) {
+      final ok = await navigator.push<bool>(MaterialPageRoute(builder: (_) => LoginScreen(initialPhone: app.address?.phone)));
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _sending = true);
+    try {
+      final order = await app.placeOrder();
+      if (!mounted) return;
+      navigator.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => ConfirmationScreen(order: order)), (route) => route.isFirst);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(app.s.error(e)), backgroundColor: K.terra));
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +85,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
         Steps(labels: [s.t('step_delivery'), s.t('step_payment'), s.t('step_confirm')], current: 1),
         const SizedBox(height: K.gap),
         option(PaymentMethod.cashOnDelivery, s.t('cash'), s.t('cash_note')),
-        option(PaymentMethod.orangeMoney, 'Orange Money', s.t('orange_note')),
+        if (app.repository.orangeMoney)
+          option(PaymentMethod.orangeMoney, 'Orange Money', s.t('orange_note'))
+        else
+          option(null, 'Orange Money', '', badge: s.t('soon')),
         option(null, 'Telecel Money', '', badge: s.t('soon')),
         const SizedBox(height: 4),
         KBox(
@@ -90,13 +113,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         FilledButton(
           onPressed: _sending || app.cart.isEmpty
               ? null
-              : () async {
-                  setState(() => _sending = true);
-                  final navigator = Navigator.of(context);
-                  final order = await app.placeOrder();
-                  if (!mounted) return;
-                  navigator.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => ConfirmationScreen(order: order)), (route) => route.isFirst);
-                },
+              : () => _confirm(app),
           child: _sending
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
               : Text('${s.t('confirm_order')} · ${fcfa(app.total)}'),
