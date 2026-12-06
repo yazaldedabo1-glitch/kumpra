@@ -5,8 +5,9 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DemoApiError, demoCall } from './demo-api.ts';
 import type { User } from './types.ts';
+import { apiBaseUrl } from '../api-url.ts';
 
-const apiUrl = (process.env.API_URL ?? '').replace(/\/$/, '');
+const apiUrl = apiBaseUrl(process.env.API_URL);
 export const demoMode = apiUrl === '';
 export const TOKEN_COOKIE = 'kumpra_token';
 export const LOCALE_COOKIE = 'kumpra_locale';

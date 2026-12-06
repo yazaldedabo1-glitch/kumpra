@@ -25,6 +25,7 @@
     <div class="amount">{{ number_format($payment->amount, 0, ',', ' ') }} FCFA</div>
     @if ($payment->status->value === 'pending')
       <form method="post" action="{{ url('/simulador/orange-money/'.$token) }}">
+        @csrf
         <button class="pay" name="result" value="pay">Pagar</button>
         <button class="no" name="result" value="refuse">Recusar</button>
       </form>
