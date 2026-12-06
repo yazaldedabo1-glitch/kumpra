@@ -89,9 +89,9 @@ class ApiRepository implements Repository {
   @override
   bool get isDemo => false;
 
-  /// Le serveur n'accepte pour l'instant que le paiement à la livraison.
+  /// Le serveur propose Orange Money (simulé tant que le compte marchand n'est pas ouvert).
   @override
-  bool get orangeMoney => false;
+  bool get orangeMoney => true;
 
   @override
   Future<String> requestCode(String phone) async {
@@ -127,6 +127,12 @@ class ApiRepository implements Repository {
   Future<List<PlacedOrder>> orders() async {
     final data = (await _send('GET', '/orders'))['data'] as List;
     return [for (final o in data) orderFromJson(Map<String, dynamic>.from(o as Map))];
+  }
+
+  @override
+  Future<PlacedOrder> refreshOrder(String reference) async {
+    final data = await _send('GET', '/orders/${Uri.encodeComponent(reference)}');
+    return orderFromJson(Map<String, dynamic>.from(data['data'] as Map));
   }
 
   /// Le panier du serveur est recréé à partir du panier du téléphone, puis la commande est passée.
@@ -171,10 +177,20 @@ class ApiRepository implements Repository {
 /// Lecture d'OrderResource.
 PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
   final a = Map<String, dynamic>.from(json['delivery_address'] as Map? ?? const {});
+  final payment = json['payment'] is Map ? Map<String, dynamic>.from(json['payment'] as Map) : null;
+  final method = json['payment_method'] == 'orange_money' ? PaymentMethod.orangeMoney : PaymentMethod.cashOnDelivery;
   return PlacedOrder(
+    paymentState: method == PaymentMethod.orangeMoney
+        ? switch (payment?['status']) {
+            'paid' => PaymentState.paid,
+            'failed' || 'refunded' => PaymentState.failed,
+            _ => PaymentState.pending,
+          }
+        : null,
+    paymentUrl: payment?['payment_url'] as String?,
     reference: json['reference'] as String,
     total: (json['total'] as num).toInt(),
-    method: json['payment_method'] == 'orange_money' ? PaymentMethod.orangeMoney : PaymentMethod.cashOnDelivery,
+    method: method,
     shops: (json['shops'] as List?)?.length ?? 1,
     address: DeliveryAddress(
       neighborhood: a['neighborhood'] as String? ?? '',

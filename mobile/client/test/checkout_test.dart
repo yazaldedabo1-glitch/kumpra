@@ -131,4 +131,45 @@ void main() {
     expect(state.orders, hasLength(1));
     expect(state.cart, isEmpty);
   });
+
+  test('lit le statut du paiement Orange Money', () {
+    Map<String, dynamic> om(String status, String? url) => {
+          ..._orderJson('KMP-OM1'),
+          'payment_method': 'orange_money',
+          'payment': {'status': status, 'amount': 96000, 'payment_url': url},
+        };
+    final pending = orderFromJson(om('pending', 'https://pay.example/x'));
+    expect(pending.awaitingPayment, isTrue);
+    expect(pending.paymentUrl, 'https://pay.example/x');
+    expect(orderFromJson(om('paid', null)).paymentState, PaymentState.paid);
+    expect(orderFromJson(om('failed', null)).paymentState, PaymentState.failed);
+    expect(orderFromJson(_orderJson('KMP-C')).paymentState, isNull);
+  });
+
+  testWidgets('Orange Money (démo) : payer sur la page simulée puis voir la commande payée', (tester) async {
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final state = AppState(DemoRepository());
+    final products = await state.repository.products();
+    state.add(products.first, products.first.variants.first);
+    state.setAddress(_address);
+    state.setMethod(PaymentMethod.orangeMoney);
+    await tester.runAsync(() => state.signIn('955123456', '123456'));
+
+    await tester.pumpWidget(AppScope(state: state, child: MaterialApp(theme: kumpraTheme(), home: const PaymentScreen())));
+    await tester.tap(find.textContaining('Confirmar encomenda'));
+    await tester.pumpAndSettle();
+    expect(find.text('Falta pagar com Orange Money'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pay_orange')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('om_pay')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Encomenda registada!'), findsOneWidget);
+    expect(find.text('Pago com Orange Money'), findsOneWidget);
+    expect(state.orders.first.paymentState, PaymentState.paid);
+  });
 }

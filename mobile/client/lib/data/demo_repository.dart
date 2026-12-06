@@ -92,6 +92,15 @@ class DemoRepository implements Repository {
   Future<void> logout() async {}
 
   @override
+  Future<PlacedOrder> refreshOrder(String reference) async => _placed.values.firstWhere((o) => o.reference == reference);
+
+  /// Démo : réponse de la « page Orange Money » simulée dans l'app.
+  void settlePayment(String reference, bool success) {
+    final key = _placed.keys.firstWhere((k) => _placed[k]!.reference == reference);
+    _placed[key] = _placed[key]!.withPayment(success ? PaymentState.paid : PaymentState.failed);
+  }
+
+  @override
   Future<List<PlacedOrder>> orders() async => _placed.values.toList().reversed.toList();
 
   @override
@@ -104,7 +113,13 @@ class DemoRepository implements Repository {
     final reference = 'KP-${List.generate(6, (_) => alphabet[rnd.nextInt(alphabet.length)]).join()}';
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.total);
 
-    return _placed[idempotencyKey] =
-        PlacedOrder(reference: reference, total: subtotal + deliveryFee, address: address, method: method, shops: lines.map((l) => l.product.shop.id).toSet().length);
+    return _placed[idempotencyKey] = PlacedOrder(
+      reference: reference,
+      total: subtotal + deliveryFee,
+      address: address,
+      method: method,
+      shops: lines.map((l) => l.product.shop.id).toSet().length,
+      paymentState: method == PaymentMethod.orangeMoney ? PaymentState.pending : null,
+    );
   }
 }

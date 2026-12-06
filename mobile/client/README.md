@@ -17,7 +17,7 @@ flutter analyze && flutter test
 - `lib/state/app_state.dart` : langue, session, panier, adresse, moyen de paiement, commandes.
 
 ## Commande
-Au moment de confirmer, l'app demande la connexion (numéro prérempli avec le téléphone de livraison, code par WhatsApp ou SMS, nom facultatif). Avec l'API, elle recrée le panier du serveur à partir du panier du téléphone, crée l'adresse (GPS, quartier, repère, téléphone, WhatsApp) une seule fois, puis passe la commande avec un en-tête `Idempotency-Key` : si le réseau coupe, « Confirmer » peut être relancé sans créer de doublon. Orange Money reste affiché « Em breve » tant que le serveur ne l'accepte pas. En démo, le code est 123456.
+Au moment de confirmer, l'app demande la connexion (numéro prérempli avec le téléphone de livraison, code par WhatsApp ou SMS, nom facultatif). Avec l'API, elle recrée le panier du serveur à partir du panier du téléphone, crée l'adresse (GPS, quartier, repère, téléphone, WhatsApp) une seule fois, puis passe la commande avec un en-tête `Idempotency-Key` : si le réseau coupe, « Confirmer » peut être relancé sans créer de doublon. Avec Orange Money, l'écran de confirmation ouvre la page de paiement d'Orange (simulée sur le serveur tant que le compte marchand n'est pas ouvert), puis vérifie le paiement au retour dans l'app ou avec « Já paguei, verificar ». Sans paiement en 30 minutes, le serveur annule la commande. En démo, le code est 123456.
 - `lib/screens/` : un fichier par écran des maquettes.
 - `lib/l10n.dart` : textes `pt` (référence), `kea` (kriol, à faire relire) et `fr`.
 
@@ -33,4 +33,4 @@ flutter build web --release --no-web-resources-cdn
 
 ## Reste à faire
 
-Orange Money, vraie carte GPS, suivi de livraison détaillé, photos réelles (WebP), cache hors ligne du catalogue, notifications.
+Vraie carte GPS, suivi de livraison détaillé, photos réelles (WebP), cache hors ligne du catalogue, notifications.
