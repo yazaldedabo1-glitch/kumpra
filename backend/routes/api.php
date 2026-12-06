@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
@@ -75,6 +76,8 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::prefix('admin')->middleware('role:admin')->group(function () {
+            Route::get('/dashboard', [AdminDashboardController::class, 'show']);
+
             Route::get('/shops', [AdminShopController::class, 'index']);
             Route::get('/shops/{shop}', [AdminShopController::class, 'show']);
             Route::post('/shops/{shop}/approve', [AdminShopController::class, 'approve']);

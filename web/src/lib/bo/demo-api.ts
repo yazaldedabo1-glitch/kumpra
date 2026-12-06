@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminOrder, AdminReview, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminOrder, AdminReview, Dashboard, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -102,6 +102,52 @@ function adminOrder(o: DemoOrder): AdminOrder {
     shops: [...byShop].map(([id, items]) => ({ shop: { id, name: shops.find((s) => s.id === id)?.name }, items: items.map(({ shop_id: _s, ...rest }) => rest) })),
     delivery: o.delivery ? { status: o.delivery.status, cash_to_collect: subtotal + o.delivery_fee, delivered_at: o.delivery.delivered_at, courier: courier ? { id: courier.id, name: courier.name } : null } : undefined,
     cancellation_reason: o.cancellation_reason, created_at: o.created_at,
+  };
+}
+
+/** Même calcul que l'API (Admin\\DashboardController), sur les commandes de démonstration ; Bissau = UTC. */
+function demoDashboard(date: string | null): Dashboard {
+  const day = date ?? new Date().toISOString().slice(0, 10);
+  const sameDay = (iso: string | null) => !!iso && iso.slice(0, 10) === day;
+  const kept = orders.filter((o) => o.status !== 'cancelled');
+  const sub = (o: DemoOrder) => o.items.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.line_total, 0);
+  const placed = orders.filter((o) => sameDay(o.created_at));
+  const keptToday = placed.filter((o) => o.status !== 'cancelled');
+  const deliveredToday = orders.filter((o) => o.delivery?.status === 'delivered' && sameDay(o.delivery.delivered_at));
+  const minutes = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 60_000);
+  const late: Dashboard['late'] = [];
+  for (const o of orders) {
+    const reason = o.status === 'pending' ? 'seller' : o.status === 'confirmed' ? 'assign' : o.delivery?.status === 'picked_up' ? 'delivery' : null;
+    const limit = { seller: 120, assign: 60, delivery: 180 };
+    if (reason && minutes(o.created_at) >= limit[reason]) {
+      late.push({ order_id: 0, reference: o.reference, status: o.status, total: sub(o) + o.delivery_fee, reason, since: o.created_at, minutes: minutes(o.created_at) });
+    }
+  }
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.parse(`${day}T00:00:00Z`) - (6 - i) * 86_400_000).toISOString().slice(0, 10);
+    const list = kept.filter((o) => o.created_at.slice(0, 10) === d);
+    return { date: d, orders: list.length, sales: list.reduce((s, o) => s + sub(o), 0) };
+  });
+  return {
+    date: day,
+    today: {
+      orders: placed.length, cancelled: placed.length - keptToday.length,
+      sales: keptToday.reduce((s, o) => s + sub(o), 0), delivery_fees: keptToday.reduce((s, o) => s + o.delivery_fee, 0),
+      commission: Math.round(keptToday.reduce((s, o) => s + sub(o), 0) * COMMISSION),
+      delivered: deliveredToday.length, failed: 0,
+      cash_collected: deliveredToday.reduce((s, o) => s + (o.delivery!.cash_collected ?? 0), 0),
+    },
+    now: {
+      waiting_seller: orders.filter((o) => o.status === 'pending').length,
+      to_assign: orders.filter((o) => o.status === 'confirmed').length,
+      on_the_way: orders.filter((o) => ['assigned', 'picked_up'].includes(o.delivery?.status ?? '')).length,
+      cash_in_hand: orders.filter((o) => o.delivery?.status === 'delivered' && !o.delivery.reconciled).reduce((s, o) => s + (o.delivery!.cash_collected ?? 0), 0),
+      pending_shops: shops.filter((x) => x.status === 'pending').length,
+      pending_products: products.filter((p) => p.status === 'pending_review').length,
+      low_reviews: reviews.filter((r) => r.status === 'published' && r.rating <= 2 && Date.now() - Date.parse(r.created_at) < 7 * 86_400_000).length,
+    },
+    late: late.sort((a, b) => b.minutes - a.minutes).slice(0, 10),
+    week,
   };
 }
 
@@ -215,6 +261,7 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
 
   // --- admin ---
   if (route.startsWith('/admin')) need('admin');
+  if (route === '/admin/dashboard' && method === 'GET') return { data: demoDashboard(params.get('date')) };
   if (route === '/admin/shops' && method === 'GET') {
     const st = params.get('status');
     return page(shops.filter((s) => !st || s.status === st).map((s) => ({ ...s, owner: users.find((u) => u.id === shopOwner[s.id]) })));
