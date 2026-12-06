@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminOrder, AdminReview, Dashboard, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -151,6 +151,36 @@ function demoDashboard(date: string | null): Dashboard {
   };
 }
 
+// Reversements de démonstration : un déjà payé à Loja Djassi le mois dernier.
+const payouts: (Payout & { shop_id: number; items: string[] })[] = [
+  { id: 1, shop_id: 1, items: [], shop: { id: 1, name: 'Loja Djassi', phone: '+245955000101' }, period_start: daysAgo(40).slice(0, 10), period_end: daysAgo(33).slice(0, 10),
+    gross_amount: 190000, commission_amount: 19000, net_amount: 171000, status: 'paid', method: 'orange_money', reference: 'OM-48213', paid_at: daysAgo(30), items_count: 2, created_at: daysAgo(31) },
+];
+const paidKey = (o: DemoOrder, shopId: number) => `${o.reference}:${shopId}`;
+
+/** Même règle que l'API : dû quand livré, pas encore reversé, et argent reçu (ici : numerário entregue). */
+function demoBalances(onlyShop?: number): PayoutBalance[] {
+  const taken = new Set(payouts.flatMap((p) => p.items));
+  const rows = new Map<number, PayoutBalance>();
+  for (const o of orders.filter((x) => x.delivery?.status === 'delivered')) {
+    for (const shopId of new Set(o.items.map((i) => i.shop_id))) {
+      if (taken.has(paidKey(o, shopId)) || (onlyShop && shopId !== onlyShop)) continue;
+      const shop = shops.find((s) => s.id === shopId)!;
+      const row = rows.get(shopId) ?? { shop: { id: shop.id, name: shop.name, phone: shop.phone, whatsapp: shop.whatsapp }, items: 0, gross: 0, commission: 0, net: 0, awaiting_cash: 0 };
+      const lines = o.items.filter((i) => i.shop_id === shopId);
+      const gross = lines.reduce((s, i) => s + i.line_total, 0);
+      const commission = Math.round(gross * COMMISSION);
+      if (o.delivery!.reconciled) {
+        row.items += lines.length; row.gross += gross; row.commission += commission; row.net += gross - commission;
+      } else {
+        row.awaiting_cash += gross - commission;
+      }
+      rows.set(shopId, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.net - a.net);
+}
+
 const findOrder = (ref: string) => orders.find((o) => o.reference === ref) ?? fail(404, 'Encomenda não encontrada.');
 function fail(status: number, message: string, field?: string): never {
   throw new DemoApiError(status, message, field ? { [field]: [message] } : {});
@@ -261,6 +291,45 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
 
   // --- admin ---
   if (route.startsWith('/admin')) need('admin');
+  if (route === '/seller/payouts' && method === 'GET') {
+    const shop = myShop();
+    const b = demoBalances(shop.id)[0];
+    const mine = payouts.filter((p) => p.shop_id === shop.id).sort((a, c) => c.id - a.id);
+    return { data: {
+      balance: { net: b?.net ?? 0, gross: b?.gross ?? 0, commission: b?.commission ?? 0, awaiting_cash: b?.awaiting_cash ?? 0, pending_payouts: mine.filter((p) => p.status === 'pending').reduce((s, p) => s + p.net_amount, 0) },
+      payouts: mine,
+    } };
+  }
+  if (route.startsWith('/admin/payouts')) need('admin');
+  if (route === '/admin/payouts/balances' && method === 'GET') return { data: demoBalances() };
+  if (route === '/admin/payouts' && method === 'GET') {
+    const st = params.get('status');
+    return page(payouts.filter((p) => !st || p.status === st).sort((a, b) => b.id - a.id));
+  }
+  if (route === '/admin/payouts' && method === 'POST') {
+    const shopId = Number(body.shop_id);
+    const b = demoBalances(shopId)[0];
+    if (!b || b.net === 0) fail(422, 'Nada a pagar a esta loja por agora.', 'shop_id');
+    const items = orders.filter((o) => o.delivery?.status === 'delivered' && o.delivery.reconciled && o.items.some((i) => i.shop_id === shopId)).map((o) => paidKey(o, shopId))
+      .filter((k) => !payouts.some((p) => p.items.includes(k)));
+    const p = { id: nextId++, shop_id: shopId, items, shop: { id: shopId, name: b.shop.name, phone: b.shop.phone }, period_start: daysAgo(7).slice(0, 10), period_end: now().slice(0, 10),
+      gross_amount: b.gross, commission_amount: b.commission, net_amount: b.net, status: 'pending' as const, method: null, reference: null, paid_at: null, items_count: b.items, created_at: now() };
+    payouts.push(p);
+    return { data: p };
+  }
+  if ((r = m(/^\/admin\/payouts\/(\d+)\/pay$/)) && method === 'POST') {
+    const p = payouts.find((x) => x.id === Number(r![1])) ?? fail(404, 'Pagamento não encontrado.');
+    if (p.status === 'paid') fail(422, 'Este pagamento já foi feito.', 'payout');
+    if (body.method === 'orange_money' && !body.reference) fail(422, 'Indique a referência Orange Money.', 'reference');
+    Object.assign(p, { status: 'paid', method: body.method === 'orange_money' ? 'orange_money' : 'cash', reference: (body.reference as string) || null, paid_at: now() });
+    return { data: p };
+  }
+  if ((r = m(/^\/admin\/payouts\/(\d+)$/)) && method === 'DELETE') {
+    const i = payouts.findIndex((x) => x.id === Number(r![1]) && x.status === 'pending');
+    if (i < 0) fail(422, 'Este pagamento já foi feito.', 'payout');
+    payouts.splice(i, 1);
+    return null;
+  }
   if (route === '/admin/dashboard' && method === 'GET') return { data: demoDashboard(params.get('date')) };
   if (route === '/admin/shops' && method === 'GET') {
     const st = params.get('status');

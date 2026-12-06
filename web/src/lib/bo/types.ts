@@ -58,6 +58,20 @@ export interface Dashboard {
   week: { date: string; orders: number; sales: number }[];
 }
 
+export interface PayoutBalance {
+  shop: { id: number; name: string; phone: string | null; whatsapp: string | null };
+  items: number; gross: number; commission: number; net: number; awaiting_cash: number;
+}
+export interface Payout {
+  id: number; shop?: { id: number; name: string; phone: string | null }; period_start: string | null; period_end: string | null;
+  gross_amount: number; commission_amount: number; net_amount: number; status: 'pending' | 'paid';
+  method: 'cash' | 'orange_money' | null; reference: string | null; paid_at: string | null; items_count?: number; created_at: string;
+}
+export interface SellerPayouts {
+  balance: { net: number; gross: number; commission: number; awaiting_cash: number; pending_payouts: number };
+  payouts: Payout[];
+}
+
 export interface Category { id: number; slug: string; name: string }
 
 export interface Page<T> { data: T[]; meta?: { current_page: number; last_page: number; total: number } }

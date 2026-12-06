@@ -21,3 +21,9 @@ export function shortDate(iso: string | null | undefined, locale: string): strin
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Bissau' });
 }
+
+/** Jour seul (« 27/10/2026 »), pour les périodes de reversement. */
+export function dayDate(iso: string | null | undefined, locale: string): string {
+  if (!iso) return '—';
+  return new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Africa/Bissau' });
+}
