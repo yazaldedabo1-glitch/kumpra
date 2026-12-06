@@ -1,0 +1,8 @@
+[Unit]
+Description=Kumpra : tâches planifiées Laravel (paiements expirés…)
+
+[Service]
+Type=oneshot
+User=kumpra
+WorkingDirectory=/srv/kumpra/backend
+ExecStart=/usr/bin/php artisan schedule:run

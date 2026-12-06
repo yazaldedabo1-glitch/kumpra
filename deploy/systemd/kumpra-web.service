@@ -1,0 +1,13 @@
+[Unit]
+Description=Kumpra : site Next.js (vitrine, espace vendeur, admin)
+After=network.target
+
+[Service]
+User=kumpra
+WorkingDirectory=/srv/kumpra/web
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/npm run start
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

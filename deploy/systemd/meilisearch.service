@@ -1,0 +1,12 @@
+[Unit]
+Description=Meilisearch (recherche Kumpra)
+After=network.target
+
+[Service]
+User=meilisearch
+WorkingDirectory=/var/lib/meilisearch
+ExecStart=/usr/local/bin/meilisearch --env production --http-addr 127.0.0.1:7700 --db-path /var/lib/meilisearch/data --master-key __MEILI_KEY__ --no-analytics
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
