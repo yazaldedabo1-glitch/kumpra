@@ -84,7 +84,7 @@ class _Summary extends StatelessWidget {
         Text('${s.t('hello')}, ${name.split(' ').first}', style: const TextStyle(color: Colors.white70)),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: _figure('$count', s.t('today_count'))),
+          Expanded(child: _figure('$count', s.t(count == 1 ? 'today_count_one' : 'today_count'))),
           Expanded(child: _figure(fcfa(cash), s.t('to_collect_total'))),
         ]),
       ]),

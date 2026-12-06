@@ -20,6 +20,12 @@ abstract class Repository {
 
   Future<void> logout();
 
+  /// Jeton de session à garder sur le téléphone (null si déconnecté).
+  String? get sessionToken;
+
+  /// Reprend une session gardée sur le téléphone, sans redemander de code.
+  void resumeSession(String token);
+
   /// Commandes du client, les plus récentes d'abord.
   Future<List<PlacedOrder>> orders();
 

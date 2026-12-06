@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/api_repository.dart';
 import 'data/demo_repository.dart';
+import 'data/local_store.dart';
 import 'data/repository.dart';
 import 'screens/account_screen.dart';
 import 'screens/cart_screen.dart';
@@ -14,9 +15,18 @@ import 'theme.dart';
 /// Vide : données de démonstration intégrées.
 const apiUrl = String.fromEnvironment('API_URL');
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final Repository repository = apiUrl.isEmpty ? DemoRepository() : ApiRepository(apiUrl);
-  runApp(KumpraApp(state: AppState(repository)));
+  LocalStore store;
+  try {
+    store = await PrefsStore.open();
+  } catch (_) {
+    store = MemoryStore(); // stockage indisponible : l'app marche quand même, sans mémoire
+  }
+  final state = AppState(repository, store: store);
+  runApp(KumpraApp(state: state));
+  if (state.signedIn) state.loadOrders();
 }
 
 class KumpraApp extends StatelessWidget {

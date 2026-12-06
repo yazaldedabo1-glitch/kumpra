@@ -32,7 +32,7 @@ class AccountScreen extends StatelessWidget {
                           children: [
                             Text(s.t('signed_in_as'), style: const TextStyle(color: K.cinza, fontSize: 12)),
                             Text(
-                              [if (app.user!.name?.isNotEmpty ?? false) app.user!.name!, app.user!.phone].join(' · '),
+                              [if (app.user!.name?.isNotEmpty ?? false) app.user!.name!, displayPhone(app.user!.phone)].join(' · '),
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -96,7 +96,11 @@ class AccountScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text(fcfa(o.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(fcfa(o.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      _OrderStatus(o, s),
+                    ]),
                   ],
                 ),
               ),
@@ -119,6 +123,31 @@ class AccountScreen extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Pastille de statut d'une commande dans « Minhas encomendas ».
+class _OrderStatus extends StatelessWidget {
+  const _OrderStatus(this.order, this.s);
+
+  final PlacedOrder order;
+  final S s;
+
+  @override
+  Widget build(BuildContext context) {
+    final key = order.awaitingPayment ? 'awaiting_payment' : order.status;
+    final (Color bg, Color fg) = switch (key) {
+      'delivered' => (K.verdeClaro, K.verde),
+      'cancelled' || 'returned' => (const Color(0xFFF6DED7), K.terra),
+      'awaiting_payment' => (K.cajuClaro, K.cajuEscuro),
+      _ => (const Color(0xFFEDEBE6), const Color(0xFF4A4A4A)),
+    };
+    return Container(
+      key: Key('order_status_${order.reference}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Text(s.t('st_$key'), style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
     );
   }
 }

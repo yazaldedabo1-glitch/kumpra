@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Couleurs et mesures de design-tokens.json (maquettes de Sabi, v1.1).
@@ -32,6 +33,8 @@ ThemeData kumpraTheme() {
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: K.noite, displayColor: K.noite),
     appBarTheme: const AppBarTheme(
+      // Barre d'état transparente, icônes blanches sur le vert.
+      systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Color(0x00000000), statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark),
       backgroundColor: K.verde,
       foregroundColor: Colors.white,
       elevation: 0,

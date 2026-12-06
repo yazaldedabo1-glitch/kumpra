@@ -1,16 +1,23 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/local_store.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
 
 /// État de l'app : langue, panier (multi-vendeurs), adresse, commandes, réseau.
 class AppState extends ChangeNotifier {
-  AppState(this.repository);
+  AppState(this.repository, {LocalStore? store}) : store = store ?? MemoryStore() {
+    _restore();
+  }
 
   final Repository repository;
+
+  /// Panier, adresse, langue et session gardés sur le téléphone.
+  final LocalStore store;
 
   String locale = 'pt';
   bool offline = false;
@@ -24,6 +31,60 @@ class AppState extends ChangeNotifier {
   String? _pendingKey;
 
   S get s => S(locale);
+
+  /// Relit ce qui a été gardé sur le téléphone ; une donnée illisible est simplement ignorée.
+  void _restore() {
+    locale = store.read('locale') ?? locale;
+    try {
+      final a = store.read('address');
+      if (a != null) address = addressFromJson(Map<String, dynamic>.from(jsonDecode(a) as Map));
+    } catch (_) {}
+    try {
+      final c = store.read('cart');
+      if (c != null) {
+        final shops = <int, Shop>{};
+        for (final raw in jsonDecode(c) as List) {
+          final j = Map<String, dynamic>.from(raw as Map);
+          final product = productFromJson(Map<String, dynamic>.from(j['product'] as Map), shops);
+          final variantId = (j['variant_id'] as num).toInt();
+          final variant = product.variants.where((v) => v.id == variantId).firstOrNull;
+          if (variant != null) cart.add(CartLine(product: product, variant: variant, quantity: (j['quantity'] as num).toInt()));
+        }
+      }
+    } catch (_) {
+      cart.clear();
+    }
+    try {
+      final u = store.read('session');
+      if (u != null) {
+        final j = Map<String, dynamic>.from(jsonDecode(u) as Map);
+        repository.resumeSession(j['token'] as String);
+        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?);
+      }
+    } catch (_) {}
+  }
+
+  /// Session gardée mais refusée par le serveur (jeton révoqué ou expiré).
+  void _sessionExpired() {
+    user = null;
+    notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    _persist();
+    super.notifyListeners();
+  }
+
+  void _persist() {
+    store.write('locale', locale);
+    store.write('address', address == null ? null : jsonEncode(addressToJson(address!)));
+    store.write('cart', jsonEncode([
+      for (final l in cart) {'product': productToJson(l.product), 'variant_id': l.variant.id, 'quantity': l.quantity},
+    ]));
+    final token = repository.sessionToken;
+    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name}));
+  }
   bool get signedIn => user != null;
 
   Future<void> signIn(String phone, String code, {String? name}) async {
@@ -46,6 +107,8 @@ class AppState extends ChangeNotifier {
         ..clear()
         ..addAll(list);
       notifyListeners();
+    } on ApiFailure catch (e) {
+      if (e.status == 401) _sessionExpired();
     } catch (_) {
       // hors ligne : on garde la liste connue
     }
@@ -123,7 +186,13 @@ class AppState extends ChangeNotifier {
 
   Future<PlacedOrder> placeOrder() async {
     _pendingKey ??= _newKey();
-    final order = await repository.placeOrder(List.of(cart), address!, method, deliveryFee, idempotencyKey: _pendingKey!);
+    final PlacedOrder order;
+    try {
+      order = await repository.placeOrder(List.of(cart), address!, method, deliveryFee, idempotencyKey: _pendingKey!);
+    } on ApiFailure catch (e) {
+      if (e.status == 401) _sessionExpired(); // au prochain essai, l'app redemande le code
+      rethrow;
+    }
     _pendingKey = null;
     orders.removeWhere((o) => o.reference == order.reference);
     orders.insert(0, order);

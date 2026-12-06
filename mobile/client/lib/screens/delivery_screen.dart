@@ -21,7 +21,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   Offset _pin = const Offset(0.5, 0.5);
   String _neighborhood = 'Bandim';
   final _landmark = TextEditingController();
-  final _phone = TextEditingController(text: '955 123 456');
+  final _phone = TextEditingController(text: '955 12 34 56');
   bool _whatsapp = true;
   bool _tried = false;
 
@@ -32,8 +32,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     if (saved != null && _landmark.text.isEmpty) {
       _neighborhood = saved.neighborhood;
       _landmark.text = saved.landmark;
-      _phone.text = saved.phone;
+      _phone.text = localPhone(saved.phone);
       _whatsapp = saved.hasWhatsapp;
+      // Le point GPS est gardé avec le reste de l'adresse.
+      _pin = Offset(((saved.longitude + 15.5977) / 0.04 + 0.5).clamp(0.05, 0.95), (0.5 - (saved.latitude - 11.8636) / 0.03).clamp(0.1, 0.95));
     }
   }
 
@@ -49,6 +51,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     final app = AppScope.of(context);
     final s = app.s;
     final landmarkError = _tried && _landmark.text.trim().length < 5;
+    final phoneError = _tried && normalizePhone(_phone.text) == null;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('where_deliver'))),
@@ -110,7 +113,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(prefixText: '+245 '),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(prefixText: '+245 ', hintText: '955 00 00 00', errorText: phoneError ? s.t('invalid_phone') : null),
         ),
         CheckboxListTile(
           value: _whatsapp,
@@ -125,11 +129,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         FilledButton(
           onPressed: () {
             setState(() => _tried = true);
-            if (_landmark.text.trim().length < 5) return;
+            final phone = normalizePhone(_phone.text);
+            if (_landmark.text.trim().length < 5 || phone == null) return;
             app.setAddress(DeliveryAddress(
               neighborhood: _neighborhood,
               landmark: _landmark.text.trim(),
-              phone: '+245 ${_phone.text.trim()}',
+              phone: phone,
               latitude: 11.8636 + (0.5 - _pin.dy) * 0.03,
               longitude: -15.5977 + (_pin.dx - 0.5) * 0.04,
               hasWhatsapp: _whatsapp,

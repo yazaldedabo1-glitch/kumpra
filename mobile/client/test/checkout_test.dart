@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // le numéro de livraison est prérempli
-    expect(find.text('955123456'), findsOneWidget);
+    expect(find.text('955 12 34 56'), findsOneWidget);
     await tester.tap(find.text('Receber código'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('login_code')), '123456');
