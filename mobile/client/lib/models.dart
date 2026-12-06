@@ -330,3 +330,22 @@ PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
     ],
   );
 }
+
+Map<String, Object?> categoryToJson(Category c) => {'id': c.id, 'slug': c.slug, 'names': c.names, 'icon': c.icon, 'parent_id': c.parentId};
+
+Category categoryFromJson(Map<String, dynamic> j) => Category(
+      id: (j['id'] as num).toInt(),
+      slug: j['slug'] as String? ?? '',
+      names: Map<String, String>.from(j['names'] as Map? ?? const {}),
+      icon: j['icon'] as String? ?? '',
+      parentId: (j['parent_id'] as num?)?.toInt(),
+    );
+
+Map<String, Object?> reviewToJson(Review r) => {'rating': r.rating, 'author': r.author, 'comment': r.comment, 'date': r.date?.toIso8601String()};
+
+Review reviewFromJson(Map<String, dynamic> j) => Review(
+      rating: (j['rating'] as num).toInt(),
+      author: j['author'] as String? ?? '',
+      comment: j['comment'] as String?,
+      date: j['date'] == null ? null : DateTime.tryParse(j['date'] as String),
+    );

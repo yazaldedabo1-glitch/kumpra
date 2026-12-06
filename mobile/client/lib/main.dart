@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data/api_repository.dart';
 import 'data/demo_repository.dart';
 import 'data/local_store.dart';
+import 'data/offline_repository.dart';
 import 'data/repository.dart';
 import 'firebase_config.dart';
 import 'push/firebase_push.dart';
@@ -26,7 +27,8 @@ Future<void> main() async {
   } catch (_) {
     store = MemoryStore(); // stockage indisponible : l'app marche quand même, sans mémoire
   }
-  final Repository repository = apiUrl.isEmpty ? DemoRepository(store: store) : ApiRepository(apiUrl);
+  // catalogue et commandes gardés sur le téléphone pour le réseau coupé (aussi en démo, avec « Simular sem rede »)
+  final Repository repository = OfflineRepository(apiUrl.isEmpty ? DemoRepository(store: store) : ApiRepository(apiUrl), store);
   // push seulement avec le vrai serveur : en démo, il n'y a personne pour envoyer
   final push = apiUrl.isEmpty ? null : await FirebasePush.start(firebaseOptions);
   final state = push == null ? AppState(repository, store: store) : AppState(repository, store: store, push: push);

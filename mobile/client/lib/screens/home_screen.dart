@@ -36,15 +36,27 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_loading) _load();
   }
 
+  /// Sans réseau ni copie sur le téléphone (tout premier lancement hors ligne) : message et bouton « réessayer ».
+  bool _failed = false;
+
   Future<void> _load() async {
     final repo = AppScope.of(context).repository;
-    final results = await Future.wait([repo.categories(), repo.products(categoryId: _categoryId, query: _query)]);
-    if (!mounted) return;
-    setState(() {
-      _categories = results[0] as List<Category>;
-      _products = results[1] as List<Product>;
-      _loading = false;
-    });
+    try {
+      final results = await Future.wait([repo.categories(), repo.products(categoryId: _categoryId, query: _query)]);
+      if (!mounted) return;
+      setState(() {
+        _categories = results[0] as List<Category>;
+        _products = results[1] as List<Product>;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
   }
 
   String _categoryKey(int id) => _categories.where((c) => c.id == id).firstOrNull?.icon ?? '';
@@ -106,6 +118,27 @@ class _HomeScreenState extends State<HomeScreen> {
       Expanded(
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: K.verde))
+            : _failed && _products.isEmpty
+            ? Center(
+                key: const Key('home_failed'),
+                child: Padding(
+                  padding: const EdgeInsets.all(K.screen),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.wifi_off, size: 40, color: K.cinza),
+                    const SizedBox(height: 12),
+                    Text(s.t('offline_empty'), textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                      onPressed: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                      child: Text(s.t('retry')),
+                    ),
+                  ]),
+                ),
+              )
             : ListView(padding: const EdgeInsets.all(K.screen), children: [
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   Pill(s.t('verified_sellers'), icon: Icons.check),

@@ -46,6 +46,12 @@ class S {
     'search': {'pt': 'Procurar produtos', 'kea': 'Buska produtus', 'fr': 'Rechercher des produits'},
     'verified_sellers': {'pt': 'Vendedores verificados', 'kea': 'Bendedoris verifikadu', 'fr': 'Vendeurs vérifiés'},
     'pay_on_delivery': {'pt': 'Paga na entrega', 'kea': 'Paga na intrega', 'fr': 'Payez à la livraison'},
+    'retry': {'pt': 'Tentar de novo', 'kea': 'Tenta utru bias', 'fr': 'Réessayer'},
+    'offline_empty': {
+      'pt': 'Sem rede. Ligue os dados móveis ou o Wi-Fi para ver os produtos pela primeira vez.',
+      'kea': 'Ka tene rede. Liga dadus o Wi-Fi pa odja produtus pa purmeru bias.',
+      'fr': 'Pas de réseau. Activez les données mobiles ou le Wi-Fi pour voir les produits une première fois.',
+    },
     'offline': {
       'pt': 'Sem rede. Estamos a mostrar os produtos guardados no telemóvel.',
       'kea': 'Ka tene rede. No sta mostra produtus ku guardadu na telefoni.',

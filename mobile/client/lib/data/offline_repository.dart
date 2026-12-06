@@ -1,0 +1,177 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
+import '../models.dart';
+import 'local_store.dart';
+import 'repository.dart';
+
+/// Réseau instable et cher : le catalogue, les avis et les commandes déjà vus sont gardés sur le téléphone.
+/// Sans réseau, l'app montre la dernière version connue et [offline] passe à true (bandeau « hors ligne »).
+/// Les actions qui changent quelque chose (commande, connexion, avis) passent toujours par le serveur.
+class OfflineRepository implements Repository {
+  OfflineRepository(this.inner, this.store);
+
+  final Repository inner;
+  final LocalStore store;
+
+  /// true : la dernière lecture a échoué faute de réseau, les données viennent du téléphone.
+  final ValueNotifier<bool> offline = ValueNotifier(false);
+
+  /// Démonstration : fait comme si le réseau était coupé.
+  bool simulateOffline = false;
+
+  static const catalogKey = 'catalog';
+  static const ordersKey = 'orders_cache';
+  static const _maxLists = 12; // listes de produits gardées (accueil, catégories), pour rester léger
+
+  Map<String, dynamic> _catalog() {
+    try {
+      final raw = store.read(catalogKey);
+      if (raw != null) return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {}
+    return {};
+  }
+
+  void _saveCatalog(Map<String, dynamic> catalog) => store.write(catalogKey, jsonEncode(catalog));
+
+  /// Lit au serveur et garde le résultat ; sans réseau, relit la copie du téléphone (null si aucune).
+  Future<T> _read<T>(Future<T> Function() fetch, void Function(T) save, T? Function() cached) async {
+    try {
+      if (simulateOffline) throw ApiFailure('network');
+      final value = await fetch();
+      save(value);
+      offline.value = false;
+      return value;
+    } on ApiFailure catch (e) {
+      if (e.message != 'network') rethrow;
+      final copy = cached();
+      offline.value = true;
+      if (copy == null) rethrow;
+      return copy;
+    }
+  }
+
+  @override
+  Future<List<Category>> categories() => _read(
+        inner.categories,
+        (list) => _saveCatalog({..._catalog(), 'categories': [for (final c in list) categoryToJson(c)]}),
+        () {
+          final raw = _catalog()['categories'] as List?;
+          return raw == null ? null : [for (final c in raw) categoryFromJson(Map<String, dynamic>.from(c as Map))];
+        },
+      );
+
+  @override
+  Future<List<Product>> products({int? categoryId, String? query}) {
+    final q = query?.trim() ?? '';
+    final key = 'c${categoryId ?? 0}';
+    return _read(
+      () => inner.products(categoryId: categoryId, query: query),
+      (list) {
+        if (q.isNotEmpty) return; // les recherches ne sont pas gardées : on cherche dans les listes connues
+        final catalog = _catalog();
+        final lists = Map<String, dynamic>.from(catalog['products'] as Map? ?? {})..remove(key);
+        lists[key] = [for (final p in list) productToJson(p)];
+        while (lists.length > _maxLists) {
+          lists.remove(lists.keys.first);
+        }
+        _saveCatalog({...catalog, 'products': lists});
+      },
+      () {
+        final lists = _catalog()['products'] as Map?;
+        if (lists == null) return null;
+        final shops = <int, Shop>{};
+        final known = <int, Product>{};
+        for (final list in lists.values) {
+          for (final raw in list as List) {
+            final p = productFromJson(Map<String, dynamic>.from(raw as Map), shops);
+            known[p.id] = p;
+          }
+        }
+        if (q.isEmpty && lists[key] == null && categoryId != null) {
+          return known.values.where((p) => p.categoryId == categoryId).toList();
+        }
+        if (q.isEmpty) {
+          final own = lists[key] as List?;
+          return own == null ? known.values.toList() : [for (final raw in own) known[(raw as Map)['id']]!];
+        }
+        final words = foldText(q).split(' ').where((w) => w.isNotEmpty);
+        return known.values
+            .where((p) => categoryId == null || p.categoryId == categoryId)
+            .where((p) => words.every(foldText('${p.name} ${p.description} ${p.shop.name}').contains))
+            .toList();
+      },
+    );
+  }
+
+  @override
+  Future<List<Review>> reviews(String productSlug) => _read(
+        () => inner.reviews(productSlug),
+        (list) {
+          final catalog = _catalog();
+          _saveCatalog({
+            ...catalog,
+            'reviews': {...?(catalog['reviews'] as Map?), productSlug: [for (final r in list.take(10)) reviewToJson(r)]},
+          });
+        },
+        () {
+          final raw = (_catalog()['reviews'] as Map?)?[productSlug] as List?;
+          return raw == null ? null : [for (final r in raw) reviewFromJson(Map<String, dynamic>.from(r as Map))];
+        },
+      );
+
+  @override
+  Future<List<PlacedOrder>> orders() => _read(
+        inner.orders,
+        (list) => store.write(ordersKey, jsonEncode([for (final o in list.take(30)) storedOrderToJson(o)])),
+        () {
+          try {
+            final raw = store.read(ordersKey);
+            return raw == null ? null : [for (final o in jsonDecode(raw) as List) storedOrderFromJson(Map<String, dynamic>.from(o as Map))];
+          } catch (_) {
+            return null;
+          }
+        },
+      );
+
+  @override
+  Future<void> logout({String? deviceToken}) async {
+    store.write(ordersKey, null); // les commandes sont personnelles : effacées à la déconnexion
+    await inner.logout(deviceToken: deviceToken);
+  }
+
+  // --- le reste passe directement au serveur ---
+
+  @override
+  bool get isDemo => inner.isDemo;
+
+  @override
+  bool get orangeMoney => inner.orangeMoney;
+
+  @override
+  Future<String> requestCode(String phone) => inner.requestCode(phone);
+
+  @override
+  Future<ClientUser> verifyCode(String phone, String code, {String? name}) => inner.verifyCode(phone, code, name: name);
+
+  @override
+  Future<void> registerDevice(String token) => inner.registerDevice(token);
+
+  @override
+  String? get sessionToken => inner.sessionToken;
+
+  @override
+  void resumeSession(String token) => inner.resumeSession(token);
+
+  @override
+  Future<PlacedOrder> refreshOrder(String reference) => inner.refreshOrder(reference);
+
+  @override
+  Future<PlacedOrder> submitReview(String reference, int orderItemId, int rating, String? comment) =>
+      inner.submitReview(reference, orderItemId, rating, comment);
+
+  @override
+  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee, {required String idempotencyKey}) =>
+      inner.placeOrder(lines, address, method, deliveryFee, idempotencyKey: idempotencyKey);
+}
