@@ -1,0 +1,12 @@
+[Unit]
+Description=Kumpra : file d'attente Laravel (SMS, notifications, images)
+After=network.target redis-server.service mysql.service
+
+[Service]
+User=kumpra
+WorkingDirectory=/srv/kumpra/backend
+ExecStart=/usr/bin/php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

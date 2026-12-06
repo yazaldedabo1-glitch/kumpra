@@ -1,0 +1,9 @@
+[Unit]
+Description=Kumpra : lance les tâches planifiées chaque minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
