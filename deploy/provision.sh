@@ -21,7 +21,7 @@ export DEBIAN_FRONTEND=noninteractive
 timedatectl set-timezone UTC
 apt-get update -q
 apt-get upgrade -yq
-apt-get install -yq nginx mysql-server redis-server git unzip curl ufw fail2ban certbot python3-certbot-nginx \
+apt-get install -yq nginx mysql-server redis-server git unzip curl ufw fail2ban certbot python3-certbot-nginx rclone \
   php8.3-fpm php8.3-cli php8.3-mysql php8.3-redis php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip \
   php8.3-bcmath php8.3-intl php8.3-gd php8.3-imagick
 
@@ -59,6 +59,10 @@ if [ ! -f "$SECRETS" ]; then
     echo "MEILISEARCH_KEY=$(openssl rand -hex 24)"
   } > "$SECRETS"
 fi
+# Mot de passe des sauvegardes (ajouté aussi sur un serveur déjà installé)
+if ! grep -q '^BACKUP_PASSPHRASE=' "$SECRETS"; then
+  (umask 077; echo "BACKUP_PASSPHRASE=$(openssl rand -hex 32)" >> "$SECRETS")
+fi
 . "$SECRETS"
 
 # MySQL : base utf8mb4 et utilisateur dédié, accessible seulement en local
@@ -84,10 +88,12 @@ sed "s/__MEILI_KEY__/${MEILISEARCH_KEY}/" "$APP_DIR/deploy/systemd/meilisearch.s
 chmod 600 /etc/systemd/system/meilisearch.service
 cp "$APP_DIR/deploy/systemd/kumpra-queue.service" "$APP_DIR/deploy/systemd/kumpra-web.service" /etc/systemd/system/
 cp "$APP_DIR/deploy/systemd/kumpra-scheduler.service" "$APP_DIR/deploy/systemd/kumpra-scheduler.timer" /etc/systemd/system/
+cp "$APP_DIR/deploy/systemd/kumpra-backup.service" "$APP_DIR/deploy/systemd/kumpra-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now meilisearch
 systemctl enable kumpra-queue kumpra-web
 systemctl enable --now kumpra-scheduler.timer
+systemctl enable --now kumpra-backup.timer
 
 # deploy.sh (lancé par kumpra) peut redémarrer ces services, et rien d'autre
 cat > /etc/sudoers.d/kumpra-deploy <<'SUDO'
@@ -119,4 +125,5 @@ Serveur prêt. Étapes suivantes (voir deploy/README.md) :
  2. Créer $APP_DIR/web/.env.production à partir de deploy/env.web.production
  3. sudo -u kumpra bash $APP_DIR/deploy/deploy.sh
  4. certbot --nginx -d ${DOMAIN} -d www.${DOMAIN} -d api.${DOMAIN} -m ${ADMIN_EMAIL} --agree-tos -n
+ 5. Sauvegardes hors du serveur : configurer rclone puis BACKUP_REMOTE (deploy/README.md, « Sauvegardes »)
 MSG

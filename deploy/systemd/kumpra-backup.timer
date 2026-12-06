@@ -1,0 +1,10 @@
+[Unit]
+Description=Kumpra : sauvegarde chaque nuit à 3 h (heure de Bissau = UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
