@@ -18,6 +18,7 @@ class CategoriesScreen extends StatelessWidget {
       body: FutureBuilder<List<Category>>(
         future: app.repository.categories(),
         builder: (context, snap) {
+          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
           return ListView(padding: const EdgeInsets.all(K.screen), children: [
             for (final c in snap.data!)
@@ -56,6 +57,7 @@ class CategoryProductsScreen extends StatelessWidget {
       body: FutureBuilder<List<Product>>(
         future: app.repository.products(categoryId: category.id),
         builder: (context, snap) {
+          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
           return GridView(
             padding: const EdgeInsets.all(K.screen),

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/local_store.dart';
 import '../data/locator.dart';
+import '../data/offline_repository.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -18,6 +19,14 @@ class AppState extends ChangeNotifier {
         locator = locator ?? DeviceLocator() {
     _restore();
     _listenPush();
+    final repo = repository;
+    if (repo is OfflineRepository) {
+      repo.offline.addListener(() {
+        if (offline == repo.offline.value) return;
+        offline = repo.offline.value;
+        notifyListeners();
+      });
+    }
   }
 
   /// Notifications push (Firebase) ; [NoPush] sans configuration.
@@ -168,8 +177,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Démonstration : coupe le réseau « pour de faux » ; l'app relit alors ce qui est gardé sur le téléphone.
   void toggleOffline() {
     offline = !offline;
+    final repo = repository;
+    if (repo is OfflineRepository) repo.simulateOffline = offline;
     notifyListeners();
   }
 

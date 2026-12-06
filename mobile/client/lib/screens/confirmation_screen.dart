@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/demo_repository.dart';
+import '../data/offline_repository.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../state/app_state.dart';
@@ -59,7 +60,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
 
   Future<void> _pay() async {
     final app = AppScope.of(context);
-    final repo = app.repository;
+    final wrapped = app.repository;
+    final repo = wrapped is OfflineRepository ? wrapped.inner : wrapped;
     if (repo is DemoRepository) {
       // démo : page Orange Money simulée dans l'app
       final success = await showModalBottomSheet<bool>(
