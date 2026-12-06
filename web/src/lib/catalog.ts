@@ -1,6 +1,6 @@
 // Catalogue de la vitrine : API Laravel si API_URL est défini, sinon données de démonstration.
 import type { Locale } from './i18n.ts';
-import { demoCategories, demoProducts } from './demo.ts';
+import { demoCategories, demoProducts, demoReviews } from './demo.ts';
 import { apiBaseUrl } from './api-url.ts';
 
 export interface Category {
@@ -36,6 +36,16 @@ export interface Product {
   shop: ShopSummary;
   variants: Variant[];
   images: { url: string; thumbUrl: string; width: number; height: number }[];
+  /** Note moyenne des avis publiés (null : pas encore d'avis). */
+  rating?: { average: number | null; count: number };
+}
+
+export interface Review {
+  id: number;
+  rating: number;
+  comment: string | null;
+  author: string;
+  createdAt: string;
 }
 
 const apiUrl = apiBaseUrl(process.env.API_URL);
@@ -59,6 +69,7 @@ interface ApiProduct {
   shop?: { slug: string; name: string; neighborhood: string | null };
   variants?: ApiVariant[];
   images?: { url: string; thumb_url: string; width: number; height: number }[];
+  rating?: { average: number | null; count: number };
 }
 
 export function variantLabel(attributes: Record<string, string> | null): string {
@@ -76,6 +87,7 @@ function fromApi(p: ApiProduct): Product {
     shop: { slug: p.shop?.slug ?? '', name: p.shop?.name ?? '', neighborhood: p.shop?.neighborhood ?? '' },
     variants: (p.variants ?? []).map((v) => ({ id: v.id, label: variantLabel(v.attributes), price: v.price, compareAtPrice: v.compare_at_price, stock: v.stock })),
     images: (p.images ?? []).map((i) => ({ url: i.url, thumbUrl: i.thumb_url, width: i.width, height: i.height })),
+    rating: p.rating,
   };
 }
 
@@ -99,6 +111,16 @@ export async function getProduct(locale: Locale, slug: string): Promise<Product 
   if (usingDemoData) return demoProducts.find((p) => p.slug === slug) ?? null;
   const res = await api<{ data: ApiProduct }>(`/products/${encodeURIComponent(slug)}`, locale);
   return res ? fromApi(res.data) : null;
+}
+
+/** Derniers avis publiés d'un produit (auteur réduit au prénom par l'API). */
+export async function getReviews(locale: Locale, slug: string): Promise<Review[]> {
+  if (usingDemoData) return demoReviews[slug] ?? [];
+  const res = await api<{ data: { id: number; rating: number; comment: string | null; author: string; created_at: string }[] }>(
+    `/products/${encodeURIComponent(slug)}/reviews`,
+    locale,
+  );
+  return (res?.data ?? []).map((r) => ({ id: r.id, rating: r.rating, comment: r.comment, author: r.author, createdAt: r.created_at }));
 }
 
 export function priceFrom(p: Product): number {

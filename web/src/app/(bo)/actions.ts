@@ -130,3 +130,8 @@ export async function createCourier(f: FormData) {
 export async function reconcileCash(f: FormData) {
   await run(f, () => api('POST', `/admin/deliveries/${Number(str(f, 'id'))}/reconcile`));
 }
+
+export async function moderateReview(f: FormData) {
+  const action = str(f, 'action') === 'publish' ? 'publish' : 'hide';
+  await run(f, () => api('POST', `/admin/reviews/${Number(str(f, 'id'))}/${action}`));
+}

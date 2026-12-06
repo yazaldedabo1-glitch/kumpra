@@ -30,6 +30,7 @@ const dict = {
   shops: d('Lojas', 'Lojas', 'Boutiques'),
   couriers: d('Estafetas', 'Estafetas', 'Livreurs'),
   cash: d('Caixa', 'Kaxa', 'Caisse'),
+  reviews: d('Avaliações', 'Avaliasons', 'Avis'),
 
   // boutique
   shop_request_title: d('Abrir a sua loja na Kumpra', 'Abri bu loja na Kumpra', 'Ouvrir votre boutique sur Kumpra'),
@@ -110,6 +111,12 @@ const dict = {
   pending_products: d('Produtos por verificar', 'Produtus pa verifika', 'Produits à vérifier'),
   orders_to_assign: d('Encomendas sem estafeta', 'Pididus sin estafeta', 'Commandes sans livreur'),
   cash_pending: d('Numerário por receber', 'Dinheru pa risibi', 'Espèces à récupérer'),
+  reviews_title: d('Avaliações dos clientes', 'Avaliason di klientis', 'Avis des clients'),
+  reviews_low_only: d('Só notas baixas (1–2)', 'Son nota baxu (1–2)', 'Seulement les notes basses (1–2)'),
+  reviews_all: d('Todas', 'Tudu', 'Tous'),
+  review_hidden: d('Escondida', 'Skondidu', 'Masqué'),
+  hide: d('Esconder', 'Skondi', 'Masquer'),
+  publish: d('Voltar a mostrar', 'Torna mostra', 'Republier'),
   approve: d('Aprovar', 'Aprova', 'Valider'),
   reject: d('Recusar', 'Rekuza', 'Refuser'),
   suspend: d('Suspender', 'Suspendi', 'Suspendre'),
