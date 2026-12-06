@@ -9,6 +9,7 @@ import 'package:kumpra_client/screens/confirmation_screen.dart';
 import 'package:kumpra_client/screens/delivery_screen.dart';
 import 'package:kumpra_client/state/app_state.dart';
 import 'package:kumpra_client/theme.dart';
+import 'package:kumpra_client/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _address = DeliveryAddress(neighborhood: 'Pluba', landmark: 'Perto da escola', phone: '+245955123456', latitude: 11.87, longitude: -15.59, hasWhatsapp: true);
@@ -125,5 +126,17 @@ void main() {
     await tester.tap(find.byKey(const Key('search_clear')));
     await tester.pumpAndSettle();
     expect(find.text('Mais vendidos em Bissau'), findsOneWidget);
+  });
+
+  testWidgets('accueil : pas de vide entre le titre et les produits (barre d\'état du téléphone)', (tester) async {
+    tester.view.physicalSize = const Size(412, 1600);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 52, bottom: 24);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(KumpraApp(state: AppState(DemoRepository())));
+    await tester.pumpAndSettle();
+    final titleBottom = tester.getBottomLeft(find.byKey(const Key('list_title'))).dy;
+    final firstCard = tester.getTopLeft(find.byType(ProductCard).first).dy;
+    expect(firstCard - titleBottom, lessThan(24));
   });
 }

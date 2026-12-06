@@ -155,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
                 GridView(
                   shrinkWrap: true,
+                  padding: EdgeInsets.zero, // sinon la grille ajoute la hauteur de la barre d'état (vide sous le titre)
                   physics: const NeverScrollableScrollPhysics(),
                   // Hauteur fixe ajustée au contenu de la carte (au lieu d'un ratio qui laisse du vide).
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
