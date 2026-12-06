@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Contracts\OrangeMoneyGateway;
 use App\Contracts\SmsSender;
 use App\Services\Otp\OtpDispatcher;
 use App\Services\Otp\SmsOtpChannel;
 use App\Services\Otp\WhatsAppOtpChannel;
+use App\Services\Payments\FakeOrangeMoney;
+use App\Services\Payments\OrangeMoneyWebPay;
 use App\Services\Sms\EsmsAfricaSmsSender;
 use App\Services\Sms\LogSmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(OrangeMoneyGateway::class, fn () => match (config('kumpra.payments.orange_money_driver')) {
+            'orange' => new OrangeMoneyWebPay(config('services.orange_money')),
+            default => new FakeOrangeMoney,
+        });
+
         $this->app->bind(SmsSender::class, fn () => match (config('kumpra.sms.driver')) {
             'esmsafrica' => new EsmsAfricaSmsSender(config('services.esmsafrica')),
             default => new LogSmsSender,
@@ -36,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // jamais d'Orange Money simulé en production : sans vraie configuration, le moyen de paiement disparaît
+        if ($this->app->isProduction() && config('kumpra.payments.orange_money_driver') !== 'orange') {
+            config(['kumpra.orders.payment_methods' => array_values(array_diff(config('kumpra.orders.payment_methods'), ['orange_money']))]);
+        }
+
         // protection anti-abus des endpoints d'authentification, par adresse IP
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }

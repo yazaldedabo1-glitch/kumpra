@@ -63,6 +63,10 @@ class DeliveryService
         if (! in_array($order->status, [OrderStatus::Confirmed, OrderStatus::Preparing], true)) {
             $this->invalid($order);
         }
+        // une commande Orange Money ne part qu'une fois payée
+        if ($order->payment_method === PaymentMethod::OrangeMoney && ! $order->payments()->where('status', PaymentStatus::Paid)->exists()) {
+            throw ValidationException::withMessages(['order' => __('orders.payment_pending')]);
+        }
 
         return DB::transaction(function () use ($order, $courier) {
             $delivery = $order->deliveries()->latest('id')->first();

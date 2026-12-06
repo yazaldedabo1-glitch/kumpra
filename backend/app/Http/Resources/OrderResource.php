@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,6 +19,21 @@ class OrderResource extends JsonResource
             'reference' => $this->reference,
             'status' => $this->status,
             'payment_method' => $this->payment_method,
+            'payment' => $this->whenLoaded('payments', function () {
+                $payment = $this->payments->sortByDesc('id')->first();
+                if (! $payment) {
+                    return null;
+                }
+                $pending = $payment->status === PaymentStatus::Pending;
+
+                return [
+                    'status' => $payment->status,
+                    'amount' => $payment->amount,
+                    // page Orange Money où le client confirme le paiement, tant qu'il n'est pas fait
+                    'payment_url' => $pending ? ($payment->provider_payload['payment_url'] ?? null) : null,
+                    'paid_at' => $payment->paid_at,
+                ];
+            }),
             'subtotal' => $this->subtotal,
             'delivery_fee' => $this->delivery_fee,
             'total' => $this->total,
