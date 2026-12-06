@@ -81,7 +81,7 @@ class DemoRepository implements CourierRepository {
   }
 
   @override
-  Future<Delivery> pickUp(int id) async {
+  Future<Delivery> pickUp(int id, {DateTime? at}) async {
     await _wait();
     return _replace(id, (d) {
       _ensure(d, DeliveryStatus.assigned);
@@ -90,7 +90,7 @@ class DemoRepository implements CourierRepository {
   }
 
   @override
-  Future<Delivery> deliver(int id, int cashCollected) async {
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at}) async {
     await _wait();
     return _replace(id, (d) {
       _ensure(d, DeliveryStatus.pickedUp);

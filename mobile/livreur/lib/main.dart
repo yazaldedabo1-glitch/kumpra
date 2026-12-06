@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/api_repository.dart';
 import 'data/demo_repository.dart';
+import 'data/local_store.dart';
+import 'data/offline_repository.dart';
 import 'data/repository.dart';
 import 'firebase_config.dart';
 import 'push/firebase_push.dart';
@@ -17,10 +19,21 @@ const apiUrl = String.fromEnvironment('API_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final CourierRepository repository = apiUrl.isEmpty ? DemoRepository() : ApiRepository(apiUrl);
+  LocalStore store;
+  try {
+    store = await PrefsStore.open();
+  } catch (_) {
+    store = MemoryStore(); // stockage indisponible : l'app marche quand même, sans mémoire
+  }
+  final CourierRepository repository = OfflineRepository(apiUrl.isEmpty ? DemoRepository() : ApiRepository(apiUrl), store);
   // push seulement avec le vrai serveur : en démo, il n'y a personne pour envoyer
   final push = apiUrl.isEmpty ? null : await FirebasePush.start(firebaseOptions);
-  runApp(CourierApp(state: push == null ? AppState(repository, demo: apiUrl.isEmpty) : AppState(repository, push: push)));
+  const retry = Duration(minutes: 2);
+  runApp(CourierApp(
+    state: push == null
+        ? AppState(repository, demo: apiUrl.isEmpty, store: store, retryEvery: retry)
+        : AppState(repository, push: push, store: store, retryEvery: retry),
+  ));
 }
 
 class CourierApp extends StatelessWidget {

@@ -36,6 +36,24 @@ class DeliveriesScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             if (!history) _Summary(count: rows.length, cash: app.cashToCollectToday, name: app.courier?.name ?? ''),
+            if (app.offline && app.error == null)
+              _Notice(key: const Key('offline_banner'), icon: Icons.wifi_off, color: K.cinza, text: s.t('offline_banner')),
+            if (app.pendingActions > 0)
+              _Notice(
+                key: const Key('pending_banner'),
+                icon: Icons.cloud_upload_outlined,
+                color: K.caju,
+                text: '${app.pendingActions} ${s.t(app.pendingActions == 1 ? 'pending_one' : 'pending_many')}. ${s.t('pending_hint')}',
+                action: app.loading ? null : TextButton(onPressed: app.refresh, child: Text(s.t('send_now'))),
+              ),
+            if (app.rejectedActions > 0)
+              _Notice(
+                key: const Key('rejected_banner'),
+                icon: Icons.info_outline,
+                color: K.terra,
+                text: s.t('actions_rejected'),
+                action: TextButton(onPressed: app.dismissRejected, child: Text(s.t('ok'))),
+              ),
             if (app.error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: K.gap),
@@ -64,6 +82,29 @@ class DeliveriesScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bandeau d'information (réseau, actions en attente).
+class _Notice extends StatelessWidget {
+  const _Notice({super.key, required this.icon, required this.color, required this.text, this.action});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: K.gap),
+        child: KCard(
+          child: Row(children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text)),
+            ?action,
+          ]),
+        ),
+      );
 }
 
 class _Summary extends StatelessWidget {

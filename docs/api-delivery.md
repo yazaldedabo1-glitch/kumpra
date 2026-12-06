@@ -32,3 +32,8 @@ SMS au client (dans sa langue) : commande confirmée, en route (nom et télépho
 | `POST` | `/api/v1/courier/deliveries/{id}/pickup` | Articles récupérés : la commande part en livraison. |
 | `POST` | `/api/v1/courier/deliveries/{id}/deliver` | `{ "cash_collected": 14000 }` : livré ; le paiement passe à `paid`. |
 | `POST` | `/api/v1/courier/deliveries/{id}/fail` | `{ "reason": "Cliente ausente" }`. |
+
+**Hors ligne.** Sans réseau, l'app livreur garde la course et l'action sur le téléphone, puis l'envoie
+au retour du réseau. `pickup` et `deliver` acceptent alors `occurred_at` (ISO 8601) : l'heure réelle de
+l'action, ramenée à maintenant si elle est dans le futur et jamais avant l'étape précédente. Si
+l'action a déjà été prise en compte (réponse perdue), le serveur répond 422 et l'app recharge la course.

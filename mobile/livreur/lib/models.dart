@@ -17,6 +17,9 @@ enum DeliveryStatus {
       };
 
   bool get active => this == assigned || this == pickedUp;
+
+  /// Valeur de l'API (« picked_up »…).
+  String get api => this == pickedUp ? 'picked_up' : name;
 }
 
 class PickupItem {
@@ -94,6 +97,55 @@ class Delivery {
   final DateTime? assignedAt;
   final DateTime? deliveredAt;
 
+  /// Copie modifiée (action faite hors ligne, en attente d'envoi).
+  Delivery copyWith({DeliveryStatus? status, int? cashCollected, String? failureReason, DateTime? deliveredAt}) => Delivery(
+        id: id,
+        status: status ?? this.status,
+        reference: reference,
+        cashToCollect: cashToCollect,
+        cashCollected: cashCollected ?? this.cashCollected,
+        cashReconciled: cashReconciled,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        neighborhood: neighborhood,
+        landmark: landmark,
+        latitude: latitude,
+        longitude: longitude,
+        mapsUrl: mapsUrl,
+        pickups: pickups,
+        notes: notes,
+        failureReason: failureReason ?? this.failureReason,
+        assignedAt: assignedAt,
+        deliveredAt: deliveredAt ?? this.deliveredAt,
+      );
+
+  /// Même forme que DeliveryResource : relu par [Delivery.fromJson] (cache du téléphone).
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'status': status.api,
+        'order_reference': reference,
+        'cash_to_collect': cashToCollect,
+        'cash_collected': cashCollected,
+        'cash_reconciled_at': cashReconciled ? '1970-01-01T00:00:00Z' : null,
+        'customer': {'name': customerName, 'phone': customerPhone},
+        'destination': {'neighborhood': neighborhood, 'landmark': landmark, 'latitude': latitude, 'longitude': longitude, 'maps_url': mapsUrl},
+        'pickups': [
+          for (final p in pickups)
+            {
+              'shop': p.shop,
+              'phone': p.phone,
+              'neighborhood': p.neighborhood,
+              'items': [
+                for (final i in p.items) {'product_name': i.name, 'variant_attributes': i.attributes.isEmpty ? null : {'v': i.attributes}, 'quantity': i.quantity},
+              ],
+            },
+        ],
+        'notes': notes,
+        'failure_reason': failureReason,
+        'assigned_at': assignedAt?.toIso8601String(),
+        'delivered_at': deliveredAt?.toIso8601String(),
+      };
+
   int get itemCount => pickups.fold(0, (sum, p) => sum + p.items.fold(0, (s, i) => s + i.quantity));
 
   factory Delivery.fromJson(Map<String, dynamic> json) {
@@ -131,6 +183,8 @@ class CashSummary {
 
   factory CashSummary.fromJson(Map<String, dynamic> json) =>
       CashSummary(cashInHand: (json['cash_in_hand'] as num?)?.toInt() ?? 0, deliveries: (json['deliveries'] as num?)?.toInt() ?? 0);
+
+  Map<String, dynamic> toJson() => {'cash_in_hand': cashInHand, 'deliveries': deliveries};
 }
 
 class Courier {
@@ -139,6 +193,14 @@ class Courier {
   final String name;
   final String phone;
   final String token;
+
+  Map<String, dynamic> toJson() => {'name': name, 'phone': phone, 'token': token};
+
+  static Courier? fromJson(Map<String, dynamic> json) {
+    final token = json['token'];
+    if (token is! String || token.isEmpty) return null;
+    return Courier(name: json['name'] as String? ?? '', phone: json['phone'] as String? ?? '', token: token);
+  }
 }
 
 /// Erreur lisible renvoyée par l'API (première erreur de validation, ou message).

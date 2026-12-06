@@ -154,6 +154,41 @@ class DeliveryFlowTest extends TestCase
         $this->assertNotNull($response->json('data.delivery.picked_up_at'));
     }
 
+    public function test_offline_actions_keep_the_time_they_happened(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $deliveryId = $this->assign($order);
+
+        // Le livreur récupère à 10 h et livre à 10 h 40 sans réseau ; l'app envoie tout à 12 h.
+        $this->travelTo(now()->setTime(12, 0));
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup", ['occurred_at' => now()->setTime(10, 0)->toIso8601String()])->assertOk();
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", [
+            'cash_collected' => 14000,
+            'occurred_at' => now()->setTime(10, 40)->toIso8601String(),
+        ])->assertOk()->assertJsonPath('data.status', 'delivered');
+
+        $delivery = Delivery::find($deliveryId);
+        $this->assertSame('10:00', $delivery->picked_up_at->format('H:i'));
+        $this->assertSame('10:40', $delivery->delivered_at->format('H:i'));
+        $this->assertSame('10:40', $order->fresh()->payments->first()->paid_at->format('H:i'));
+
+        // Une heure dans le futur ou avant l'affectation est ramenée à une valeur possible.
+        $order2 = $this->placeOrder();
+        $this->confirmBySellers($order2);
+        $id2 = $this->assign($order2);
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$id2}/pickup", ['occurred_at' => now()->subDays(3)->toIso8601String()])->assertOk();
+        $this->postJson("/api/v1/courier/deliveries/{$id2}/deliver", ['cash_collected' => 14000, 'occurred_at' => now()->addHour()->toIso8601String()])->assertOk();
+        $d2 = Delivery::find($id2);
+        $this->assertTrue($d2->picked_up_at->equalTo($d2->assigned_at));
+        $this->assertSame('12:00', $d2->delivered_at->format('H:i'));
+
+        $this->postJson("/api/v1/courier/deliveries/{$id2}/deliver", ['cash_collected' => 1, 'occurred_at' => 'hier'])->assertUnprocessable();
+    }
+
     public function test_cannot_assign_before_all_sellers_confirm_or_to_non_courier(): void
     {
         $order = $this->placeOrder();

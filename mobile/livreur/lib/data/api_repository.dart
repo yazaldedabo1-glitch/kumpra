@@ -99,10 +99,11 @@ class ApiRepository implements CourierRepository {
   }
 
   @override
-  Future<Delivery> pickUp(int id) => _one('/courier/deliveries/$id/pickup');
+  Future<Delivery> pickUp(int id, {DateTime? at}) => _one('/courier/deliveries/$id/pickup', {'occurred_at': ?at?.toUtc().toIso8601String()});
 
   @override
-  Future<Delivery> deliver(int id, int cashCollected) => _one('/courier/deliveries/$id/deliver', {'cash_collected': cashCollected});
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at}) =>
+      _one('/courier/deliveries/$id/deliver', {'cash_collected': cashCollected, 'occurred_at': ?at?.toUtc().toIso8601String()});
 
   @override
   Future<Delivery> fail(int id, String reason) => _one('/courier/deliveries/$id/fail', {'reason': reason});

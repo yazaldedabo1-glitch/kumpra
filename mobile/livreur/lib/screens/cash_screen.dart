@@ -47,7 +47,23 @@ class CashScreen extends StatelessWidget {
             if (app.courier != null)
               Text('${app.courier!.name} · ${displayPhone(app.courier!.phone)}', textAlign: TextAlign.center, style: const TextStyle(color: K.cinza)),
             const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: app.signOut, icon: const Icon(Icons.logout), label: Text(s.t('logout'))),
+            OutlinedButton.icon(
+              key: const Key('logout'),
+              // des livraisons pas encore envoyées seraient perdues : on attend le réseau
+              onPressed: () => app.pendingActions > 0
+                  ? ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('pending_logout')), backgroundColor: K.terra))
+                  : app.signOut(),
+              icon: const Icon(Icons.logout),
+              label: Text(s.t('logout')),
+            ),
+            if (app.demo)
+              SwitchListTile(
+                key: const Key('simulate_offline'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.t('simulate_offline')),
+                value: app.simulatingOffline,
+                onChanged: (_) => app.toggleOffline(),
+              ),
             if (app.demo)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
