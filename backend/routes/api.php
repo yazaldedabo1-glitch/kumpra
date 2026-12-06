@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
+use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
@@ -27,6 +28,11 @@ Route::prefix('v1')->group(function () {
     Route::get('/products', [CatalogController::class, 'products']);
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
     Route::get('/shops/{slug}', [CatalogController::class, 'shop']);
+
+    // notification serveur à serveur d'Orange Money (le statut est revérifié chez Orange)
+    Route::post('/payments/orange-money/notify', [OrangeMoneyController::class, 'notify'])
+        ->middleware('throttle:60,1')
+        ->name('payments.orange-money.notify');
 
     Route::prefix('auth')->middleware('throttle:auth')->group(function () {
         Route::post('/otp/request', [AuthController::class, 'requestCode']);

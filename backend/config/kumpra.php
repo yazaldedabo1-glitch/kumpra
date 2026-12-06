@@ -28,9 +28,18 @@ return [
 
     'orders' => [
         'default_commission_bps' => (int) env('DEFAULT_COMMISSION_BPS', 1000), // 10 %
-        // moyens de paiement proposés au client ; orange_money viendra ensuite
-        'payment_methods' => ['cash_on_delivery'],
+        // moyens de paiement proposés au client (séparés par des virgules)
+        'payment_methods' => array_values(array_filter(explode(',', (string) env('PAYMENT_METHODS', 'cash_on_delivery,orange_money')))),
         'max_quantity_per_item' => 20,
+    ],
+
+    'payments' => [
+        // fake : Orange Money simulé sur ce serveur ; orange : vraie API Orange (clés dans services.orange_money)
+        'orange_money_driver' => env('ORANGE_MONEY_DRIVER', 'fake'),
+        // commande annulée et stock rendu si le paiement n'est pas fait dans ce délai
+        'expire_minutes' => (int) env('ORANGE_MONEY_EXPIRE_MINUTES', 30),
+        // page où Orange renvoie le client après paiement (site ou lien profond de l'app)
+        'return_url' => env('ORANGE_MONEY_RETURN_URL'),
     ],
 
     'delivery' => [

@@ -2,9 +2,11 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\PaymentService;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -27,3 +29,10 @@ Artisan::command('kumpra:make-admin {phone} {name?}', function (string $phone, ?
 
     $this->info("{$normalized} est administrateur. Il se connecte avec son numéro et le code SMS.");
 })->purpose('Crée ou promeut un administrateur Kumpra');
+
+// Orange Money impayé après le délai : commande annulée, stock rendu
+Artisan::command('kumpra:expire-payments', function (PaymentService $payments) {
+    $this->info($payments->expireStale().' paiement(s) expiré(s).');
+})->purpose('Annule les commandes Orange Money restées impayées');
+
+Schedule::command('kumpra:expire-payments')->everyFiveMinutes()->withoutOverlapping();

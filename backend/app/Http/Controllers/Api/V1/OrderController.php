@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\CheckoutService;
+use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -15,9 +16,9 @@ use Illuminate\Validation\Rule;
 /** Commandes du client : passer commande depuis le panier, suivre, annuler. */
 class OrderController extends Controller
 {
-    private const RELATIONS = ['items.shop', 'deliveries'];
+    private const RELATIONS = ['items.shop', 'deliveries', 'payments'];
 
-    public function __construct(private CheckoutService $checkout) {}
+    public function __construct(private CheckoutService $checkout, private PaymentService $payments) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -27,6 +28,9 @@ class OrderController extends Controller
     public function show(Request $request, Order $order): OrderResource
     {
         $this->authorizeOrder($request, $order);
+
+        // retour du client après la page Orange Money : on relit le statut sans attendre la notification
+        $this->payments->sync($order);
 
         return new OrderResource($order->load(self::RELATIONS));
     }
@@ -47,9 +51,11 @@ class OrderController extends Controller
             $data['notes'] ?? null,
             CheckoutService::idempotencyKeyFrom($request->header('Idempotency-Key')),
         );
+        $this->payments->start($order);
+        $orangeMoney = $order->payment_method === PaymentMethod::OrangeMoney;
 
         return (new OrderResource($order->load(self::RELATIONS)))
-            ->additional(['message' => __('orders.placed')])
+            ->additional(['message' => __($orangeMoney ? 'orders.placed_orange_money' : 'orders.placed')])
             ->response()
             ->setStatusCode($order->wasRecentlyCreated ? 201 : 200);
     }

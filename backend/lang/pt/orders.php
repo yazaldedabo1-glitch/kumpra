@@ -11,4 +11,7 @@ return [
     'sms_placed' => 'Kumpra: encomenda :reference registada. Total a pagar na entrega: :total XOF. Obrigado!',
     'sms_seller_new_order' => 'Kumpra: nova encomenda :reference (:count artigo(s)). Prepare-a na sua área de vendedor.',
     'sms_confirmed' => 'Kumpra: a sua encomenda :reference foi confirmada pelos vendedores. Avisaremos quando sair para entrega.',
+    'placed_orange_money' => 'Encomenda registada! Confirme o pagamento Orange Money no seu telemóvel.',
+    'sms_placed_paid' => 'Kumpra: pagamento Orange Money recebido. Encomenda :reference de :total XOF confirmada. Obrigado!',
+    'payment_pending' => 'Esta encomenda ainda aguarda o pagamento Orange Money.',
 ];

@@ -176,7 +176,7 @@ class CheckoutTest extends TestCase
     public function test_cannot_use_someone_elses_address_or_unsupported_payment(): void
     {
         $other = Address::factory()->create();
-        $this->checkout(['address_id' => $other->id, 'payment_method' => 'orange_money'])
+        $this->checkout(['address_id' => $other->id, 'payment_method' => 'telecel_money'])
             ->assertJsonValidationErrors(['address_id', 'payment_method']);
     }
 

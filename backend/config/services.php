@@ -51,4 +51,15 @@ return [
         'base_url' => env('ESMSAFRICA_BASE_URL', 'https://sms.esmsafrica.io'),
     ],
 
+    // Orange Money Web Payment (developer.orange.com) ; bac à sable : chemin /dev et devise OUV
+    'orange_money' => [
+        'client_id' => env('ORANGE_MONEY_CLIENT_ID'),
+        'client_secret' => env('ORANGE_MONEY_CLIENT_SECRET'),
+        'merchant_key' => env('ORANGE_MONEY_MERCHANT_KEY'),
+        'base_url' => env('ORANGE_MONEY_BASE_URL', 'https://api.orange.com'),
+        'webpay_path' => env('ORANGE_MONEY_WEBPAY_PATH', '/orange-money-webpay/dev/v1'),
+        'currency' => env('ORANGE_MONEY_CURRENCY', 'OUV'),
+        'lang' => env('ORANGE_MONEY_LANG', 'fr'),
+    ],
+
 ];

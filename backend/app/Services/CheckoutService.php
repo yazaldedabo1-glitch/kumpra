@@ -114,7 +114,10 @@ class CheckoutService
             return $order;
         });
 
-        $this->notify($order);
+        // Orange Money : les vendeurs sont prévenus une fois le paiement reçu (PaymentService)
+        if ($method === PaymentMethod::CashOnDelivery) {
+            $this->notifyPlaced($order);
+        }
 
         return $order;
     }
@@ -155,12 +158,13 @@ class CheckoutService
     }
 
     /** SMS au client et à chaque vendeur concerné ; un échec d'envoi ne bloque pas la commande. */
-    private function notify(Order $order): void
+    public function notifyPlaced(Order $order): void
     {
         $order->loadMissing(['customer', 'items.shop.owner']);
+        $customerMessage = $order->payment_method === PaymentMethod::OrangeMoney ? 'orders.sms_placed_paid' : 'orders.sms_placed';
 
         try {
-            $this->sms->send($order->customer->phone, __('orders.sms_placed', [
+            $this->sms->send($order->customer->phone, __($customerMessage, [
                 'reference' => $order->reference,
                 'total' => number_format($order->total, 0, ',', ' '),
             ], $order->customer->locale));
