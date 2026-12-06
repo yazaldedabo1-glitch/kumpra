@@ -29,7 +29,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
         {data.map((o) => {
           const [label, tone] = orderStatus[o.status];
           return (
-            <article key={o.reference} className="bo-card">
+            <article key={o.reference} id={o.reference} className="bo-card">
               <header className="row">
                 <div><strong className="mono">{o.reference}</strong> <Badge tone={tone}>{tb(l, label)}</Badge></div>
                 <span className="small muted">{shortDate(o.created_at, l)}</span>

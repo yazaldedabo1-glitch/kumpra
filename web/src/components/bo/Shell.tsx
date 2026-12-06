@@ -58,7 +58,8 @@ export function Back({ path }: { path: string }) {
   return <input type="hidden" name="_back" value={path} />;
 }
 
-export function Stat({ label, value, href }: { label: string; value: string | number; href?: string }) {
-  const inner = <><span className="bo-stat-value">{value}</span><span className="bo-stat-label">{label}</span></>;
-  return href ? <Link href={href} className="bo-stat">{inner}</Link> : <div className="bo-stat">{inner}</div>;
+export function Stat({ label, value, href, hint, alert }: { label: string; value: string | number; href?: string; hint?: string; alert?: boolean }) {
+  const inner = <><span className="bo-stat-value">{value}</span><span className="bo-stat-label">{label}</span>{hint && <span className="bo-stat-hint">{hint}</span>}</>;
+  const cls = `bo-stat${alert ? ' alert' : ''}`;
+  return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }

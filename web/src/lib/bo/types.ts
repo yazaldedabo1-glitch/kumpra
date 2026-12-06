@@ -50,6 +50,14 @@ export interface AdminReview {
   author: { id: number; name: string | null; phone: string }; product?: { id: number; slug: string; name: string }; created_at: string;
 }
 
+export interface Dashboard {
+  date: string;
+  today: { orders: number; cancelled: number; sales: number; delivery_fees: number; commission: number; delivered: number; failed: number; cash_collected: number };
+  now: { waiting_seller: number; to_assign: number; on_the_way: number; cash_in_hand: number; pending_shops: number; pending_products: number; low_reviews: number };
+  late: { order_id: number; reference: string; status: OrderStatus; total: number; reason: 'seller' | 'assign' | 'delivery'; since: string; minutes: number }[];
+  week: { date: string; orders: number; sales: number }[];
+}
+
 export interface Category { id: number; slug: string; name: string }
 
 export interface Page<T> { data: T[]; meta?: { current_page: number; last_page: number; total: number } }

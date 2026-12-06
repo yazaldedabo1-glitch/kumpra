@@ -110,6 +110,31 @@ const dict = {
   pending_shops: d('Lojas por validar', 'Lojas pa valida', 'Boutiques à valider'),
   pending_products: d('Produtos por verificar', 'Produtus pa verifika', 'Produits à vérifier'),
   orders_to_assign: d('Encomendas sem estafeta', 'Pididus sin estafeta', 'Commandes sans livreur'),
+  day_title: d('Hoje', 'Aos', 'Aujourd’hui'),
+  day_previous: d('← Dia anterior', '← Dia antis', '← Jour précédent'),
+  day_next: d('Dia seguinte →', 'Dia siguinti →', 'Jour suivant →'),
+  day_today: d('Voltar a hoje', 'Volta pa aos', 'Revenir à aujourd’hui'),
+  day_figures: d('Números do dia', 'Numerus di dia', 'Chiffres du jour'),
+  d_orders: d('Encomendas', 'Pididus', 'Commandes'),
+  d_cancelled: d('{n} cancelada(s)', '{n} kanseladu', '{n} annulée(s)'),
+  d_sales: d('Vendas (produtos)', 'Bendas (produtus)', 'Ventes (produits)'),
+  d_commission: d('Comissão Kumpra', 'Komison Kumpra', 'Commission Kumpra'),
+  d_fees: d('Taxas de entrega', 'Taxa di intrega', 'Frais de livraison'),
+  d_delivered: d('Entregas feitas', 'Intregas fetu', 'Livraisons faites'),
+  d_failed: d('{n} falhada(s)', '{n} ka bai', '{n} échouée(s)'),
+  d_cash: d('Numerário recebido pelos estafetas', 'Dinheru ku estafetas risibi', 'Espèces encaissées par les livreurs'),
+  to_handle: d('Por tratar agora', 'Pa trata gosi', 'À traiter maintenant'),
+  waiting_seller: d('À espera do vendedor', 'Na spera bendedor', 'En attente du vendeur'),
+  on_the_way: d('Entregas em curso', 'Intregas na kursu', 'Livraisons en cours'),
+  low_reviews: d('Notas baixas (7 dias)', 'Nota baxu (7 dia)', 'Notes basses (7 jours)'),
+  late_title: d('Encomendas atrasadas', 'Pididus atrazadu', 'Commandes en retard'),
+  late_none: d('Nenhuma encomenda atrasada.', 'Nin un pididu atrazadu.', 'Aucune commande en retard.'),
+  late_seller: d('Vendedor ainda não aceitou', 'Bendedor inda ka aseta', 'Le vendeur n’a pas encore accepté'),
+  late_assign: d('Pronta, sem estafeta', 'Prontu, sin estafeta', 'Prête, sans livreur'),
+  late_delivery: d('Recolhida, ainda não entregue', 'Rikolidu, inda ka intrega', 'Récupérée, pas encore livrée'),
+  late_since: d('há {t}', 'ten {t}', 'depuis {t}'),
+  week_title: d('Últimos 7 dias', 'Ultimu 7 dia', '7 derniers jours'),
+  week_orders: d('{n} enc.', '{n} pid.', '{n} cmd'),
   cash_pending: d('Numerário por receber', 'Dinheru pa risibi', 'Espèces à récupérer'),
   reviews_title: d('Avaliações dos clientes', 'Avaliason di klientis', 'Avis des clients'),
   reviews_low_only: d('Só notas baixas (1–2)', 'Son nota baxu (1–2)', 'Seulement les notes basses (1–2)'),
@@ -147,6 +172,11 @@ export type BoKey = keyof typeof dict;
 export function tb(locale: string, key: BoKey): string {
   const entry: Entry = dict[key];
   return entry[locale as Locale] ?? entry.pt;
+}
+
+/** Texte avec valeurs : tf(l, 'd_cancelled', { n: 2 }) → « 2 cancelada(s) ». */
+export function tf(locale: string, key: BoKey, params: Record<string, string | number>): string {
+  return tb(locale, key).replace(/\{(\w+)\}/g, (all, name: string) => (name in params ? String(params[name]) : all));
 }
 
 /** Libellé suivi de deux-points, avec l'espace insécable du français. */

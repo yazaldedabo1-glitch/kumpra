@@ -55,5 +55,13 @@ return [
         'extra_shop_fee' => (int) env('DELIVERY_EXTRA_SHOP_FEE', 500), // XOF par boutique supplémentaire
     ],
 
+    // tableau admin du jour : fuseau de Bissau et seuils de retard (minutes)
+    'dashboard' => [
+        'timezone' => env('DASHBOARD_TIMEZONE', 'Africa/Bissau'),
+        'late_seller_minutes' => (int) env('LATE_SELLER_MINUTES', 120), // commande pas encore acceptée par le vendeur
+        'late_assign_minutes' => (int) env('LATE_ASSIGN_MINUTES', 60), // commande prête sans livreur
+        'late_delivery_minutes' => (int) env('LATE_DELIVERY_MINUTES', 180), // colis récupéré mais pas livré
+    ],
+
     'locales' => ['pt', 'kea', 'fr'],
 ];
