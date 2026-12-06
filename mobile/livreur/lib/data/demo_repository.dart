@@ -33,8 +33,16 @@ class DemoRepository implements CourierRepository {
   @override
   void resume(Courier courier) {}
 
+  /// Démo : téléphones « enregistrés » (pas de serveur).
+  final List<String> devices = [];
+
   @override
-  Future<void> logout() async {}
+  Future<void> logout({String? deviceToken}) async {
+    if (deviceToken != null) devices.remove(deviceToken);
+  }
+
+  @override
+  Future<void> registerDevice(String token) async => devices.add(token);
 
   @override
   Future<List<Delivery>> deliveries({bool history = false}) async {

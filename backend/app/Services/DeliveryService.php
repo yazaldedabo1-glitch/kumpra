@@ -80,6 +80,12 @@ class DeliveryService
             $delivery->update(['courier_id' => $courier->id, 'status' => DeliveryStatus::Assigned, 'assigned_at' => now()]);
             $order->update(['status' => OrderStatus::Preparing]);
 
+            // le livreur est prévenu dans son app seulement (pas de SMS payant pour l'équipe)
+            $this->notifier->send($courier->phone, $courier->locale, 'delivery.push_courier_assigned', [
+                'reference' => $order->reference,
+                'neighborhood' => $order->delivery_neighborhood,
+            ], only: ['push']);
+
             return $delivery;
         });
     }

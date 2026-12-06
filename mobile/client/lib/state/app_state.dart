@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -8,13 +9,53 @@ import '../data/locator.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../push/push_service.dart';
 
 /// État de l'app : langue, panier (multi-vendeurs), adresse, commandes, réseau.
 class AppState extends ChangeNotifier {
-  AppState(this.repository, {LocalStore? store, Locator? locator})
+  AppState(this.repository, {LocalStore? store, Locator? locator, this.push = const NoPush()})
       : store = store ?? MemoryStore(),
         locator = locator ?? DeviceLocator() {
     _restore();
+    _listenPush();
+  }
+
+  /// Notifications push (Firebase) ; [NoPush] sans configuration.
+  final PushService push;
+  String? _deviceToken;
+
+  /// Commande à ouvrir : le client a touché une notification. L'écran d'accueil l'ouvre puis la remet à null.
+  String? openOrder;
+
+  /// Texte de la dernière notification reçue app ouverte (affiché en bandeau), remis à null après affichage.
+  String? pushNotice;
+
+  void _listenPush() {
+    push.tokenRefresh.listen((t) {
+      if (signedIn) registerDevice(token: t);
+    });
+    push.received.listen((m) {
+      pushNotice = m.body;
+      loadOrders(); // le statut a changé : on recharge (loadOrders prévient l'écran)
+    });
+    push.opened.listen((m) {
+      if (m.reference == null) return;
+      openOrder = m.reference;
+      notifyListeners();
+      loadOrders();
+    });
+  }
+
+  /// Envoie le jeton du téléphone au serveur (après connexion, au démarrage, quand il change).
+  Future<void> registerDevice({String? token}) async {
+    try {
+      final t = token ?? await push.token();
+      if (t == null || !signedIn) return;
+      await repository.registerDevice(t);
+      _deviceToken = t;
+    } catch (_) {
+      // hors ligne : on réessaiera au prochain démarrage
+    }
   }
 
   final Repository repository;
@@ -96,11 +137,13 @@ class AppState extends ChangeNotifier {
   Future<void> signIn(String phone, String code, {String? name}) async {
     user = await repository.verifyCode(phone, code, name: name);
     notifyListeners();
+    unawaited(registerDevice());
     await loadOrders();
   }
 
   Future<void> signOut() async {
-    await repository.logout();
+    await repository.logout(deviceToken: _deviceToken);
+    _deviceToken = null;
     user = null;
     orders.clear();
     notifyListeners();

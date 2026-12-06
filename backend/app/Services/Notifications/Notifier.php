@@ -26,15 +26,19 @@ class Notifier
     /** @param  array<int, string>  $channels  ordre des canaux, ex. ['push', 'whatsapp', 'sms'] */
     public function __construct(private SmsSender $sms, private array $channels, private array $whatsapp, private ?PushSender $push = null) {}
 
-    /** @param  array<string, scalar|null>  $params  dans l'ordre des variables du modèle WhatsApp */
-    public function send(?string $phone, ?string $locale, string $key, array $params = []): ?string
+    /**
+     * @param  array<string, scalar|null>  $params  dans l'ordre des variables du modèle WhatsApp
+     * @param  array<int, string>|null  $only  canaux permis pour ce message (ex. ['push'] pour l'équipe), dans l'ordre configuré
+     */
+    public function send(?string $phone, ?string $locale, string $key, array $params = [], ?array $only = null): ?string
     {
         if (! $phone) {
             return null;
         }
         $locale = $locale ?: 'pt';
 
-        foreach ($this->channels as $channel) {
+        $channels = $only === null ? $this->channels : array_values(array_intersect($this->channels, $only));
+        foreach ($channels as $channel) {
             try {
                 match ($channel) {
                     'push' => $this->sendPush($phone, $locale, $key, $params),

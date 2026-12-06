@@ -108,6 +108,19 @@ class PushNotificationTest extends TestCase
         $this->assertSame(['+245955000003'], $this->sms);
     }
 
+    public function test_team_messages_never_fall_back_to_sms(): void
+    {
+        User::factory()->create(['phone' => '+245955000004']);
+        $courier = User::factory()->create(['phone' => '+245955000005']);
+        $courier->deviceTokens()->create(['token' => 'fcm-courier']);
+
+        $notifier = $this->notifier();
+        $this->assertNull($notifier->send('+245955000004', 'pt', 'delivery.push_courier_assigned', ['reference' => 'KP-1', 'neighborhood' => 'Pluba'], only: ['push']));
+        $this->assertSame('push', $notifier->send('+245955000005', 'pt', 'delivery.push_courier_assigned', ['reference' => 'KP-2', 'neighborhood' => 'Pluba'], only: ['push']));
+        $this->assertSame([], $this->sms);
+        $this->assertSame('Nova entrega KP-2 para Pluba. Abra a app Kumpra Estafeta.', $this->pushed[0]['body']);
+    }
+
     public function test_fcm_sender_signs_in_with_the_service_account_and_sends(): void
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);

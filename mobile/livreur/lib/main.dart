@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'data/api_repository.dart';
 import 'data/demo_repository.dart';
 import 'data/repository.dart';
+import 'firebase_config.dart';
+import 'push/firebase_push.dart';
 import 'screens/cash_screen.dart';
 import 'screens/deliveries_screen.dart';
 import 'screens/login_screen.dart';
@@ -13,9 +15,12 @@ import 'theme.dart';
 /// Vide : données de démonstration intégrées.
 const apiUrl = String.fromEnvironment('API_URL');
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final CourierRepository repository = apiUrl.isEmpty ? DemoRepository() : ApiRepository(apiUrl);
-  runApp(CourierApp(state: AppState(repository, demo: apiUrl.isEmpty)));
+  // push seulement avec le vrai serveur : en démo, il n'y a personne pour envoyer
+  final push = apiUrl.isEmpty ? null : await FirebasePush.start(firebaseOptions);
+  runApp(CourierApp(state: push == null ? AppState(repository, demo: apiUrl.isEmpty) : AppState(repository, push: push)));
 }
 
 class CourierApp extends StatelessWidget {

@@ -30,3 +30,5 @@ mobile/**/.packages
 # clé de compte de service Firebase : secrète, jamais dans le dépôt
 *firebase-adminsdk*.json
 firebase-admin*.json
+# config Firebase Android : les valeurs sont recopiées dans lib/firebase_config.dart (pas de plugin Gradle)
+mobile/*/android/app/google-services.json

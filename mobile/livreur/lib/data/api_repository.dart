@@ -73,13 +73,18 @@ class ApiRepository implements CourierRepository {
   void resume(Courier courier) => _token = courier.token;
 
   @override
-  Future<void> logout() async {
+  Future<void> logout({String? deviceToken}) async {
     try {
-      if (_token != null) await _send('POST', '/auth/logout');
+      if (_token != null) await _send('POST', '/auth/logout', {'device_token': ?deviceToken});
     } on ApiFailure {
       // le jeton est oublié quand même
     }
     _token = null;
+  }
+
+  @override
+  Future<void> registerDevice(String token) async {
+    await _send('POST', '/devices', {'token': token, 'app': 'courier', 'platform': 'android'});
   }
 
   @override

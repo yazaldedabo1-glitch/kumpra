@@ -122,7 +122,16 @@ class DemoRepository implements Repository {
   void resumeSession(String token) => _session = token;
 
   @override
-  Future<void> logout() async => _session = null;
+  Future<void> logout({String? deviceToken}) async {
+    _session = null;
+    if (deviceToken != null) devices.remove(deviceToken);
+  }
+
+  /// Démo : rien à enregistrer (pas de serveur).
+  final List<String> devices = [];
+
+  @override
+  Future<void> registerDevice(String token) async => devices.add(token);
 
   /// Démo : chaque actualisation fait avancer la commande d'une étape, pour voir le suivi et les avis.
   @override

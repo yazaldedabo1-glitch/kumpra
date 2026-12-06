@@ -18,7 +18,11 @@ abstract class Repository {
   /// Vérifie le code ; [name] sert à la création du compte.
   Future<ClientUser> verifyCode(String phone, String code, {String? name});
 
-  Future<void> logout();
+  /// [deviceToken] : le serveur arrête d'envoyer des notifications à ce téléphone.
+  Future<void> logout({String? deviceToken});
+
+  /// Enregistre le téléphone pour les notifications push (jeton FCM).
+  Future<void> registerDevice(String token);
 
   /// Jeton de session à garder sur le téléphone (null si déconnecté).
   String? get sessionToken;
