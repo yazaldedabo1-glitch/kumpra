@@ -17,13 +17,13 @@ const apiUrl = String.fromEnvironment('API_URL');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final Repository repository = apiUrl.isEmpty ? DemoRepository() : ApiRepository(apiUrl);
   LocalStore store;
   try {
     store = await PrefsStore.open();
   } catch (_) {
     store = MemoryStore(); // stockage indisponible : l'app marche quand même, sans mémoire
   }
+  final Repository repository = apiUrl.isEmpty ? DemoRepository(store: store) : ApiRepository(apiUrl);
   final state = AppState(repository, store: store);
   runApp(KumpraApp(state: state));
   if (state.signedIn) state.loadOrders();
