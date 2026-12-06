@@ -103,6 +103,36 @@ class S {
     'deliveries_unreconciled': {'pt': 'entregas por acertar', 'kea': 'intregas pa diskonta', 'fr': 'livraisons à solder'},
     'language': {'pt': 'Língua', 'kea': 'Lingua', 'fr': 'Langue'},
     'logout': {'pt': 'Sair', 'kea': 'Sai', 'fr': 'Se déconnecter'},
+    'offline_banner': {
+      'pt': 'Sem rede: está a ver os dados guardados no telefone.',
+      'kea': 'Ka tene rede: bu sta odja dadus ku guardadu na telefoni.',
+      'fr': 'Pas de réseau : vous voyez les données gardées sur le téléphone.',
+    },
+    'pending_one': {'pt': 'ação por enviar', 'kea': 'akson pa manda', 'fr': 'action à envoyer'},
+    'pending_many': {'pt': 'ações por enviar', 'kea': 'akson pa manda', 'fr': 'actions à envoyer'},
+    'pending_hint': {
+      'pt': 'Serão enviadas sozinhas quando houver rede.',
+      'kea': 'E na manda so el ora ku rede bin.',
+      'fr': 'Elles partiront seules dès que le réseau revient.',
+    },
+    'send_now': {'pt': 'Enviar agora', 'kea': 'Manda gosi', 'fr': 'Envoyer maintenant'},
+    'saved_offline': {
+      'pt': 'Sem rede: guardado no telefone, será enviado depois.',
+      'kea': 'Ka tene rede: guardadu na telefoni, i na manda dipus.',
+      'fr': 'Pas de réseau : gardé sur le téléphone, envoyé plus tard.',
+    },
+    'actions_rejected': {
+      'pt': 'Algumas ações já não eram possíveis (entrega já feita ou retirada). A lista mostra o estado atual.',
+      'kea': 'Algun akson ka pudi ba (intrega dja fasidu o tiradu). Lista ta mostra kuma ki sta gosi.',
+      'fr': 'Certaines actions n\'étaient plus possibles (course déjà faite ou retirée). La liste montre l\'état actuel.',
+    },
+    'pending_logout': {
+      'pt': 'Há ações por enviar. Ligue-se à rede antes de sair, senão perdem-se.',
+      'kea': 'Ten akson pa manda. Liga na rede antes di sai, sinon e ta perdi.',
+      'fr': 'Des actions attendent l\'envoi. Retrouvez du réseau avant de vous déconnecter, sinon elles seraient perdues.',
+    },
+    'ok': {'pt': 'OK', 'kea': 'OK', 'fr': 'OK'},
+    'simulate_offline': {'pt': 'Simular sem rede', 'kea': 'Fasi suma ka tene rede', 'fr': 'Simuler l\'absence de réseau'},
     'demo_mode': {
       'pt': 'Modo demonstração: entregas de exemplo, nada é enviado.',
       'kea': 'Modu demonstrason: intregas di ezemplu, nada ka ta manda.',

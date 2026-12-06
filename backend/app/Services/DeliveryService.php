@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\Notifications\Notifier;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -91,12 +92,13 @@ class DeliveryService
     }
 
     /** Le livreur a récupéré les articles chez les vendeurs : la commande est en route. */
-    public function pickUp(Delivery $delivery): Delivery
+    public function pickUp(Delivery $delivery, ?CarbonInterface $at = null): Delivery
     {
         $this->ensureStatus($delivery, [DeliveryStatus::Assigned]);
+        $at = $this->clampTime($at, $delivery->assigned_at);
 
-        DB::transaction(function () use ($delivery) {
-            $delivery->update(['status' => DeliveryStatus::PickedUp, 'picked_up_at' => now()]);
+        DB::transaction(function () use ($delivery, $at) {
+            $delivery->update(['status' => DeliveryStatus::PickedUp, 'picked_up_at' => $at]);
             $delivery->order->update(['status' => OrderStatus::OutForDelivery]);
         });
 
@@ -110,15 +112,16 @@ class DeliveryService
     }
 
     /** Livraison faite ; le livreur déclare le cash reçu (comparé au montant attendu lors du rapprochement). */
-    public function deliver(Delivery $delivery, int $cashCollected): Delivery
+    public function deliver(Delivery $delivery, int $cashCollected, ?CarbonInterface $at = null): Delivery
     {
         $this->ensureStatus($delivery, [DeliveryStatus::PickedUp]);
+        $at = $this->clampTime($at, $delivery->picked_up_at ?? $delivery->assigned_at);
 
-        DB::transaction(function () use ($delivery, $cashCollected) {
+        DB::transaction(function () use ($delivery, $cashCollected, $at) {
             $order = $delivery->order;
             $delivery->update([
                 'status' => DeliveryStatus::Delivered,
-                'delivered_at' => now(),
+                'delivered_at' => $at,
                 'cash_collected' => $cashCollected,
             ]);
             $order->items()->where('status', '!=', OrderItemStatus::Cancelled)->update(['status' => OrderItemStatus::Delivered]);
@@ -127,7 +130,7 @@ class DeliveryService
             if ($delivery->cash_to_collect > 0) {
                 $order->payments()->where('status', PaymentStatus::Pending)->update([
                     'status' => PaymentStatus::Paid,
-                    'paid_at' => now(),
+                    'paid_at' => $at,
                 ]);
             }
         });
@@ -189,5 +192,19 @@ class DeliveryService
         }
 
         $this->notifier->send($user->phone, $user->locale, $key, $params);
+    }
+
+    /**
+     * Heure réelle d'une action faite hors ligne par le livreur (envoyée plus tard par l'app).
+     * Jamais dans le futur, ni avant l'étape précédente ; sans heure : maintenant.
+     */
+    private function clampTime(?CarbonInterface $at, ?CarbonInterface $notBefore): CarbonInterface
+    {
+        $now = now();
+        if ($at === null || $at->greaterThan($now)) {
+            return $now;
+        }
+
+        return $notBefore !== null && $at->lessThan($notBefore) ? $notBefore : $at;
     }
 }

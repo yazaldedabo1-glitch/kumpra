@@ -7,13 +7,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DeliveryResource;
 use App\Models\Delivery;
 use App\Services\DeliveryService;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 
 /** App livreur : courses assignées, récupération, livraison et cash encaissé. */
 class DeliveryController extends Controller
 {
     private const RELATIONS = ['order.customer', 'order.items.shop', 'courier'];
+
+    /** Heure de l'action quand l'app l'a faite hors ligne et l'envoie au retour du réseau (ISO 8601). */
+    private const OCCURRED_AT = ['occurred_at' => ['nullable', 'date']];
 
     public function __construct(private DeliveryService $deliveries) {}
 
@@ -52,15 +57,17 @@ class DeliveryController extends Controller
     {
         $this->authorizeDelivery($request, $delivery);
 
-        return new DeliveryResource($this->deliveries->pickUp($delivery->load(self::RELATIONS))->fresh(self::RELATIONS));
+        $data = $request->validate(self::OCCURRED_AT);
+
+        return new DeliveryResource($this->deliveries->pickUp($delivery->load(self::RELATIONS), $this->occurredAt($data))->fresh(self::RELATIONS));
     }
 
     public function deliver(Request $request, Delivery $delivery): DeliveryResource
     {
         $this->authorizeDelivery($request, $delivery);
-        $data = $request->validate(['cash_collected' => ['required', 'integer', 'min:0']]);
+        $data = $request->validate(['cash_collected' => ['required', 'integer', 'min:0'], ...self::OCCURRED_AT]);
 
-        return new DeliveryResource($this->deliveries->deliver($delivery->load(self::RELATIONS), $data['cash_collected'])->fresh(self::RELATIONS));
+        return new DeliveryResource($this->deliveries->deliver($delivery->load(self::RELATIONS), $data['cash_collected'], $this->occurredAt($data))->fresh(self::RELATIONS));
     }
 
     public function fail(Request $request, Delivery $delivery): DeliveryResource
@@ -69,6 +76,11 @@ class DeliveryController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
 
         return new DeliveryResource($this->deliveries->fail($delivery->load(self::RELATIONS), $data['reason'])->fresh(self::RELATIONS));
+    }
+
+    private function occurredAt(array $data): ?CarbonInterface
+    {
+        return isset($data['occurred_at']) ? Carbon::parse($data['occurred_at'])->utc() : null;
     }
 
     private function authorizeDelivery(Request $request, Delivery $delivery): void

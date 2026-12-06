@@ -24,9 +24,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     final app = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
+    final before = app.pendingActions;
     try {
       await action();
-      messenger.showSnackBar(SnackBar(content: Text(app.s.t(doneKey)), backgroundColor: K.verde));
+      final queued = app.pendingActions > before;
+      messenger.showSnackBar(SnackBar(content: Text(app.s.t(queued ? 'saved_offline' : doneKey)), backgroundColor: queued ? K.noite : K.verde));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(app.s.error(e)), backgroundColor: K.terra));
     } finally {

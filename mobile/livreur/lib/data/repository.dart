@@ -20,9 +20,10 @@ abstract class CourierRepository {
   /// Courses en cours, ou terminées avec [history].
   Future<List<Delivery>> deliveries({bool history = false});
 
-  Future<Delivery> pickUp(int id);
+  /// [at] : heure réelle d'une action faite hors ligne et envoyée plus tard.
+  Future<Delivery> pickUp(int id, {DateTime? at});
 
-  Future<Delivery> deliver(int id, int cashCollected);
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at});
 
   Future<Delivery> fail(int id, String reason);
 

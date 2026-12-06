@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/local_store.dart';
+import '../data/offline_repository.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -9,7 +12,18 @@ import '../push/push_service.dart';
 
 /// État de l'app livreur : session, courses du jour, historique, cash en main.
 class AppState extends ChangeNotifier {
-  AppState(this.repository, {this.demo = false, this.push = const NoPush()}) {
+  AppState(this.repository, {this.demo = false, this.push = const NoPush(), LocalStore? store, Duration? retryEvery})
+      : store = store ?? MemoryStore() {
+    // actions en attente : nouvel essai régulier, sans attendre que le livreur tire la liste
+    if (retryEvery != null) {
+      _retry = Timer.periodic(retryEvery, (_) {
+        if (signedIn && pendingActions > 0 && !loading && !simulatingOffline) refresh();
+      });
+    }
+    locale = this.store.read('locale') ?? 'pt';
+    _restoreSession();
+    _offlineRepo?.offline.addListener(notifyListeners);
+    _offlineRepo?.pending.addListener(notifyListeners);
     push.tokenRefresh.listen((t) {
       if (signedIn) registerDevice(token: t);
     });
@@ -41,6 +55,54 @@ class AppState extends ChangeNotifier {
   final CourierRepository repository;
   final bool demo;
 
+  Timer? _retry;
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  /// Session, langue, courses et actions en attente gardées sur le téléphone.
+  final LocalStore store;
+
+  OfflineRepository? get _offlineRepo => repository is OfflineRepository ? repository as OfflineRepository : null;
+
+  /// Le dernier appel n'a pas pu joindre le serveur : l'app montre les données gardées.
+  bool get offline => _offlineRepo?.offline.value ?? false;
+
+  /// Actions faites sans réseau, pas encore envoyées.
+  int get pendingActions => _offlineRepo?.pending.value ?? 0;
+
+  /// Actions refusées par le serveur au dernier envoi (déjà faites ou plus possibles).
+  int rejectedActions = 0;
+
+  /// Démo : couper / rétablir le réseau pour essayer le mode hors ligne.
+  void toggleOffline() {
+    final repo = _offlineRepo;
+    if (repo == null) return;
+    repo.simulateOffline = !repo.simulateOffline;
+    repo.offline.value = repo.simulateOffline;
+    if (!repo.simulateOffline) unawaited(refresh());
+  }
+
+  bool get simulatingOffline => _offlineRepo?.simulateOffline ?? false;
+
+  /// Le livreur reste connecté quand Android ferme l'app, même sans réseau.
+  void _restoreSession() {
+    try {
+      final raw = store.read('session');
+      if (raw == null) return;
+      final saved = Courier.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      if (saved == null) return;
+      repository.resume(saved);
+      courier = saved;
+      unawaited(refresh());
+    } catch (_) {
+      unawaited(store.write('session', null));
+    }
+  }
+
   String locale = 'pt';
   Courier? courier;
   List<Delivery> active = [];
@@ -55,11 +117,13 @@ class AppState extends ChangeNotifier {
 
   void setLocale(String value) {
     locale = value;
+    unawaited(store.write('locale', value));
     notifyListeners();
   }
 
   Future<void> signIn(String phone, String code) async {
     courier = await repository.verifyCode(phone, code);
+    await store.write('session', jsonEncode(courier!.toJson()));
     unawaited(registerDevice());
     await refresh();
   }
@@ -67,6 +131,7 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await repository.logout(deviceToken: _deviceToken);
     _deviceToken = null;
+    await store.write('session', null);
     courier = null;
     active = [];
     history = [];
@@ -78,6 +143,12 @@ class AppState extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
+      // d'abord les actions faites sans réseau, pour que les listes rechargées en tiennent compte
+      final repo = _offlineRepo;
+      if (repo != null && repo.pending.value > 0) {
+        await repo.flush();
+        if (repo.rejected > 0) rejectedActions = repo.rejected;
+      }
       final results = await Future.wait([repository.deliveries(), repository.deliveries(history: true), repository.cash()]);
       active = results[0] as List<Delivery>;
       history = results[1] as List<Delivery>;
@@ -92,6 +163,11 @@ class AppState extends ChangeNotifier {
 
   Delivery? find(int id) => [...active, ...history].where((d) => d.id == id).firstOrNull;
 
+  void dismissRejected() {
+    rejectedActions = 0;
+    notifyListeners();
+  }
+
   Future<void> pickUp(int id) => _apply(repository.pickUp(id));
 
   Future<void> deliver(int id, int cashCollected) => _apply(repository.deliver(id, cashCollected));
@@ -100,6 +176,7 @@ class AppState extends ChangeNotifier {
 
   /// Met la course à jour localement puis recharge listes et cash.
   Future<void> _apply(Future<Delivery> action) async {
+    final before = pendingActions;
     final updated = await action;
     active = [for (final d in active) if (d.id != updated.id) d];
     history = [for (final d in history) if (d.id != updated.id) d];
@@ -109,6 +186,14 @@ class AppState extends ChangeNotifier {
       history = [updated, ...history];
     }
     notifyListeners();
+    // gardée pour plus tard : pas la peine d'attendre le réseau pour recharger
+    if (pendingActions > before) {
+      if (updated.status == DeliveryStatus.delivered) {
+        cash = CashSummary(cashInHand: cash.cashInHand + (updated.cashCollected ?? 0), deliveries: cash.deliveries + 1);
+        notifyListeners();
+      }
+      return;
+    }
     await refresh();
   }
 }
