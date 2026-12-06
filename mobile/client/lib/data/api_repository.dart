@@ -141,14 +141,19 @@ class ApiRepository implements Repository {
   void resumeSession(String token) => _token = token;
 
   @override
-  Future<void> logout() async {
+  Future<void> logout({String? deviceToken}) async {
     try {
-      if (_token != null) await _send('POST', '/auth/logout');
+      if (_token != null) await _send('POST', '/auth/logout', body: {'device_token': ?deviceToken});
     } on ApiFailure {
       // le jeton est oublié quand même
     }
     _token = null;
     _addressIds.clear();
+  }
+
+  @override
+  Future<void> registerDevice(String token) async {
+    await _send('POST', '/devices', body: {'token': token, 'app': 'client', 'platform': 'android'});
   }
 
   @override

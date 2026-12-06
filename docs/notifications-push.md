@@ -17,8 +17,11 @@ dans MySQL sur notre serveur. FCM est gratuit et sans limite de messages (plan �
 2. Ajouter deux apps Android :
    - `gw.kumpra.kumpra_client` (Kumpra)
    - `gw.kumpra.kumpra_livreur` (Kumpra Livreur)
-   Télécharger chaque `google-services.json` et le placer dans
-   `mobile/client/android/app/` et `mobile/livreur/android/app/`.
+   Recopier les valeurs de chaque `google-services.json` (project_id, project_number,
+   mobilesdk_app_id, api_key) dans `mobile/client/lib/firebase_config.dart` et
+   `mobile/livreur/lib/firebase_config.dart`. Ces valeurs ne sont pas secrètes.
+   Pas de plugin Gradle google-services : l'app démarre Firebase avec ces valeurs,
+   et si Firebase ne démarre pas (pas de Google Play…), elle marche normalement, sans push.
 3. Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ».
    Ce fichier JSON est **secret** : ne jamais le mettre dans le dépôt ni le coller dans un chat.
    Le garder hors du dépôt (ex. `C:\src\kumpra-secrets\firebase-admin.json`), puis le copier sur le serveur.
@@ -28,6 +31,14 @@ dans MySQL sur notre serveur. FCM est gratuit et sans limite de messages (plan �
    FCM_CREDENTIALS=/chemin/vers/firebase-admin.json
    NOTIFY_CHANNELS=push,sms
    ```
+
+## Côté apps
+- Client : notification reçue app ouverte → bandeau et liste des commandes rechargée ;
+  notification touchée → la commande s'ouvre (`data.reference`).
+- Livreur : nouvelle course (`delivery.push_courier_assigned`) → liste rechargée.
+  Ce message part **seulement** en push (pas de SMS payant pour l'équipe).
+- Android 13+ : l'app demande l'autorisation d'afficher les notifications après la connexion.
+- En mode démo (sans `API_URL`), Firebase n'est pas démarré.
 
 ## Développement
 `PUSH_DRIVER=log` (par défaut) écrit les notifications dans `storage/logs` au lieu de les envoyer.

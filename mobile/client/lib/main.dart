@@ -4,10 +4,13 @@ import 'data/api_repository.dart';
 import 'data/demo_repository.dart';
 import 'data/local_store.dart';
 import 'data/repository.dart';
+import 'firebase_config.dart';
+import 'push/firebase_push.dart';
 import 'screens/account_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/categories_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/order_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
@@ -24,9 +27,14 @@ Future<void> main() async {
     store = MemoryStore(); // stockage indisponible : l'app marche quand même, sans mémoire
   }
   final Repository repository = apiUrl.isEmpty ? DemoRepository(store: store) : ApiRepository(apiUrl);
-  final state = AppState(repository, store: store);
+  // push seulement avec le vrai serveur : en démo, il n'y a personne pour envoyer
+  final push = apiUrl.isEmpty ? null : await FirebasePush.start(firebaseOptions);
+  final state = push == null ? AppState(repository, store: store) : AppState(repository, store: store, push: push);
   runApp(KumpraApp(state: state));
-  if (state.signedIn) state.loadOrders();
+  if (state.signedIn) {
+    state.loadOrders();
+    state.registerDevice();
+  }
 }
 
 class KumpraApp extends StatelessWidget {
@@ -58,6 +66,42 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  AppState? _app;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    if (!identical(app, _app)) {
+      _app?.removeListener(_onPush);
+      _app = app..addListener(_onPush);
+      _onPush();
+    }
+  }
+
+  @override
+  void dispose() {
+    _app?.removeListener(_onPush);
+    super.dispose();
+  }
+
+  /// Notification touchée : ouvrir la commande ; reçue app ouverte : bandeau en bas.
+  void _onPush() {
+    final app = _app!;
+    final reference = app.openOrder;
+    final notice = app.pushNotice;
+    if (reference == null && notice == null) return;
+    app.openOrder = null;
+    app.pushNotice = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (reference != null) {
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderScreen(reference: reference)));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice!), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 4)));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

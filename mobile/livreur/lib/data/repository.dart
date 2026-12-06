@@ -11,7 +11,11 @@ abstract class CourierRepository {
   /// Reprend la session (jeton déjà connu).
   void resume(Courier courier);
 
-  Future<void> logout();
+  /// [deviceToken] : le serveur arrête d'envoyer des notifications à ce téléphone.
+  Future<void> logout({String? deviceToken});
+
+  /// Enregistre le téléphone pour les notifications push (nouvelles courses).
+  Future<void> registerDevice(String token);
 
   /// Courses en cours, ou terminées avec [history].
   Future<List<Delivery>> deliveries({bool history = false});

@@ -1,12 +1,42 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../push/push_service.dart';
 
 /// État de l'app livreur : session, courses du jour, historique, cash en main.
 class AppState extends ChangeNotifier {
-  AppState(this.repository, {this.demo = false});
+  AppState(this.repository, {this.demo = false, this.push = const NoPush()}) {
+    push.tokenRefresh.listen((t) {
+      if (signedIn) registerDevice(token: t);
+    });
+    // nouvelle course : notification reçue app ouverte, ou touchée pour ouvrir l'app
+    push.received.listen((_) {
+      if (signedIn) refresh();
+    });
+    push.opened.listen((_) {
+      if (signedIn) refresh();
+    });
+  }
+
+  /// Notifications push (Firebase) ; [NoPush] sans configuration.
+  final PushService push;
+  String? _deviceToken;
+
+  /// Envoie le jeton du téléphone au serveur après la connexion (ou quand Firebase le change).
+  Future<void> registerDevice({String? token}) async {
+    try {
+      final t = token ?? await push.token();
+      if (t == null || !signedIn) return;
+      await repository.registerDevice(t);
+      _deviceToken = t;
+    } catch (_) {
+      // hors ligne : on réessaiera à la prochaine connexion
+    }
+  }
 
   final CourierRepository repository;
   final bool demo;
@@ -30,11 +60,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> signIn(String phone, String code) async {
     courier = await repository.verifyCode(phone, code);
+    unawaited(registerDevice());
     await refresh();
   }
 
   Future<void> signOut() async {
-    await repository.logout();
+    await repository.logout(deviceToken: _deviceToken);
+    _deviceToken = null;
     courier = null;
     active = [];
     history = [];
