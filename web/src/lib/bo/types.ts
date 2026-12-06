@@ -45,6 +45,11 @@ export interface CashDelivery {
   courier: { id: number; name: string | null; phone: string } | null; customer: { name: string | null; phone: string };
 }
 
+export interface AdminReview {
+  id: number; rating: number; comment: string | null; status: 'published' | 'hidden'; verified_purchase: boolean;
+  author: { id: number; name: string | null; phone: string }; product?: { id: number; slug: string; name: string }; created_at: string;
+}
+
 export interface Category { id: number; slug: string; name: string }
 
 export interface Page<T> { data: T[]; meta?: { current_page: number; last_page: number; total: number } }

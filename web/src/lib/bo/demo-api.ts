@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminOrder, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminOrder, AdminReview, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -76,6 +76,11 @@ const orders: DemoOrder[] = [
 
 const COMMISSION = 0.1; // provisoire, comme DEFAULT_COMMISSION_BPS=1000
 const sessions = new Map<string, number>();
+const reviews: AdminReview[] = [
+  { id: 1, rating: 5, comment: 'Creme muito bom, cheira bem. Chegou no dia seguinte.', status: 'published', verified_purchase: true, author: { id: 50, name: 'Fatumata Cassamá', phone: '+245955300001' }, product: { id: 7, slug: 'creme-karite', name: 'Creme corporal karité' }, created_at: daysAgo(8) },
+  { id: 2, rating: 4, comment: 'Bom produto, embalagem simples.', status: 'published', verified_purchase: true, author: { id: 51, name: 'Mamadu Sanhá', phone: '+245955300002' }, product: { id: 7, slug: 'creme-karite', name: 'Creme corporal karité' }, created_at: daysAgo(16) },
+  { id: 3, rating: 1, comment: 'Vendedor ladrão!!! Nunca mais.', status: 'published', verified_purchase: true, author: { id: 52, name: 'Cliente zangado', phone: '+245955300003' }, product: { id: 2, slug: 'tecno-spark-20', name: 'Tecno Spark 20' }, created_at: daysAgo(1) },
+];
 
 function sellerOrder(o: DemoOrder, shopId: number): SellerOrder {
   const items = o.items.filter((i) => i.shop_id === shopId).map(({ shop_id: _s, attributes: _a, ...rest }) => rest);
@@ -234,6 +239,18 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     p.status = r[2] === 'approve' ? 'active' : 'rejected';
     p.status_reason = (body.reason as string) ?? null;
     return { data: p };
+  }
+
+  if (route === '/admin/reviews' && method === 'GET') {
+    need('admin');
+    const max = Number(params.get('max_rating') ?? 5);
+    return page(reviews.filter((x) => x.rating <= max).sort((a, b) => b.id - a.id));
+  }
+  if ((r = m(/^\/admin\/reviews\/(\d+)\/(hide|publish)$/)) && method === 'POST') {
+    need('admin');
+    const review = reviews.find((x) => x.id === Number(r![1])) ?? fail(404, 'Avaliação não encontrada.');
+    review.status = r[2] === 'hide' ? 'hidden' : 'published';
+    return { data: review };
   }
 
   if (route === '/admin/orders' && method === 'GET') {

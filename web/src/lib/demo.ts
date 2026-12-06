@@ -1,5 +1,5 @@
 // Données de démonstration (mêmes produits que l'app client Flutter).
-import type { Product } from './catalog.ts';
+import type { Product, Review } from './catalog.ts';
 
 export const demoCategories = [
   { id: 1, slug: 'telemoveis', icon: 'phone', names: { pt: 'Telemóveis', kea: 'Telefoni', fr: 'Téléphones' } },
@@ -17,7 +17,7 @@ export const demoProducts: Product[] = [
     images: [],
   },
   {
-    id: 2, slug: "tecno-spark-20", name: "Tecno Spark 20", categorySlug: "telemoveis",
+    id: 2, slug: "tecno-spark-20", name: "Tecno Spark 20", categorySlug: "telemoveis", rating: { average: 5, count: 1 },
     description: "128 GB, câmara 50 MP, carregador incluído.",
     shop: { slug: "loja-djassi", name: "Loja Djassi", neighborhood: "Bandim", rating: 4.6, reviews: 38, sales: 120 },
     variants: [{ id: 21, label: "Preto", price: 72000, compareAtPrice: 80000, stock: 6 }],
@@ -52,7 +52,7 @@ export const demoProducts: Product[] = [
     images: [],
   },
   {
-    id: 7, slug: "creme-karite", name: "Creme corporal karité", categorySlug: "cosmeticos",
+    id: 7, slug: "creme-karite", name: "Creme corporal karité", categorySlug: "cosmeticos", rating: { average: 4.5, count: 2 },
     description: "Manteiga de karité pura, 250 ml.",
     shop: { slug: "bonita-beleza", name: "Bonita Beleza", neighborhood: "Cuntum", rating: 4.5, reviews: 19, sales: 64 },
     variants: [{ id: 71, label: "250 ml", price: 3500, compareAtPrice: null, stock: 25 }],
@@ -80,3 +80,12 @@ export const demoProducts: Product[] = [
     images: [],
   },
 ];
+
+// Avis de démonstration (mêmes que l'app client).
+export const demoReviews: Record<string, Review[]> = {
+  'creme-karite': [
+    { id: 1, rating: 5, author: 'Fatumata C.', comment: 'Creme muito bom, cheira bem. Chegou no dia seguinte.', createdAt: '2026-11-28T10:00:00Z' },
+    { id: 2, rating: 4, author: 'Mamadu S.', comment: 'Bom produto, embalagem simples.', createdAt: '2026-11-20T10:00:00Z' },
+  ],
+  'tecno-spark-20': [{ id: 3, rating: 5, author: 'Iaia B.', comment: 'Telefone novo, com garantia. O vendedor ligou antes de enviar.', createdAt: '2026-11-30T10:00:00Z' }],
+};

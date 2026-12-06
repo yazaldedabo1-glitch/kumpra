@@ -8,7 +8,7 @@ import { logout, setLocale } from '@/app/(bo)/actions.ts';
 export interface Flash { ok?: string; erro?: string }
 
 const sellerNav: [string, BoKey][] = [['/vendedor', 'overview'], ['/vendedor/produtos', 'products'], ['/vendedor/encomendas', 'orders'], ['/vendedor/receitas', 'revenue'], ['/vendedor/loja', 'shop']];
-const adminNav: [string, BoKey][] = [['/admin', 'overview'], ['/admin/lojas', 'shops'], ['/admin/produtos', 'products'], ['/admin/encomendas', 'orders'], ['/admin/estafetas', 'couriers'], ['/admin/caixa', 'cash']];
+const adminNav: [string, BoKey][] = [['/admin', 'overview'], ['/admin/lojas', 'shops'], ['/admin/produtos', 'products'], ['/admin/avaliacoes', 'reviews'], ['/admin/encomendas', 'orders'], ['/admin/estafetas', 'couriers'], ['/admin/caixa', 'cash']];
 
 export function Shell({ user, locale, area, path, title, flash, children }: {
   user: User; locale: string; area: 'seller' | 'admin'; path: string; title: string; flash?: Flash; children: React.ReactNode;

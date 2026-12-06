@@ -104,3 +104,10 @@ svg { vertical-align: -0.2em; flex-shrink: 0; }
   .city { display: none; }
   .product-photo .photo { aspect-ratio: 4 / 3; }
 }
+
+/* avis clients */
+.stars { color: var(--caju, #f2b705); display: inline-flex; gap: 1px; vertical-align: -2px; }
+.rating-line { margin: 2px 0 6px; }
+.reviews { margin-top: 28px; max-width: 760px; }
+.reviews h2 { font-size: 18px; margin-bottom: 10px; }
+.review p { margin: 6px 0 0; }

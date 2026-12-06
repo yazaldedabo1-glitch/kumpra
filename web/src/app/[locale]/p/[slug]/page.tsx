@@ -4,7 +4,8 @@ import { Header } from '@/components/Header.tsx';
 import { Footer } from '@/components/Footer.tsx';
 import { Icon } from '@/components/Icon.tsx';
 import { Photo } from '@/components/Photo.tsx';
-import { getCategories, getProduct, getProducts, inStock, priceFrom } from '@/lib/catalog.ts';
+import { getCategories, getProduct, getProducts, getReviews, inStock, priceFrom } from '@/lib/catalog.ts';
+import { Stars } from '@/components/Stars.tsx';
 import { fcfa, whatsappLink } from '@/lib/format.ts';
 import { type Locale, htmlLang, locales, t } from '@/lib/i18n.ts';
 import { siteUrl, whatsappNumber } from '@/lib/site.ts';
@@ -33,8 +34,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const [categories, product] = await Promise.all([getCategories(locale), getProduct(locale, slug)]);
+  const [categories, product, reviews] = await Promise.all([getCategories(locale), getProduct(locale, slug), getReviews(locale, slug).catch(() => [])]);
   if (!product) notFound();
+  const rating = product.rating?.average != null ? product.rating : null;
+  const number = (n: number) => n.toLocaleString(htmlLang[locale], { maximumFractionDigits: 1 });
   const category = categories.find((c) => c.slug === product.categorySlug);
   const url = `${siteUrl}/${locale}/p/${slug}`;
   const orderText = `${t(locale, 'order_message')} ${product.name} (${fcfa(priceFrom(product))})\n${url}`;
@@ -52,6 +55,11 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       availability: v.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: { '@type': 'Organization', name: product.shop.name },
     })),
+    // étoiles dans les résultats Google
+    ...(rating ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: rating.average, reviewCount: rating.count, bestRating: 5 } } : {}),
+    ...(reviews.length
+      ? { review: reviews.slice(0, 5).map((r) => ({ '@type': 'Review', author: { '@type': 'Person', name: r.author }, reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 }, reviewBody: r.comment ?? undefined, datePublished: r.createdAt.slice(0, 10) })) }
+      : {}),
   };
 
   return (
@@ -69,6 +77,9 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           </div>
           <div className="product-info">
             <h1>{product.name}</h1>
+            <p className="small muted rating-line">
+              {rating ? <><Stars value={rating.average!} /> {number(rating.average!)} · {rating.count} {t(locale, 'reviews')}</> : t(locale, 'no_reviews')}
+            </p>
             <p className="price big">{fcfa(priceFrom(product))}</p>
             <p className="muted">{product.description}</p>
 
@@ -112,6 +123,20 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           </div>
         </article>
+        <section className="reviews">
+          <h2>{t(locale, 'reviews_title')}</h2>
+          {reviews.length === 0 && <p className="muted">{t(locale, 'no_reviews')}</p>}
+          {reviews.slice(0, 10).map((r) => (
+            <div key={r.id} className="box review">
+              <div className="row">
+                <span><Stars value={r.rating} /> <strong>{r.author}</strong></span>
+                <span className="small muted">{new Date(r.createdAt).toLocaleDateString(htmlLang[locale])}</span>
+              </div>
+              {r.comment && <p>{r.comment}</p>}
+              <p className="small ok"><Icon name="check" size={14} /> {t(locale, 'verified_buyer')}</p>
+            </div>
+          ))}
+        </section>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       </main>
       <Footer locale={locale} />

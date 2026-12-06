@@ -74,6 +74,9 @@ const dictionary = {
   language: { pt: 'Língua', kea: 'Lingu', fr: 'Langue' },
   not_found: { pt: 'Página não encontrada.', kea: 'Ka nuntra pajina.', fr: 'Page introuvable.' },
   reviews: { pt: 'avaliações', kea: 'avaliasons', fr: 'avis' },
+  reviews_title: { pt: 'Avaliações dos clientes', kea: 'Avaliason di klientis', fr: 'Avis des clients' },
+  no_reviews: { pt: 'Ainda sem avaliações', kea: 'Inda ka tene avaliason', fr: 'Pas encore d’avis' },
+  verified_buyer: { pt: 'Compra verificada', kea: 'Kumpra konfirmadu', fr: 'Achat vérifié' },
   sales: { pt: 'vendas', kea: 'bendas', fr: 'ventes' },
 } satisfies Record<string, Record<Locale, string>>;
 
