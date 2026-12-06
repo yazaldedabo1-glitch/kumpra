@@ -16,7 +16,7 @@ npm run dev                  # http://localhost:3000/pt
 npm test && npm run lint && npm run build
 ```
 
-Avec `API_URL=https://…/api/v1`, tout passe par l'API Laravel (catalogue mis en cache 5 minutes). Sans `API_URL`, une fausse API en mémoire (`src/lib/bo/demo-api.ts`) imite les routes : connexion avec 955 000 101 (vendeur) ou 955 000 001 (admin), code 123456.
+Avec `API_URL=https://api.exemple.gw` (adresse du serveur ; `…/api/v1` marche aussi), tout passe par l'API Laravel (catalogue mis en cache 5 minutes). Sans `API_URL`, une fausse API en mémoire (`src/lib/bo/demo-api.ts`) imite les routes : connexion avec 955 000 101 (vendeur) ou 955 000 001 (admin), code 123456.
 
 Test de bout en bout (Playwright, mode démo) :
 ```bash

@@ -172,4 +172,10 @@ void main() {
     expect(find.text('Pago com Orange Money'), findsOneWidget);
     expect(state.orders.first.paymentState, PaymentState.paid);
   });
+
+  test("attributs vides renvoyés en liste par l'API (PHP)", () {
+    expect(attributesLabel([]), '');
+    expect(attributesLabel(null), '');
+    expect(attributesLabel({'cor': 'Preto', 'memória': '128 GB'}), 'Preto · 128 GB');
+  });
 }

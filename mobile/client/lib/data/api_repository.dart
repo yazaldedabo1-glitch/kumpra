@@ -80,7 +80,7 @@ class ApiRepository implements Repository {
           shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
           variants: [
             for (final v in p['variants'] as List)
-              Variant(id: v['id'], label: (v['attributes'] as Map?)?.values.join(' · ') ?? '', price: v['price'], compareAtPrice: v['compare_at_price'], stock: v['stock']),
+              Variant(id: v['id'], label: attributesLabel(v['attributes']), price: v['price'], compareAtPrice: v['compare_at_price'], stock: v['stock']),
           ],
         ),
     ];
@@ -173,6 +173,9 @@ class ApiRepository implements Repository {
         PaymentMethod.orangeMoney => 'orange_money',
       };
 }
+
+/// Attributs d'une variante : objet JSON, ou liste vide quand PHP sérialise un tableau vide.
+String attributesLabel(dynamic attributes) => attributes is Map ? attributes.values.where((v) => v != null && '$v'.isNotEmpty).join(' · ') : '';
 
 /// Lecture d'OrderResource.
 PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {

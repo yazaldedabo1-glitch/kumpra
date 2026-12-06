@@ -17,3 +17,12 @@ test('variantLabel assemble les attributs', () => {
   assert.equal(variantLabel({ color: 'Preto', size: 'M' }), 'Preto · M');
   assert.equal(variantLabel(null), '—');
 });
+
+test('API_URL : adresse du serveur ou de l\'API, même résultat', async () => {
+  const { apiBaseUrl } = await import('./api-url.ts');
+  assert.equal(apiBaseUrl('https://api.kumpra.gw'), 'https://api.kumpra.gw/api/v1');
+  assert.equal(apiBaseUrl('https://api.kumpra.gw/'), 'https://api.kumpra.gw/api/v1');
+  assert.equal(apiBaseUrl('https://api.kumpra.gw/api/v1/'), 'https://api.kumpra.gw/api/v1');
+  assert.equal(apiBaseUrl(''), '');
+  assert.equal(apiBaseUrl(undefined), '');
+});

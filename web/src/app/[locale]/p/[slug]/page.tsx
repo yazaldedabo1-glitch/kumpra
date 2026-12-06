@@ -9,8 +9,9 @@ import { fcfa, whatsappLink } from '@/lib/format.ts';
 import { type Locale, htmlLang, locales, t } from '@/lib/i18n.ts';
 import { siteUrl, whatsappNumber } from '@/lib/site.ts';
 
+// les 50 produits les plus récents sont préparés à la compilation, les autres à la première visite
 export async function generateStaticParams({ params }: { params: { locale: string } }) {
-  return (await getProducts(params.locale as Locale, { perPage: 100 })).map((p) => ({ slug: p.slug }));
+  return (await getProducts(params.locale as Locale, { perPage: 50 })).map((p) => ({ slug: p.slug }));
 }
 
 // Balises Open Graph : l'aperçu WhatsApp / Facebook montre photo, nom et prix.

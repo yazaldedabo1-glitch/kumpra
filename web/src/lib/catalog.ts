@@ -1,6 +1,7 @@
 // Catalogue de la vitrine : API Laravel si API_URL est défini, sinon données de démonstration.
 import type { Locale } from './i18n.ts';
 import { demoCategories, demoProducts } from './demo.ts';
+import { apiBaseUrl } from './api-url.ts';
 
 export interface Category {
   id: number;
@@ -37,7 +38,7 @@ export interface Product {
   images: { url: string; thumbUrl: string; width: number; height: number }[];
 }
 
-const apiUrl = (process.env.API_URL ?? '').replace(/\/$/, '');
+const apiUrl = apiBaseUrl(process.env.API_URL);
 export const usingDemoData = apiUrl === '';
 
 async function api<T>(path: string, locale: Locale): Promise<T | null> {
@@ -87,7 +88,8 @@ export async function getCategories(locale: Locale): Promise<Category[]> {
 
 export async function getProducts(locale: Locale, opts: { category?: string; perPage?: number } = {}): Promise<Product[]> {
   if (usingDemoData) return demoProducts.filter((p) => !opts.category || p.categorySlug === opts.category).slice(0, opts.perPage ?? 48);
-  const params = new URLSearchParams({ per_page: String(opts.perPage ?? 24) });
+  // l'API renvoie au plus 50 produits par page
+  const params = new URLSearchParams({ per_page: String(Math.min(opts.perPage ?? 24, 50)) });
   if (opts.category) params.set('category', opts.category);
   const res = await api<{ data: ApiProduct[] }>(`/products?${params}`, locale);
   return (res?.data ?? []).map(fromApi);
