@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Enums\ReviewStatus;
 use App\Enums\ShopStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -61,6 +62,13 @@ class Product extends Model
     }
 
     /** Produits visibles par les clients : actifs, d'une boutique vérifiée, avec au moins une variante. */
+    /** Note moyenne et nombre d'avis publiés (attributs rating_avg, rating_count). */
+    public function scopeWithRating(Builder $query): void
+    {
+        $published = fn (Builder $q) => $q->where('status', ReviewStatus::Published);
+        $query->withCount(['reviews as rating_count' => $published])->withAvg(['reviews as rating_avg' => $published], 'rating');
+    }
+
     public function scopeVisible(Builder $query): void
     {
         $query->where('status', ProductStatus::Active)

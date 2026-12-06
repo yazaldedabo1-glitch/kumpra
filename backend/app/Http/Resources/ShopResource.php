@@ -23,6 +23,7 @@ class ShopResource extends JsonResource
             'status' => $this->status,
             'status_reason' => $this->status_reason,
             'verified_at' => $this->verified_at,
+            'rating' => $this->when(array_key_exists('rating', $this->getAttributes()), fn () => $this->getAttributes()['rating']),
             'owner' => new UserResource($this->whenLoaded('owner')),
             'created_at' => $this->created_at,
         ];

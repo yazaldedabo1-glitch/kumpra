@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ReviewStatus;
 use App\Enums\ShopStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
@@ -9,6 +10,7 @@ use App\Http\Resources\ProductResource;
 use App\Http\Resources\ShopResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -43,7 +45,7 @@ class CatalogController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $query = Product::visible()->with(['variants', 'images', 'shop']);
+        $query = Product::visible()->withRating()->with(['variants', 'images', 'shop']);
 
         if (! empty($filters['q'])) {
             // Meilisearch en production (tolère les fautes de frappe) ; filtres et tri restent en SQL
@@ -82,13 +84,20 @@ class CatalogController extends Controller
 
     public function product(string $slug): ProductResource
     {
-        $product = Product::visible()->where('slug', $slug)->firstOrFail();
+        $product = Product::visible()->withRating()->where('slug', $slug)->firstOrFail();
 
         return new ProductResource($product->load(['variants', 'images', 'shop', 'category']));
     }
 
     public function shop(string $slug): ShopResource
     {
-        return new ShopResource(Shop::where('slug', $slug)->where('status', ShopStatus::Verified)->firstOrFail());
+        $shop = Shop::where('slug', $slug)->where('status', ShopStatus::Verified)->firstOrFail();
+        $stats = Review::where('status', ReviewStatus::Published)
+            ->whereIn('product_id', $shop->products()->select('id'))
+            ->selectRaw('count(*) as total, avg(rating) as average')
+            ->first();
+        $shop->setAttribute('rating', ['average' => $stats->total > 0 ? round((float) $stats->average, 1) : null, 'count' => (int) $stats->total]);
+
+        return new ShopResource($shop);
     }
 }

@@ -58,6 +58,8 @@ class OrderResource extends JsonResource
                     'quantity' => $item->quantity,
                     'line_total' => $item->line_total,
                     'status' => $item->status,
+                    // note donnée par le client (null : pas encore d'avis)
+                    'review_rating' => $item->relationLoaded('review') ? $item->review?->rating : null,
                 ])->values(),
             ])->values()),
             'delivery' => $this->when($delivery !== null && ! $delivery instanceof MissingValue, fn () => [

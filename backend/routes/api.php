@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
 use App\Http\Controllers\Api\V1\Seller\ProductImageController;
@@ -27,6 +29,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories', [CatalogController::class, 'categories']);
     Route::get('/products', [CatalogController::class, 'products']);
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
+    Route::get('/products/{slug}/reviews', [ReviewController::class, 'index']);
     Route::get('/shops/{slug}', [CatalogController::class, 'shop']);
 
     // notification serveur à serveur d'Orange Money (le statut est revérifié chez Orange)
@@ -55,6 +58,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/orders', [OrderController::class, 'store']);
         Route::get('/orders/{order}', [OrderController::class, 'show']);
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+        Route::post('/reviews', [ReviewController::class, 'store'])->middleware('throttle:20,1');
 
         // espace vendeur : tout utilisateur connecté peut demander l'ouverture d'une boutique
         Route::prefix('seller')->group(function () {
@@ -91,6 +95,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/couriers', [AdminOrderController::class, 'storeCourier']);
             Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
             Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
+            Route::get('/reviews', [AdminReviewController::class, 'index']);
+            Route::post('/reviews/{review}/hide', [AdminReviewController::class, 'hide']);
+            Route::post('/reviews/{review}/publish', [AdminReviewController::class, 'publish']);
         });
 
         Route::prefix('courier')->middleware('role:courier')->group(function () {
