@@ -6,6 +6,7 @@ import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'login_screen.dart';
+import 'order_screen.dart';
 
 /// Compte : langue, mes commandes, options de démonstration.
 class AccountScreen extends StatelessWidget {
@@ -79,29 +80,38 @@ class AccountScreen extends StatelessWidget {
           for (final o in app.orders)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: KBox(
-                child: Row(
-                  children: [
-                    const Icon(Icons.receipt_long_outlined, color: K.verde),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: InkWell(
+                key: Key('order_${o.reference}'),
+                borderRadius: BorderRadius.circular(K.radiusCard),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderScreen(reference: o.reference))),
+                child: KBox(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.receipt_long_outlined, color: K.verde),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(o.reference, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(
+                              '${o.address.neighborhood} · ${o.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money'}',
+                              style: const TextStyle(color: K.cinza, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(o.reference, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          Text(
-                            '${o.address.neighborhood} · ${o.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money'}',
-                            style: const TextStyle(color: K.cinza, fontSize: 12),
-                          ),
+                          Text(fcfa(o.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 4),
+                          _OrderStatus(o, s),
                         ],
                       ),
-                    ),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(fcfa(o.total), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      _OrderStatus(o, s),
-                    ]),
-                  ],
+                      const Icon(Icons.chevron_right, color: K.cinza),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -147,7 +157,10 @@ class _OrderStatus extends StatelessWidget {
       key: Key('order_status_${order.reference}'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Text(s.t('st_$key'), style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
+      child: Text(
+        s.t('st_$key'),
+        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
