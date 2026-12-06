@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\OrangeMoneyGateway;
+use App\Contracts\PushSender;
 use App\Contracts\SmsSender;
 use App\Services\Notifications\Notifier;
 use App\Services\Otp\OtpDispatcher;
@@ -10,6 +11,8 @@ use App\Services\Otp\SmsOtpChannel;
 use App\Services\Otp\WhatsAppOtpChannel;
 use App\Services\Payments\FakeOrangeMoney;
 use App\Services\Payments\OrangeMoneyWebPay;
+use App\Services\Push\FcmPushSender;
+use App\Services\Push\LogPushSender;
 use App\Services\Sms\EsmsAfricaSmsSender;
 use App\Services\Sms\LogSmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -32,10 +35,16 @@ class AppServiceProvider extends ServiceProvider
             default => new LogSmsSender,
         });
 
+        $this->app->bind(PushSender::class, fn () => match (config('kumpra.notifications.push_driver')) {
+            'fcm' => new FcmPushSender(config('services.fcm')),
+            default => new LogPushSender,
+        });
+
         $this->app->bind(Notifier::class, fn ($app) => new Notifier(
             $app->make(SmsSender::class),
             config('kumpra.notifications.channels'),
             config('services.whatsapp'),
+            $app->make(PushSender::class),
         ));
 
         $this->app->bind(OtpDispatcher::class, fn ($app) => new OtpDispatcher(

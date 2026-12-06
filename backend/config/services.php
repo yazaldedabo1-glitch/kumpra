@@ -36,6 +36,12 @@ return [
     ],
 
     // codes de connexion par WhatsApp (Meta Cloud API)
+    // Firebase Cloud Messaging (notifications push Android) : compte de service Google
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'), // facultatif : lu dans le fichier sinon
+        'credentials' => env('FCM_CREDENTIALS'), // chemin du fichier JSON du compte de service
+    ],
+
     'whatsapp' => [
         'token' => env('WHATSAPP_TOKEN'),
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),

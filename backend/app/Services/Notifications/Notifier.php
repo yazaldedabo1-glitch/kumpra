@@ -2,14 +2,19 @@
 
 namespace App\Services\Notifications;
 
+use App\Contracts\PushSender;
 use App\Contracts\SmsSender;
+use App\Models\DeviceToken;
+use App\Services\Push\InvalidPushToken;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
 /**
- * Messages de suivi (commande, livraison, boutique) : WhatsApp d'abord si activé, SMS en secours.
+ * Messages de suivi (commande, livraison, boutique) : canaux essayés dans l'ordre (push, WhatsApp, SMS),
+ * le premier qui réussit gagne. La notification push est gratuite : avec « push,sms », le SMS ne part
+ * que si la personne n'a pas l'app installée (aucun téléphone enregistré) ou si l'envoi échoue.
  *
  * WhatsApp n'accepte, pour un message envoyé à l'initiative de Kumpra, que des modèles (templates)
  * « Utility » approuvés par Meta. Chaque clé de message a son modèle, dont les variables {{1}}, {{2}}…
@@ -18,8 +23,8 @@ use Throwable;
  */
 class Notifier
 {
-    /** @param  array<int, string>  $channels  ordre des canaux, ex. ['whatsapp', 'sms'] */
-    public function __construct(private SmsSender $sms, private array $channels, private array $whatsapp) {}
+    /** @param  array<int, string>  $channels  ordre des canaux, ex. ['push', 'whatsapp', 'sms'] */
+    public function __construct(private SmsSender $sms, private array $channels, private array $whatsapp, private ?PushSender $push = null) {}
 
     /** @param  array<string, scalar|null>  $params  dans l'ordre des variables du modèle WhatsApp */
     public function send(?string $phone, ?string $locale, string $key, array $params = []): ?string
@@ -32,6 +37,7 @@ class Notifier
         foreach ($this->channels as $channel) {
             try {
                 match ($channel) {
+                    'push' => $this->sendPush($phone, $locale, $key, $params),
                     'whatsapp' => $this->sendWhatsApp($phone, $locale, $key, $params),
                     'sms' => $this->sms->send($phone, __($key, $params, $locale)),
                     default => throw new RuntimeException("Canal inconnu : {$channel}"),
@@ -44,6 +50,32 @@ class Notifier
         }
 
         return null;
+    }
+
+    /** Envoie à tous les téléphones de la personne ; échoue si aucun ne l'a reçue. */
+    private function sendPush(string $phone, string $locale, string $key, array $params): void
+    {
+        if (! $this->push) {
+            throw new RuntimeException('push non configuré');
+        }
+        $tokens = DeviceToken::whereHas('user', fn ($q) => $q->where('phone', $phone))->get();
+        if ($tokens->isEmpty()) {
+            throw new RuntimeException('aucun téléphone enregistré');
+        }
+
+        $data = array_filter(['key' => $key, 'reference' => isset($params['reference']) ? (string) $params['reference'] : null]);
+        $delivered = 0;
+        foreach ($tokens as $device) {
+            try {
+                $this->push->send($device->token, 'Kumpra', __($key, $params, $locale), $data);
+                $delivered++;
+            } catch (InvalidPushToken) {
+                $device->delete(); // app désinstallée ou jeton remplacé
+            }
+        }
+        if ($delivered === 0) {
+            throw new RuntimeException('aucun téléphone joignable');
+        }
     }
 
     private function sendWhatsApp(string $phone, string $locale, string $key, array $params): void

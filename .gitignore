@@ -26,3 +26,7 @@ mobile/**/.dart_tool/
 mobile/**/build/
 mobile/**/.flutter-plugins*
 mobile/**/.packages
+
+# clé de compte de service Firebase : secrète, jamais dans le dépôt
+*firebase-adminsdk*.json
+firebase-admin*.json
