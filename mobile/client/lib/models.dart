@@ -60,7 +60,7 @@ class CartLine {
 }
 
 class DeliveryAddress {
-  const DeliveryAddress({required this.neighborhood, required this.landmark, required this.phone, required this.latitude, required this.longitude, required this.hasWhatsapp});
+  const DeliveryAddress({required this.neighborhood, required this.landmark, required this.phone, required this.latitude, required this.longitude, required this.hasWhatsapp, this.accuracy});
 
   final String neighborhood;
   final String landmark;
@@ -68,6 +68,9 @@ class DeliveryAddress {
   final double latitude;
   final double longitude;
   final bool hasWhatsapp;
+
+  /// Précision du GPS en mètres ; null si le point a été posé à la main sur la carte.
+  final double? accuracy;
 }
 
 enum PaymentMethod { cashOnDelivery, orangeMoney }
@@ -210,7 +213,7 @@ Product productFromJson(Map<String, dynamic> j, Map<int, Shop> shops) {
 }
 
 Map<String, Object?> addressToJson(DeliveryAddress a) =>
-    {'neighborhood': a.neighborhood, 'landmark': a.landmark, 'phone': a.phone, 'latitude': a.latitude, 'longitude': a.longitude, 'whatsapp': a.hasWhatsapp};
+    {'neighborhood': a.neighborhood, 'landmark': a.landmark, 'phone': a.phone, 'latitude': a.latitude, 'longitude': a.longitude, 'whatsapp': a.hasWhatsapp, 'accuracy': a.accuracy};
 
 DeliveryAddress addressFromJson(Map<String, dynamic> j) => DeliveryAddress(
       neighborhood: j['neighborhood'] as String? ?? '',
@@ -219,4 +222,5 @@ DeliveryAddress addressFromJson(Map<String, dynamic> j) => DeliveryAddress(
       latitude: (j['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (j['longitude'] as num?)?.toDouble() ?? 0,
       hasWhatsapp: j['whatsapp'] as bool? ?? false,
+      accuracy: (j['accuracy'] as num?)?.toDouble(),
     );

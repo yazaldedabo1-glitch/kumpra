@@ -4,13 +4,16 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../data/local_store.dart';
+import '../data/locator.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
 
 /// État de l'app : langue, panier (multi-vendeurs), adresse, commandes, réseau.
 class AppState extends ChangeNotifier {
-  AppState(this.repository, {LocalStore? store}) : store = store ?? MemoryStore() {
+  AppState(this.repository, {LocalStore? store, Locator? locator})
+      : store = store ?? MemoryStore(),
+        locator = locator ?? DeviceLocator() {
     _restore();
   }
 
@@ -18,6 +21,9 @@ class AppState extends ChangeNotifier {
 
   /// Panier, adresse, langue et session gardés sur le téléphone.
   final LocalStore store;
+
+  /// GPS du téléphone, pour le point de livraison.
+  final Locator locator;
 
   String locale = 'pt';
   bool offline = false;
