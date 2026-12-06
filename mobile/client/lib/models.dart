@@ -289,3 +289,44 @@ DeliveryAddress addressFromJson(Map<String, dynamic> j) => DeliveryAddress(
       hasWhatsapp: j['whatsapp'] as bool? ?? false,
       accuracy: (j['accuracy'] as num?)?.toDouble(),
     );
+
+/// Commande gardée sur le téléphone (mode démo : les commandes survivent au redémarrage de l'app).
+Map<String, Object?> storedOrderToJson(PlacedOrder o) => {
+      'reference': o.reference,
+      'total': o.total,
+      'address': addressToJson(o.address),
+      'method': o.method.name,
+      'shops': o.shops,
+      'payment_state': o.paymentState?.name,
+      'status': o.status,
+      'courier': o.courier == null ? null : {'name': o.courier!.name, 'phone': o.courier!.phone},
+      'cancellation_reason': o.cancellationReason,
+      'items': [
+        for (final i in o.items) {'id': i.id, 'name': i.name, 'label': i.label, 'quantity': i.quantity, 'review_rating': i.reviewRating},
+      ],
+    };
+
+PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
+  final courier = j['courier'] as Map?;
+  return PlacedOrder(
+    reference: j['reference'] as String,
+    total: j['total'] as int,
+    address: addressFromJson(Map<String, dynamic>.from(j['address'] as Map)),
+    method: PaymentMethod.values.byName(j['method'] as String),
+    shops: j['shops'] as int? ?? 1,
+    paymentState: j['payment_state'] == null ? null : PaymentState.values.byName(j['payment_state'] as String),
+    status: j['status'] as String? ?? 'pending',
+    courier: courier == null ? null : (name: courier['name'] as String, phone: courier['phone'] as String),
+    cancellationReason: j['cancellation_reason'] as String?,
+    items: [
+      for (final raw in (j['items'] as List? ?? const []))
+        OrderLine(
+          id: (raw as Map)['id'] as int,
+          name: raw['name'] as String,
+          label: raw['label'] as String? ?? '',
+          quantity: raw['quantity'] as int,
+          reviewRating: raw['review_rating'] as int?,
+        ),
+    ],
+  );
+}

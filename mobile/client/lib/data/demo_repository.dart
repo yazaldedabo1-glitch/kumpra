@@ -1,10 +1,34 @@
+import 'dart:convert';
 import 'dart:math';
 
 import '../models.dart';
+import 'local_store.dart';
 import 'repository.dart';
 
 /// Données d'exemple pour la démonstration (aucun appel réseau).
 class DemoRepository implements Repository {
+  /// [store] garde les commandes passées en démo, pour les retrouver après un redémarrage de l'app.
+  DemoRepository({LocalStore? store}) : _store = store {
+    final raw = store?.read(_ordersKey);
+    if (raw == null) return;
+    try {
+      for (final e in (jsonDecode(raw) as Map).entries) {
+        _placed[e.key as String] = storedOrderFromJson(Map<String, dynamic>.from(e.value as Map));
+      }
+    } catch (_) {
+      _placed.clear(); // données abîmées : on repart de zéro
+    }
+  }
+
+  static const _ordersKey = 'demo_orders';
+  final LocalStore? _store;
+
+  PlacedOrder _put(String key, PlacedOrder order) {
+    _placed[key] = order;
+    _store?.write(_ordersKey, jsonEncode({for (final e in _placed.entries) e.key: storedOrderToJson(e.value)}));
+    return order;
+  }
+
   static const _shops = [
     Shop(id: 1, name: 'Loja Djassi', neighborhood: 'Bandim', rating: 4.6, reviews: 38, sales: 120, whatsapp: '+245955000101'),
     Shop(id: 2, name: 'Mindjer Moda', neighborhood: 'Pluba', rating: 4.8, reviews: 52, sales: 210, whatsapp: '+245955000102'),
@@ -108,11 +132,11 @@ class DemoRepository implements Repository {
     if (order.awaitingPayment || order.status == 'cancelled' || order.status == 'delivered') return order;
     const next = {'pending': 'confirmed', 'confirmed': 'out_for_delivery', 'out_for_delivery': 'delivered'};
     final status = next[order.status] ?? order.status;
-    return _placed[key] = order.copyWith(
+    return _put(key, order.copyWith(
       status: status,
       courier: status == 'out_for_delivery' ? (name: 'Braima Djaló', phone: '+245955000201') : null,
       clearCourier: status != 'out_for_delivery',
-    );
+    ));
   }
 
   final Map<String, List<Review>> _reviews = {
@@ -132,16 +156,16 @@ class DemoRepository implements Repository {
     final key = _placed.keys.firstWhere((k) => _placed[k]!.reference == reference);
     final order = _placed[key]!;
     if (order.status != 'delivered') throw ApiFailure('review_not_delivered');
-    return _placed[key] = order.copyWith(items: [
+    return _put(key, order.copyWith(items: [
       for (final i in order.items)
         i.id == orderItemId ? OrderLine(id: i.id, name: i.name, label: i.label, quantity: i.quantity, reviewRating: rating) : i,
-    ]);
+    ]));
   }
 
   /// Démo : réponse de la « page Orange Money » simulée dans l'app.
   void settlePayment(String reference, bool success) {
     final key = _placed.keys.firstWhere((k) => _placed[k]!.reference == reference);
-    _placed[key] = _placed[key]!.withPayment(success ? PaymentState.paid : PaymentState.failed);
+    _put(key, _placed[key]!.withPayment(success ? PaymentState.paid : PaymentState.failed));
   }
 
   @override
@@ -157,7 +181,7 @@ class DemoRepository implements Repository {
     final reference = 'KP-${List.generate(6, (_) => alphabet[rnd.nextInt(alphabet.length)]).join()}';
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.total);
 
-    return _placed[idempotencyKey] = PlacedOrder(
+    return _put(idempotencyKey, PlacedOrder(
       reference: reference,
       total: subtotal + deliveryFee,
       address: address,
@@ -165,6 +189,6 @@ class DemoRepository implements Repository {
       shops: lines.map((l) => l.product.shop.id).toSet().length,
       paymentState: method == PaymentMethod.orangeMoney ? PaymentState.pending : null,
       items: [for (final l in lines) OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity)],
-    );
+    ));
   }
 }
