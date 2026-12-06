@@ -113,6 +113,12 @@ class ApiRepository implements Repository {
   }
 
   @override
+  String? get sessionToken => _token;
+
+  @override
+  void resumeSession(String token) => _token = token;
+
+  @override
   Future<void> logout() async {
     try {
       if (_token != null) await _send('POST', '/auth/logout');
@@ -192,6 +198,7 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
         : null,
     paymentUrl: payment?['payment_url'] as String?,
     reference: json['reference'] as String,
+    status: json['status'] as String? ?? 'pending',
     total: (json['total'] as num).toInt(),
     method: method,
     shops: (json['shops'] as List?)?.length ?? 1,

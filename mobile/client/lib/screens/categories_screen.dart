@@ -57,12 +57,9 @@ class CategoryProductsScreen extends StatelessWidget {
         future: app.repository.products(categoryId: category.id),
         builder: (context, snap) {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
-          return GridView.count(
+          return GridView(
             padding: const EdgeInsets.all(K.screen),
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.76,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
             children: [
               for (final p in snap.data!)
                 ProductCard(

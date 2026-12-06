@@ -18,7 +18,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late final _phone = TextEditingController(text: widget.initialPhone ?? '');
+  late final _phone = TextEditingController(text: widget.initialPhone == null ? '' : localPhone(widget.initialPhone!));
   final _code = TextEditingController();
   final _name = TextEditingController();
   String? _sentTo;
@@ -89,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: InputDecoration(labelText: s.t('phone'), prefixText: '+245  ', hintText: '955 12 34 56'),
+            decoration: InputDecoration(labelText: s.t('phone'), prefixText: '+245 ', hintText: '955 00 00 00'),
             onSubmitted: (_) => _sendCode(),
           ),
           const SizedBox(height: 16),

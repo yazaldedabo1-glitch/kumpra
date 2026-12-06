@@ -21,6 +21,13 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Product> _products = [];
   int? _categoryId;
   String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
   bool _loading = true;
 
   @override
@@ -65,14 +72,27 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(
               height: 44,
               child: TextField(
+                key: const Key('search'),
+                controller: _search,
                 onSubmitted: (value) {
-                  _query = value;
+                  _query = value.trim();
                   _load();
                 },
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: s.t('search'),
                   prefixIcon: const Icon(Icons.search, color: K.cinza),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          key: const Key('search_clear'),
+                          icon: const Icon(Icons.close, color: K.cinza),
+                          onPressed: () {
+                            _search.clear();
+                            _query = '';
+                            _load();
+                          },
+                        ),
                   contentPadding: EdgeInsets.zero,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
@@ -114,18 +134,35 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
                 const SizedBox(height: K.gap),
                 Row(children: [
-                  Expanded(child: Text(s.t('best_sellers'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-                  TextButton(onPressed: widget.onOpenCategories, child: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12))),
+                  Expanded(
+                    child: Text(
+                      _query.isEmpty ? s.t('best_sellers') : s.t('results_for').replaceAll('{q}', _query),
+                      key: const Key('list_title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (_query.isEmpty)
+                    TextButton(
+                      onPressed: widget.onOpenCategories,
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      child: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12)),
+                    ),
                 ]),
+                const SizedBox(height: 6),
                 if (_products.isEmpty)
                   Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
-                GridView.count(
-                  crossAxisCount: 2,
+                GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.76,
+                  // Hauteur fixe ajustée au contenu de la carte (au lieu d'un ratio qui laisse du vide).
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent: ProductCard.height(context),
+                  ),
                   children: [
                     for (final p in _products)
                       ProductCard(

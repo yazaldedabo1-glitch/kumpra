@@ -158,6 +158,9 @@ class ProductCard extends StatelessWidget {
   final String categoryKey;
   final VoidCallback onTap;
 
+  /// Hauteur d'une carte : photo + quatre lignes de texte, selon la taille de police du téléphone.
+  static double height(BuildContext context) => 104 + 18 + MediaQuery.textScalerOf(context).scale(84);
+
   @override
   Widget build(BuildContext context) {
     final variant = product.variants.first;

@@ -122,7 +122,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   final ok = app.add(p, _variant);
                   ScaffoldMessenger.of(context)
                     ..clearSnackBars()
-                    ..showSnackBar(SnackBar(content: Text(ok ? s.t('added') : s.t('out_of_stock')), duration: const Duration(seconds: 2), backgroundColor: ok ? K.verdeEscuro : K.terra));
+                    ..showSnackBar(SnackBar(content: Text(ok ? s.t('added') : s.t('out_of_stock')), duration: const Duration(seconds: 4), behavior: SnackBarBehavior.floating, backgroundColor: ok ? K.verdeEscuro : K.terra));
                 }
               : null,
           child: Text(_variant.stock > 0 ? s.t('add_to_cart') : s.t('out_of_stock')),

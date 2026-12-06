@@ -84,7 +84,11 @@ class PlacedOrder {
     required this.shops,
     this.paymentState,
     this.paymentUrl,
+    this.status = 'pending',
   });
+
+  /// Statut de la commande côté serveur : pending, confirmed, preparing, out_for_delivery, delivered, cancelled, returned.
+  final String status;
 
   final String reference;
   final int total;
@@ -99,7 +103,7 @@ class PlacedOrder {
   bool get awaitingPayment => method == PaymentMethod.orangeMoney && paymentState == PaymentState.pending;
 
   PlacedOrder withPayment(PaymentState state) =>
-      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null);
+      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null, status: state == PaymentState.failed ? 'cancelled' : status);
 }
 
 /// Client connecté (jeton Sanctum).
@@ -128,3 +132,91 @@ String? normalizePhone(String input) {
   if (digits.length == 9) digits = '245$digits';
   return RegExp(r'^2459\d{8}$').hasMatch(digits) ? '+$digits' : null;
 }
+
+/// Partie locale d'un numéro, sans indicatif : « +245955123456 » → « 955 12 34 56 ».
+/// Sert à préremplir un champ qui affiche déjà « +245 » devant.
+String localPhone(String input) {
+  final full = normalizePhone(input);
+  if (full == null) return input.replaceFirst(RegExp(r'^\s*(\+|00)245\s*'), '').trim();
+  final d = full.substring(4);
+  return '${d.substring(0, 3)} ${d.substring(3, 5)} ${d.substring(5, 7)} ${d.substring(7)}';
+}
+
+/// Numéro complet lisible : « +245 955 12 34 56 ».
+String displayPhone(String input) => normalizePhone(input) == null ? input : '+245 ${localPhone(input)}';
+
+/// Texte sans accents ni majuscules, pour une recherche tolérante (« Karité » ≈ « karite »).
+String foldText(String input) {
+  const from = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyy';
+  final lower = input.toLowerCase();
+  final out = StringBuffer();
+  for (final ch in lower.split('')) {
+    final i = from.indexOf(ch);
+    out.write(i < 0 ? ch : to[i]);
+  }
+  return out.toString();
+}
+
+// --- Sauvegarde locale (panier et adresse gardés sur le téléphone) ---
+
+Map<String, Object?> shopToJson(Shop s) =>
+    {'id': s.id, 'name': s.name, 'neighborhood': s.neighborhood, 'rating': s.rating, 'reviews': s.reviews, 'sales': s.sales, 'whatsapp': s.whatsapp};
+
+Shop shopFromJson(Map<String, dynamic> j) => Shop(
+      id: (j['id'] as num).toInt(),
+      name: j['name'] as String? ?? '',
+      neighborhood: j['neighborhood'] as String? ?? '',
+      rating: (j['rating'] as num?)?.toDouble() ?? 0,
+      reviews: (j['reviews'] as num?)?.toInt() ?? 0,
+      sales: (j['sales'] as num?)?.toInt() ?? 0,
+      whatsapp: j['whatsapp'] as String? ?? '',
+    );
+
+Map<String, Object?> variantToJson(Variant v) => {'id': v.id, 'label': v.label, 'price': v.price, 'compare_at_price': v.compareAtPrice, 'stock': v.stock};
+
+Variant variantFromJson(Map<String, dynamic> j) => Variant(
+      id: (j['id'] as num).toInt(),
+      label: j['label'] as String? ?? '',
+      price: (j['price'] as num).toInt(),
+      compareAtPrice: (j['compare_at_price'] as num?)?.toInt(),
+      stock: (j['stock'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, Object?> productToJson(Product p) => {
+      'id': p.id,
+      'slug': p.slug,
+      'name': p.name,
+      'description': p.description,
+      'category_id': p.categoryId,
+      'shop': shopToJson(p.shop),
+      'variants': [for (final v in p.variants) variantToJson(v)],
+      'photos': p.photos,
+    };
+
+/// [shops] : boutiques déjà lues, pour que deux produits d'une même boutique partagent le même objet (regroupement du panier).
+Product productFromJson(Map<String, dynamic> j, Map<int, Shop> shops) {
+  final shop = shopFromJson(Map<String, dynamic>.from(j['shop'] as Map));
+  return Product(
+    id: (j['id'] as num).toInt(),
+    slug: j['slug'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    description: j['description'] as String? ?? '',
+    categoryId: (j['category_id'] as num?)?.toInt() ?? 0,
+    shop: shops.putIfAbsent(shop.id, () => shop),
+    variants: [for (final v in j['variants'] as List) variantFromJson(Map<String, dynamic>.from(v as Map))],
+    photos: (j['photos'] as num?)?.toInt() ?? 0,
+  );
+}
+
+Map<String, Object?> addressToJson(DeliveryAddress a) =>
+    {'neighborhood': a.neighborhood, 'landmark': a.landmark, 'phone': a.phone, 'latitude': a.latitude, 'longitude': a.longitude, 'whatsapp': a.hasWhatsapp};
+
+DeliveryAddress addressFromJson(Map<String, dynamic> j) => DeliveryAddress(
+      neighborhood: j['neighborhood'] as String? ?? '',
+      landmark: j['landmark'] as String? ?? '',
+      phone: j['phone'] as String? ?? '',
+      latitude: (j['latitude'] as num?)?.toDouble() ?? 0,
+      longitude: (j['longitude'] as num?)?.toDouble() ?? 0,
+      hasWhatsapp: j['whatsapp'] as bool? ?? false,
+    );

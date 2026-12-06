@@ -57,10 +57,10 @@ class DemoRepository implements Repository {
 
   @override
   Future<List<Product>> products({int? categoryId, String? query}) async {
-    final q = query?.trim().toLowerCase() ?? '';
+    final q = foldText(query?.trim() ?? '');
     return _products
         .where((p) => categoryId == null || p.categoryId == categoryId)
-        .where((p) => q.isEmpty || p.name.toLowerCase().contains(q) || p.shop.name.toLowerCase().contains(q) || p.description.toLowerCase().contains(q))
+        .where((p) => q.isEmpty || foldText('${p.name} ${p.shop.name} ${p.description}').contains(q))
         .toList();
   }
 
@@ -85,11 +85,20 @@ class DemoRepository implements Repository {
   Future<ClientUser> verifyCode(String phone, String code, {String? name}) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     if (code != demoCode) throw ApiFailure('invalid_code');
+    _session = 'demo';
     return ClientUser(phone: normalizePhone(phone) ?? phone, name: name);
   }
 
+  String? _session;
+
   @override
-  Future<void> logout() async {}
+  String? get sessionToken => _session;
+
+  @override
+  void resumeSession(String token) => _session = token;
+
+  @override
+  Future<void> logout() async => _session = null;
 
   @override
   Future<PlacedOrder> refreshOrder(String reference) async => _placed.values.firstWhere((o) => o.reference == reference);

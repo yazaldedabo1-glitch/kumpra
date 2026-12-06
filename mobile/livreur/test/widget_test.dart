@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kumpra_livreur/l10n.dart';
 import 'package:kumpra_livreur/data/demo_repository.dart';
 import 'package:kumpra_livreur/main.dart';
 import 'package:kumpra_livreur/models.dart';
@@ -104,9 +105,18 @@ void main() {
 
     await tester.tap(find.byKey(const Key('deliver')));
     await tester.pumpAndSettle();
+    // champ vide : impossible de confirmer sans compter
+    FilledButton confirm() => tester.widget<FilledButton>(find.byKey(const Key('confirm_deliver')));
+    expect(find.text('95000'), findsNothing);
+    expect(confirm().onPressed, isNull);
     await tester.enterText(find.byKey(const Key('cash')), '95000');
     await tester.pump();
     expect(find.textContaining('diferente'), findsOneWidget);
+    // montant différent : il faut cocher « verifiquei com o cliente »
+    expect(confirm().onPressed, isNull);
+    await tester.tap(find.byKey(const Key('cash_checked')));
+    await tester.pump();
+    expect(confirm().onPressed, isNotNull);
     await tester.tap(find.byKey(const Key('confirm_deliver')));
     await tester.pumpAndSettle();
 
@@ -135,5 +145,21 @@ void main() {
 
     expect(state.find(3)!.status, DeliveryStatus.failed);
     expect(state.find(3)!.failureReason, 'Mercado fechado');
+    // plus rien « à encaisser » sur une course échouée
+    expect(find.textContaining('A cobrar'), findsNothing);
+    expect(find.textContaining('Mercado fechado'), findsOneWidget);
+  });
+
+  testWidgets('écran de connexion : langues en toutes lettres', (tester) async {
+    await tester.pumpWidget(CourierApp(state: demoState()));
+    expect(find.text('Kriol'), findsOneWidget);
+    expect(find.text('KEA'), findsNothing);
+  });
+
+  test('accord singulier / pluriel', () {
+    final s = S('pt');
+    expect(s.count(1, 'deliveries_unreconciled_one', 'deliveries_unreconciled'), '1 entrega por acertar');
+    expect(s.count(2, 'deliveries_unreconciled_one', 'deliveries_unreconciled'), '2 entregas por acertar');
+    expect(s.t('today_count_one'), 'entrega por fazer');
   });
 }

@@ -30,7 +30,7 @@ class CashScreen extends StatelessWidget {
                 Text(s.t('cash_in_hand'), style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
                 Text(fcfa(app.cash.cashInHand), key: const Key('cash_in_hand'), style: const TextStyle(color: K.caju, fontSize: 32, fontWeight: FontWeight.w800)),
-                Text('${app.cash.deliveries} ${s.t('deliveries_unreconciled')}', style: const TextStyle(color: Colors.white)),
+                Text(s.count(app.cash.deliveries, 'deliveries_unreconciled_one', 'deliveries_unreconciled'), style: const TextStyle(color: Colors.white)),
                 const SizedBox(height: 12),
                 Text(s.t('cash_hand_note'), style: const TextStyle(color: Colors.white, fontSize: 13)),
               ]),

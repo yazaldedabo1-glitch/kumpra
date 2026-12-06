@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -61,7 +62,10 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
     final repo = app.repository;
     if (repo is DemoRepository) {
       // démo : page Orange Money simulée dans l'app
-      final success = await showModalBottomSheet<bool>(context: context, builder: (_) => _OrangeSimulator(order: _order, s: app.s));
+      final success = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (_) => _OrangeSimulator(order: _order, s: app.s),
+      );
       if (success == null) return;
       repo.settlePayment(_order.reference, success);
       await _check(quiet: true);
@@ -79,71 +83,92 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
     final orange = order.method == PaymentMethod.orangeMoney;
     final failed = order.paymentState == PaymentState.failed;
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: [
-          const SizedBox(height: 32),
-          Center(
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(color: failed ? const Color(0xFFF6DED7) : (order.awaitingPayment ? K.cajuClaro : K.verdeClaro), shape: BoxShape.circle),
-              child: Icon(
-                failed ? Icons.close_rounded : (order.awaitingPayment ? Icons.phone_android : Icons.check_rounded),
-                color: failed ? K.terra : (order.awaitingPayment ? K.cajuEscuro : K.verde),
-                size: 52,
+    // Fond crème : icônes sombres dans la barre d'état.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: const Color(0x00000000)),
+      child: Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const SizedBox(height: 32),
+              Center(
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    color: failed ? const Color(0xFFF6DED7) : (order.awaitingPayment ? K.cajuClaro : K.verdeClaro),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    failed ? Icons.close_rounded : (order.awaitingPayment ? Icons.phone_android : Icons.check_rounded),
+                    color: failed ? K.terra : (order.awaitingPayment ? K.cajuEscuro : K.verde),
+                    size: 52,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            failed ? s.t('pay_failed') : (order.awaitingPayment ? s.t('pay_om_title') : s.t('order_placed')),
-            key: const Key('order_title'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text('${s.t('order_ref')} ${order.reference}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: K.verde, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 20),
-          KBox(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              LineRow(s.t('total_pay'), fcfa(order.total), bold: true),
+              const SizedBox(height: 16),
+              Text(
+                failed ? s.t('pay_failed') : (order.awaitingPayment ? s.t('pay_om_title') : s.t('order_placed')),
+                key: const Key('order_title'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
               Text(
-                !orange ? s.t('cash') : (order.paymentState == PaymentState.paid ? s.t('paid_online') : 'Orange Money'),
-                style: TextStyle(color: order.paymentState == PaymentState.paid ? K.verde : K.cinza, fontSize: 12, fontWeight: FontWeight.w600),
+                '${s.t('order_ref')} ${order.reference}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: K.verde, fontWeight: FontWeight.w700),
               ),
-              Text('${order.address.neighborhood} · ${order.address.landmark}', style: const TextStyle(color: K.cinza, fontSize: 12)),
-            ]),
+              const SizedBox(height: 20),
+              KBox(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LineRow(s.t(order.paymentState == PaymentState.paid ? 'total_paid' : 'total_pay'), fcfa(order.total), bold: true),
+                    const SizedBox(height: 6),
+                    Text(
+                      !orange ? s.t('cash') : (order.paymentState == PaymentState.paid ? s.t('paid_online') : 'Orange Money'),
+                      style: TextStyle(color: order.paymentState == PaymentState.paid ? K.verde : K.cinza, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    Text('${order.address.neighborhood} · ${order.address.landmark}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (order.awaitingPayment) ...[
+                Text(s.t('pay_om_note'), style: const TextStyle(color: K.cinza)),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('pay_orange'),
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF7900)),
+                  onPressed: _checking ? null : _pay,
+                  icon: const Icon(Icons.phone_android),
+                  label: Text(s.t('pay_om_button')),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  key: const Key('pay_check'),
+                  onPressed: _checking ? null : _check,
+                  child: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('pay_check')),
+                ),
+              ] else if (orange && !failed)
+                Text(s.t('pay_ok'), style: const TextStyle(color: K.cinza))
+              else if (!orange)
+                Text(
+                  s.t('order_next').replaceAll('{total}', fcfa(order.total)),
+                  key: const Key('order_next'),
+                  style: const TextStyle(color: K.cinza),
+                ),
+              const SizedBox(height: 24),
+              FilledButton(
+                style: order.awaitingPayment ? FilledButton.styleFrom(backgroundColor: K.cinza) : null,
+                onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                child: Text(s.t('back_home')),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          if (order.awaitingPayment) ...[
-            Text(s.t('pay_om_note'), style: const TextStyle(color: K.cinza)),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('pay_orange'),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF7900)),
-              onPressed: _checking ? null : _pay,
-              icon: const Icon(Icons.phone_android),
-              label: Text(s.t('pay_om_button')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: const Key('pay_check'),
-              onPressed: _checking ? null : _check,
-              child: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('pay_check')),
-            ),
-          ] else if (orange && !failed)
-            Text(s.t('pay_ok'), style: const TextStyle(color: K.cinza))
-          else if (!orange)
-            Text(s.t('order_next'), style: const TextStyle(color: K.cinza)),
-          const SizedBox(height: 24),
-          FilledButton(
-            style: order.awaitingPayment ? FilledButton.styleFrom(backgroundColor: K.cinza) : null,
-            onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-            child: Text(s.t('back_home')),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -159,23 +184,29 @@ class _OrangeSimulator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFF7900), width: 6))),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFFF7900), width: 6)),
+      ),
       padding: const EdgeInsets.all(24),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s.t('om_sim_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text('Kumpra · ${order.reference}', style: const TextStyle(color: K.cinza)),
-        const SizedBox(height: 10),
-        Text(fcfa(order.total), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('om_pay'),
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF7900)),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(s.t('om_pay')),
-        ),
-        TextButton(key: const Key('om_refuse'), onPressed: () => Navigator.pop(context, false), child: Text(s.t('om_refuse'))),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.t('om_sim_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Kumpra · ${order.reference}', style: const TextStyle(color: K.cinza)),
+          const SizedBox(height: 10),
+          Text(fcfa(order.total), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('om_pay'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF7900)),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.t('om_pay')),
+          ),
+          TextButton(key: const Key('om_refuse'), onPressed: () => Navigator.pop(context, false), child: Text(s.t('om_refuse'))),
+        ],
+      ),
     );
   }
 }
