@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\DeliveryStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -62,7 +63,14 @@ class OrderResource extends JsonResource
             'delivery' => $this->when($delivery !== null && ! $delivery instanceof MissingValue, fn () => [
                 'status' => $delivery->status,
                 'cash_to_collect' => $delivery->cash_to_collect,
+                'assigned_at' => $delivery->assigned_at,
+                'picked_up_at' => $delivery->picked_up_at,
                 'delivered_at' => $delivery->delivered_at,
+                // Le client peut appeler son livreur, seulement tant que la course est en cours.
+                'courier' => $this->when(
+                    in_array($delivery->status, [DeliveryStatus::Assigned, DeliveryStatus::PickedUp], true) && $delivery->relationLoaded('courier') && $delivery->courier !== null,
+                    fn () => ['name' => $delivery->courier->name, 'phone' => $delivery->courier->phone],
+                ),
             ]),
             'cancelled_at' => $this->cancelled_at,
             'cancellation_reason' => $this->cancellation_reason,

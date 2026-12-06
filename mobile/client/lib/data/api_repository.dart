@@ -199,6 +199,11 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
     paymentUrl: payment?['payment_url'] as String?,
     reference: json['reference'] as String,
     status: json['status'] as String? ?? 'pending',
+    cancellationReason: json['cancellation_reason'] as String?,
+    courier: switch (json['delivery']) {
+      {'courier': {'name': final String name, 'phone': final String phone}} => (name: name, phone: phone),
+      _ => null,
+    },
     total: (json['total'] as num).toInt(),
     method: method,
     shops: (json['shops'] as List?)?.length ?? 1,

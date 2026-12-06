@@ -88,7 +88,14 @@ class PlacedOrder {
     this.paymentState,
     this.paymentUrl,
     this.status = 'pending',
+    this.courier,
+    this.cancellationReason,
   });
+
+  /// Livreur en route (nom, téléphone), seulement pendant la course.
+  final ({String name, String phone})? courier;
+
+  final String? cancellationReason;
 
   /// Statut de la commande côté serveur : pending, confirmed, preparing, out_for_delivery, delivered, cancelled, returned.
   final String status;

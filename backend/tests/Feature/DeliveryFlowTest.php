@@ -130,6 +130,30 @@ class DeliveryFlowTest extends TestCase
         $this->getJson('/api/v1/admin/couriers')->assertJsonPath('0.cash_in_hand', 0);
     }
 
+    public function test_customer_sees_courier_only_while_delivery_is_in_progress(): void
+    {
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $deliveryId = $this->assign($order);
+
+        Sanctum::actingAs($this->customer);
+        $this->getJson("/api/v1/orders/{$order->reference}")
+            ->assertOk()
+            ->assertJsonPath('data.delivery.status', 'assigned')
+            ->assertJsonPath('data.delivery.courier.name', 'Braima')
+            ->assertJsonPath('data.delivery.courier.phone', $this->courier->phone);
+
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup")->assertOk();
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", ['cash_collected' => 14000])->assertOk();
+
+        // Livrée : le numéro du livreur n'est plus communiqué.
+        Sanctum::actingAs($this->customer);
+        $response = $this->getJson("/api/v1/orders/{$order->reference}")->assertOk()->assertJsonPath('data.status', 'delivered');
+        $this->assertNull($response->json('data.delivery.courier'));
+        $this->assertNotNull($response->json('data.delivery.picked_up_at'));
+    }
+
     public function test_cannot_assign_before_all_sellers_confirm_or_to_non_courier(): void
     {
         $order = $this->placeOrder();
