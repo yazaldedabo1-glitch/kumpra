@@ -63,6 +63,11 @@ class User extends Authenticatable
     }
 
     /** Courses assignées (rôle livreur). */
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
     public function deliveries(): HasMany
     {
         return $this->hasMany(Delivery::class, 'courier_id');

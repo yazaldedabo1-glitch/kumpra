@@ -1,0 +1,33 @@
+# Notifications push (Firebase Cloud Messaging)
+
+Firebase ne sert **que de canal d'envoi** vers les téléphones Android. Les données de Kumpra restent
+dans MySQL sur notre serveur. FCM est gratuit et sans limite de messages (plan « Spark », sans carte bancaire).
+
+## Fonctionnement
+1. L'app (client ou livreur) obtient un jeton FCM et l'envoie après la connexion : `POST /api/v1/devices {token, app}`.
+2. À la déconnexion, l'app envoie `device_token` avec `POST /api/v1/auth/logout` : le téléphone ne reçoit plus rien.
+3. Le serveur essaie les canaux de `NOTIFY_CHANNELS` dans l'ordre. Avec `push,sms` :
+   - la personne a l'app installée et connectée → notification push (gratuite), **pas de SMS** ;
+   - pas d'app, ou jeton refusé (app désinstallée) → SMS. Un jeton refusé est supprimé.
+4. Texte de la notification = texte du SMS (fichiers `lang/`), dans la langue de la personne.
+   Données jointes : `key` (type de message) et `reference` (commande à ouvrir).
+
+## Mise en place (une seule fois)
+1. https://console.firebase.google.com → « Créer un projet » **Kumpra**, sans Google Analytics.
+2. Ajouter deux apps Android :
+   - `gw.kumpra.kumpra_client` (Kumpra)
+   - `gw.kumpra.kumpra_livreur` (Kumpra Livreur)
+   Télécharger chaque `google-services.json` et le placer dans
+   `mobile/client/android/app/` et `mobile/livreur/android/app/`.
+3. Paramètres du projet → Comptes de service → « Générer une nouvelle clé privée ».
+   Ce fichier JSON est **secret** : ne jamais le mettre dans le dépôt ni le coller dans un chat.
+   Le garder hors du dépôt (ex. `C:\src\kumpra-secrets\firebase-admin.json`), puis le copier sur le serveur.
+4. Sur le serveur (`.env`) :
+   ```
+   PUSH_DRIVER=fcm
+   FCM_CREDENTIALS=/chemin/vers/firebase-admin.json
+   NOTIFY_CHANNELS=push,sms
+   ```
+
+## Développement
+`PUSH_DRIVER=log` (par défaut) écrit les notifications dans `storage/logs` au lieu de les envoyer.

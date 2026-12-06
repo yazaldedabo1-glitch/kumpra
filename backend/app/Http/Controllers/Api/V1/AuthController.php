@@ -77,6 +77,10 @@ class AuthController extends Controller
 
     public function logout(Request $request): Response
     {
+        // le téléphone ne doit plus recevoir les notifications de ce compte
+        if (is_string($request->input('device_token'))) {
+            $request->user()->deviceTokens()->where('token', $request->input('device_token'))->delete();
+        }
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();

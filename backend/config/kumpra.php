@@ -11,9 +11,12 @@ return [
         'channels' => array_values(array_filter(array_map('trim', explode(',', env('OTP_CHANNELS', 'sms'))))),
     ],
 
-    // messages de suivi : « whatsapp,sms » une fois les modèles approuvés par Meta (docs/notifications-whatsapp.md)
+    // messages de suivi : « push,sms » une fois Firebase configuré (docs/notifications-push.md),
+    // « whatsapp,sms » une fois les modèles approuvés par Meta (docs/notifications-whatsapp.md)
     'notifications' => [
         'channels' => array_values(array_filter(array_map('trim', explode(',', env('NOTIFY_CHANNELS', 'sms'))))),
+        // « log » écrit la notification dans les logs, « fcm » l'envoie par Firebase Cloud Messaging
+        'push_driver' => env('PUSH_DRIVER', 'log'),
     ],
 
     'sms' => [
