@@ -190,6 +190,13 @@ class AppState extends ChangeNotifier {
     return order;
   }
 
+  Future<void> submitReview(String reference, int orderItemId, int rating, String? comment) async {
+    final order = await repository.submitReview(reference, orderItemId, rating, comment);
+    final i = orders.indexWhere((o) => o.reference == reference);
+    if (i >= 0) orders[i] = order;
+    notifyListeners();
+  }
+
   Future<PlacedOrder> placeOrder() async {
     _pendingKey ??= _newKey();
     final PlacedOrder order;

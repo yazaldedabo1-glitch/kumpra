@@ -193,3 +193,34 @@ class ProductCard extends StatelessWidget {
     );
   }
 }
+
+/// Étoiles de note (1 à 5) ; avec [onTap], les étoiles se touchent pour noter.
+class Stars extends StatelessWidget {
+  const Stars({super.key, required this.value, this.size = 16, this.onTap});
+
+  final double value;
+  final double size;
+  final ValueChanged<int>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 1; i <= 5; i++)
+        GestureDetector(
+          key: onTap == null ? null : Key('star_$i'),
+          onTap: onTap == null ? null : () => onTap!(i),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: onTap == null ? 0 : 4),
+            child: Icon(
+              value >= i ? Icons.star_rounded : (value >= i - 0.5 ? Icons.star_half_rounded : Icons.star_outline_rounded),
+              size: size,
+              color: K.caju,
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// « 4,5 » avec virgule décimale.
+String ratingText(double value) => value.toStringAsFixed(1).replaceAll('.', ',');

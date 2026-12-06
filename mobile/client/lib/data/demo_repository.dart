@@ -23,7 +23,7 @@ class DemoRepository implements Repository {
     Product(id: 1, slug: 'samsung-galaxy-a15', name: 'Samsung Galaxy A15 · 128 GB', categoryId: 1, shop: _shops[0], photos: 4,
         description: 'Ecrã 6,5", bateria 5000 mAh, dual SIM. Garantia de 6 meses na loja.',
         variants: const [Variant(id: 11, label: 'Preto', price: 95000, stock: 4), Variant(id: 12, label: 'Azul', price: 95000, stock: 2), Variant(id: 13, label: 'Verde', price: 97000, stock: 0)]),
-    Product(id: 2, slug: 'tecno-spark-20', name: 'Tecno Spark 20', categoryId: 1, shop: _shops[0], photos: 3,
+    Product(id: 2, slug: 'tecno-spark-20', name: 'Tecno Spark 20', categoryId: 1, shop: _shops[0], photos: 3, rating: 5, ratingCount: 1,
         description: '128 GB, câmara 50 MP, carregador incluído.',
         variants: const [Variant(id: 21, label: 'Preto', price: 72000, compareAtPrice: 80000, stock: 6)]),
     Product(id: 3, slug: 'capa-silicone', name: 'Capa silicone + película', categoryId: 1, shop: _shops[0], photos: 1,
@@ -38,7 +38,7 @@ class DemoRepository implements Repository {
     Product(id: 6, slug: 'sandalias-couro', name: 'Sandálias de couro', categoryId: 2, shop: _shops[1], photos: 2,
         description: 'Couro local, sola reforçada.',
         variants: const [Variant(id: 61, label: '40', price: 7500, stock: 3), Variant(id: 62, label: '42', price: 7500, stock: 0)]),
-    Product(id: 7, slug: 'creme-karite', name: 'Creme corporal karité', categoryId: 3, shop: _shops[2], photos: 1,
+    Product(id: 7, slug: 'creme-karite', name: 'Creme corporal karité', categoryId: 3, shop: _shops[2], photos: 1, rating: 4.5, ratingCount: 2,
         description: 'Manteiga de karité pura, 250 ml.',
         variants: const [Variant(id: 71, label: '250 ml', price: 3500, stock: 25)]),
     Product(id: 8, slug: 'oleo-coco', name: 'Óleo de coco para cabelo', categoryId: 3, shop: _shops[2], photos: 1,
@@ -100,8 +100,43 @@ class DemoRepository implements Repository {
   @override
   Future<void> logout() async => _session = null;
 
+  /// Démo : chaque actualisation fait avancer la commande d'une étape, pour voir le suivi et les avis.
   @override
-  Future<PlacedOrder> refreshOrder(String reference) async => _placed.values.firstWhere((o) => o.reference == reference);
+  Future<PlacedOrder> refreshOrder(String reference) async {
+    final key = _placed.keys.firstWhere((k) => _placed[k]!.reference == reference);
+    final order = _placed[key]!;
+    if (order.awaitingPayment || order.status == 'cancelled' || order.status == 'delivered') return order;
+    const next = {'pending': 'confirmed', 'confirmed': 'out_for_delivery', 'out_for_delivery': 'delivered'};
+    final status = next[order.status] ?? order.status;
+    return _placed[key] = order.copyWith(
+      status: status,
+      courier: status == 'out_for_delivery' ? (name: 'Braima Djaló', phone: '+245955000201') : null,
+      clearCourier: status != 'out_for_delivery',
+    );
+  }
+
+  final Map<String, List<Review>> _reviews = {
+    'creme-karite': [
+      Review(rating: 5, author: 'Fatumata C.', comment: 'Creme muito bom, cheira bem. Chegou no dia seguinte.', date: DateTime(2026, 11, 28)),
+      Review(rating: 4, author: 'Mamadu S.', comment: 'Bom produto, embalagem simples.', date: DateTime(2026, 11, 20)),
+    ],
+    'tecno-spark-20': [Review(rating: 5, author: 'Iaia B.', comment: 'Telefone novo, com garantia. O vendedor ligou antes de enviar.', date: DateTime(2026, 11, 30))],
+  };
+
+  @override
+  Future<List<Review>> reviews(String productSlug) async => _reviews[productSlug] ?? const [];
+
+  @override
+  Future<PlacedOrder> submitReview(String reference, int orderItemId, int rating, String? comment) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final key = _placed.keys.firstWhere((k) => _placed[k]!.reference == reference);
+    final order = _placed[key]!;
+    if (order.status != 'delivered') throw ApiFailure('review_not_delivered');
+    return _placed[key] = order.copyWith(items: [
+      for (final i in order.items)
+        i.id == orderItemId ? OrderLine(id: i.id, name: i.name, label: i.label, quantity: i.quantity, reviewRating: rating) : i,
+    ]);
+  }
 
   /// Démo : réponse de la « page Orange Money » simulée dans l'app.
   void settlePayment(String reference, bool success) {
@@ -129,6 +164,7 @@ class DemoRepository implements Repository {
       method: method,
       shops: lines.map((l) => l.product.shop.id).toSet().length,
       paymentState: method == PaymentMethod.orangeMoney ? PaymentState.pending : null,
+      items: [for (final l in lines) OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity)],
     );
   }
 }

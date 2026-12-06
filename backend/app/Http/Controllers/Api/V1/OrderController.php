@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 /** Commandes du client : passer commande depuis le panier, suivre, annuler. */
 class OrderController extends Controller
 {
-    private const RELATIONS = ['items.shop', 'deliveries.courier', 'payments'];
+    private const RELATIONS = ['items.shop', 'items.review', 'deliveries.courier', 'payments'];
 
     public function __construct(private CheckoutService $checkout, private PaymentService $payments) {}
 

@@ -40,6 +40,10 @@ class ProductResource extends JsonResource
                 'height' => $image->height,
                 'variant_id' => $image->product_variant_id,
             ])),
+            'rating' => $this->when(array_key_exists('rating_count', $this->getAttributes()), fn () => [
+                'average' => $this->rating_count > 0 ? round((float) $this->rating_avg, 1) : null,
+                'count' => (int) $this->rating_count,
+            ]),
             'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),
             'published_at' => $this->published_at,
         ];

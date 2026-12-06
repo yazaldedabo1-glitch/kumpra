@@ -40,6 +40,24 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
+  Future<void> _rate(PlacedOrder order, OrderLine item) async {
+    final app = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showModalBottomSheet<(int, String)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (_) => _RateSheet(item: item, s: app.s),
+    );
+    if (result == null) return;
+    try {
+      await app.submitReview(order.reference, item.id, result.$1, result.$2);
+      messenger.showSnackBar(SnackBar(content: Text(app.s.t('rate_thanks')), backgroundColor: K.verdeEscuro));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(app.s.error(e)), backgroundColor: K.terra));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -107,6 +125,40 @@ class _OrderScreenState extends State<OrderScreen> {
                 s.t('st_awaiting_payment'),
                 style: const TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600),
               ),
+            ],
+            if (order.status == 'delivered' && order.items.isNotEmpty) ...[
+              const SizedBox(height: K.gap),
+              Text(s.t('rate_title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              for (final item in order.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: KBox(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              if (item.label.isNotEmpty) Text(item.label, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                        if (item.reviewRating != null)
+                          Stars(key: Key('rated_${item.id}'), value: item.reviewRating!.toDouble())
+                        else
+                          OutlinedButton(
+                        key: Key('rate_${item.id}'),
+                        // le thème donne aux boutons toute la largeur : ici, taille du texte (dans une ligne)
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+                        onPressed: () => _rate(order, item),
+                        child: Text(s.t('rate_button')),
+                      ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
             if (order.courier != null && !cancelled) ...[
               const SizedBox(height: K.gap),
@@ -242,9 +294,64 @@ class _CourierCard extends StatelessWidget {
 /// Étape atteinte : 0 reçue, 1 confirmée, 2 en route, 3 livrée.
 abstract final class OrderScreenSteps {
   static int of(String status) => switch (status) {
-        'confirmed' || 'preparing' => 1,
-        'out_for_delivery' => 2,
-        'delivered' => 3,
-        _ => 0,
-      };
+    'confirmed' || 'preparing' => 1,
+    'out_for_delivery' => 2,
+    'delivered' => 3,
+    _ => 0,
+  };
+}
+
+/// Note (étoiles) et commentaire facultatif sur un article livré.
+class _RateSheet extends StatefulWidget {
+  const _RateSheet({required this.item, required this.s});
+
+  final OrderLine item;
+  final S s;
+
+  @override
+  State<_RateSheet> createState() => _RateSheetState();
+}
+
+class _RateSheetState extends State<_RateSheet> {
+  int _rating = 0;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.item.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Center(
+            child: Stars(value: _rating.toDouble(), size: 40, onTap: (v) => setState(() => _rating = v)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('rate_comment'),
+            controller: _comment,
+            maxLines: 3,
+            maxLength: 1000,
+            decoration: InputDecoration(labelText: s.t('rate_comment')),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('rate_send'),
+            onPressed: _rating == 0 ? null : () => Navigator.pop(context, (_rating, _comment.text)),
+            child: Text(s.t('rate_send')),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -77,6 +77,8 @@ class ApiRepository implements Repository {
           description: p['description'] ?? '',
           categoryId: p['category']?['id'] ?? 0,
           photos: (p['images'] as List?)?.length ?? 0,
+          rating: (p['rating']?['average'] as num?)?.toDouble(),
+          ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
           shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
           variants: [
             for (final v in p['variants'] as List)
@@ -84,6 +86,26 @@ class ApiRepository implements Repository {
           ],
         ),
     ];
+  }
+
+  @override
+  Future<List<Review>> reviews(String productSlug) async {
+    final data = (await _send('GET', '/products/$productSlug/reviews'))['data'] as List;
+    return [
+      for (final r in data)
+        Review(
+          rating: (r['rating'] as num).toInt(),
+          author: r['author'] as String? ?? '',
+          comment: r['comment'] as String?,
+          date: DateTime.tryParse(r['created_at'] as String? ?? ''),
+        ),
+    ];
+  }
+
+  @override
+  Future<PlacedOrder> submitReview(String reference, int orderItemId, int rating, String? comment) async {
+    await _send('POST', '/reviews', body: {'order_item_id': orderItemId, 'rating': rating, if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim()});
+    return refreshOrder(reference);
   }
 
   @override
@@ -200,6 +222,17 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
     reference: json['reference'] as String,
     status: json['status'] as String? ?? 'pending',
     cancellationReason: json['cancellation_reason'] as String?,
+    items: [
+      for (final shop in (json['shops'] as List? ?? const []))
+        for (final i in ((shop as Map)['items'] as List? ?? const []))
+          OrderLine(
+            id: ((i as Map)['id'] as num).toInt(),
+            name: i['product_name'] as String? ?? '',
+            label: attributesLabel(i['attributes']),
+            quantity: (i['quantity'] as num?)?.toInt() ?? 1,
+            reviewRating: (i['review_rating'] as num?)?.toInt(),
+          ),
+    ],
     courier: switch (json['delivery']) {
       {'courier': {'name': final String name, 'phone': final String phone}} => (name: name, phone: phone),
       _ => null,

@@ -34,7 +34,22 @@ class Variant {
 }
 
 class Product {
-  const Product({required this.id, required this.slug, required this.name, required this.description, required this.categoryId, required this.shop, required this.variants, required this.photos});
+  const Product({
+    required this.id,
+    required this.slug,
+    required this.name,
+    required this.description,
+    required this.categoryId,
+    required this.shop,
+    required this.variants,
+    required this.photos,
+    this.rating,
+    this.ratingCount = 0,
+  });
+
+  /// Note moyenne des avis publiés (null : pas encore d'avis).
+  final double? rating;
+  final int ratingCount;
 
   final int id;
   final String slug;
@@ -90,7 +105,25 @@ class PlacedOrder {
     this.status = 'pending',
     this.courier,
     this.cancellationReason,
+    this.items = const [],
   });
+
+  /// Articles commandés (pour les avis après livraison).
+  final List<OrderLine> items;
+
+  PlacedOrder copyWith({String? status, ({String name, String phone})? courier, bool clearCourier = false, List<OrderLine>? items}) => PlacedOrder(
+        reference: reference,
+        total: total,
+        address: address,
+        method: method,
+        shops: shops,
+        paymentState: paymentState,
+        paymentUrl: paymentUrl,
+        status: status ?? this.status,
+        courier: clearCourier ? null : (courier ?? this.courier),
+        cancellationReason: cancellationReason,
+        items: items ?? this.items,
+      );
 
   /// Livreur en route (nom, téléphone), seulement pendant la course.
   final ({String name, String phone})? courier;
@@ -113,7 +146,28 @@ class PlacedOrder {
   bool get awaitingPayment => method == PaymentMethod.orangeMoney && paymentState == PaymentState.pending;
 
   PlacedOrder withPayment(PaymentState state) =>
-      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null, status: state == PaymentState.failed ? 'cancelled' : status);
+      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null, status: state == PaymentState.failed ? 'cancelled' : status, items: items);
+}
+
+/// Article d'une commande ; [reviewRating] est la note donnée par le client (null : pas encore d'avis).
+class OrderLine {
+  const OrderLine({required this.id, required this.name, required this.quantity, this.label = '', this.reviewRating});
+
+  final int id;
+  final String name;
+  final String label;
+  final int quantity;
+  final int? reviewRating;
+}
+
+/// Avis publié sur un produit.
+class Review {
+  const Review({required this.rating, required this.author, this.comment, this.date});
+
+  final int rating;
+  final String author;
+  final String? comment;
+  final DateTime? date;
 }
 
 /// Client connecté (jeton Sanctum).
@@ -202,6 +256,8 @@ Map<String, Object?> productToJson(Product p) => {
       'shop': shopToJson(p.shop),
       'variants': [for (final v in p.variants) variantToJson(v)],
       'photos': p.photos,
+      'rating': p.rating,
+      'rating_count': p.ratingCount,
     };
 
 /// [shops] : boutiques déjà lues, pour que deux produits d'une même boutique partagent le même objet (regroupement du panier).
@@ -216,6 +272,8 @@ Product productFromJson(Map<String, dynamic> j, Map<int, Shop> shops) {
     shop: shops.putIfAbsent(shop.id, () => shop),
     variants: [for (final v in j['variants'] as List) variantFromJson(Map<String, dynamic>.from(v as Map))],
     photos: (j['photos'] as num?)?.toInt() ?? 0,
+    rating: (j['rating'] as num?)?.toDouble(),
+    ratingCount: (j['rating_count'] as num?)?.toInt() ?? 0,
   );
 }
 
