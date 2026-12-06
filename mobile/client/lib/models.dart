@@ -72,14 +72,34 @@ class DeliveryAddress {
 
 enum PaymentMethod { cashOnDelivery, orangeMoney }
 
+/// Statut du paiement mobile (null : paiement à la livraison).
+enum PaymentState { pending, paid, failed }
+
 class PlacedOrder {
-  const PlacedOrder({required this.reference, required this.total, required this.address, required this.method, required this.shops});
+  const PlacedOrder({
+    required this.reference,
+    required this.total,
+    required this.address,
+    required this.method,
+    required this.shops,
+    this.paymentState,
+    this.paymentUrl,
+  });
 
   final String reference;
   final int total;
   final DeliveryAddress address;
   final PaymentMethod method;
   final int shops;
+  final PaymentState? paymentState;
+
+  /// Page Orange Money où le client confirme, tant que le paiement est en attente.
+  final String? paymentUrl;
+
+  bool get awaitingPayment => method == PaymentMethod.orangeMoney && paymentState == PaymentState.pending;
+
+  PlacedOrder withPayment(PaymentState state) =>
+      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null);
 }
 
 /// Client connecté (jeton Sanctum).

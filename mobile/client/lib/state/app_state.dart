@@ -112,6 +112,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Relit une commande et la remplace dans « Mes commandes ».
+  Future<PlacedOrder> refreshOrder(String reference) async {
+    final order = await repository.refreshOrder(reference);
+    final i = orders.indexWhere((o) => o.reference == reference);
+    if (i >= 0) orders[i] = order;
+    notifyListeners();
+    return order;
+  }
+
   Future<PlacedOrder> placeOrder() async {
     _pendingKey ??= _newKey();
     final order = await repository.placeOrder(List.of(cart), address!, method, deliveryFee, idempotencyKey: _pendingKey!);

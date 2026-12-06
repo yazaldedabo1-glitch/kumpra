@@ -23,6 +23,9 @@ abstract class Repository {
   /// Commandes du client, les plus récentes d'abord.
   Future<List<PlacedOrder>> orders();
 
+  /// Relit une commande (statut du paiement Orange Money au retour du client).
+  Future<PlacedOrder> refreshOrder(String reference);
+
   /// [idempotencyKey] : la même clé renvoie la même commande si l'envoi est répété (réseau instable).
   Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee, {required String idempotencyKey});
 }
