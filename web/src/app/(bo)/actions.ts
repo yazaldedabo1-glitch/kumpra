@@ -135,3 +135,16 @@ export async function moderateReview(f: FormData) {
   const action = str(f, 'action') === 'publish' ? 'publish' : 'hide';
   await run(f, () => api('POST', `/admin/reviews/${Number(str(f, 'id'))}/${action}`));
 }
+
+export async function createPayout(f: FormData) {
+  await run(f, () => api('POST', '/admin/payouts', { shop_id: Number(str(f, 'shop_id')) }));
+}
+
+export async function payPayout(f: FormData) {
+  const method = str(f, 'method') === 'orange_money' ? 'orange_money' : 'cash';
+  await run(f, () => api('POST', `/admin/payouts/${Number(str(f, 'id'))}/pay`, { method, reference: str(f, 'reference') || null }));
+}
+
+export async function cancelPayout(f: FormData) {
+  await run(f, () => api('DELETE', `/admin/payouts/${Number(str(f, 'id'))}`));
+}
