@@ -5,23 +5,55 @@ import 'package:http/http.dart' as http;
 import '../models.dart';
 import 'repository.dart';
 
-/// Lecture du catalogue depuis l'API Laravel (/api/v1).
-/// La commande via l'API demande la connexion par téléphone : elle arrive avec l'écran de connexion.
+/// Catalogue, connexion et commande via l'API Laravel (/api/v1, jeton Sanctum).
 class ApiRepository implements Repository {
-  ApiRepository(this.baseUrl, {this.locale = 'pt'});
+  ApiRepository(this.baseUrl, {this.locale = 'pt', http.Client? client}) : _client = client ?? http.Client();
 
   final String baseUrl;
+  final http.Client _client;
   String locale;
+  String? _token;
 
-  Future<dynamic> _get(String path) async {
-    final response = await http.get(Uri.parse('$baseUrl/api/v1$path'), headers: {'Accept': 'application/json', 'Accept-Language': locale});
-    if (response.statusCode != 200) throw Exception('API ${response.statusCode}');
-    return jsonDecode(utf8.decode(response.bodyBytes));
+  /// Adresses déjà créées sur le serveur, pour ne pas en recréer une à chaque commande.
+  final Map<String, int> _addressIds = {};
+
+  Future<dynamic> _send(String method, String path, {Map<String, dynamic>? body, Map<String, String> headers = const {}}) async {
+    final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Accept-Language': locale,
+        if (body != null) 'Content-Type': 'application/json',
+        if (_token != null) 'Authorization': 'Bearer $_token',
+        ...headers,
+      });
+    if (body != null) request.body = jsonEncode(body);
+
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 25)));
+    } catch (_) {
+      throw ApiFailure('network');
+    }
+
+    final text = utf8.decode(response.bodyBytes);
+    final data = text.isEmpty ? null : jsonDecode(text);
+    if (response.statusCode >= 400) throw ApiFailure(_firstMessage(data) ?? 'HTTP ${response.statusCode}', status: response.statusCode);
+    return data;
+  }
+
+  static String? _firstMessage(dynamic data) {
+    if (data is! Map) return null;
+    final errors = data['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final first = errors.values.first;
+      if (first is List && first.isNotEmpty) return first.first.toString();
+    }
+    return data['message']?.toString();
   }
 
   @override
   Future<List<Category>> categories() async {
-    final data = (await _get('/categories'))['data'] as List;
+    final data = (await _send('GET', '/categories'))['data'] as List;
     return [
       for (final c in data)
         Category(id: c['id'], slug: c['slug'], icon: c['slug'], names: {locale: c['name'] as String}),
@@ -34,7 +66,7 @@ class ApiRepository implements Repository {
       if (categoryId != null) 'category=$categoryId',
       if (query != null && query.isNotEmpty) 'q=${Uri.encodeQueryComponent(query)}',
     ];
-    final data = (await _get('/products${params.isEmpty ? '' : '?${params.join('&')}'}'))['data'] as List;
+    final data = (await _send('GET', '/products${params.isEmpty ? '' : '?${params.join('&')}'}'))['data'] as List;
 
     return [
       for (final p in data)
@@ -55,7 +87,102 @@ class ApiRepository implements Repository {
   }
 
   @override
-  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee) {
-    throw UnimplementedError('Connexion par téléphone requise (écran à venir).');
+  bool get isDemo => false;
+
+  /// Le serveur n'accepte pour l'instant que le paiement à la livraison.
+  @override
+  bool get orangeMoney => false;
+
+  @override
+  Future<String> requestCode(String phone) async {
+    final data = await _send('POST', '/auth/otp/request', body: {'phone': phone});
+    return data['channel'] as String? ?? 'sms';
   }
+
+  @override
+  Future<ClientUser> verifyCode(String phone, String code, {String? name}) async {
+    final data = await _send('POST', '/auth/otp/verify', body: {
+      'phone': phone,
+      'code': code,
+      'device_name': 'app-cliente',
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+    });
+    _token = data['token'] as String;
+    final user = data['user'] as Map;
+    return ClientUser(phone: user['phone'] as String, name: user['name'] as String?);
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      if (_token != null) await _send('POST', '/auth/logout');
+    } on ApiFailure {
+      // le jeton est oublié quand même
+    }
+    _token = null;
+    _addressIds.clear();
+  }
+
+  @override
+  Future<List<PlacedOrder>> orders() async {
+    final data = (await _send('GET', '/orders'))['data'] as List;
+    return [for (final o in data) orderFromJson(Map<String, dynamic>.from(o as Map))];
+  }
+
+  /// Le panier du serveur est recréé à partir du panier du téléphone, puis la commande est passée.
+  @override
+  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee, {required String idempotencyKey}) async {
+    await _send('DELETE', '/cart');
+    for (final line in lines) {
+      await _send('POST', '/cart/items', body: {'variant_id': line.variant.id, 'quantity': line.quantity});
+    }
+    final addressId = await _addressId(address);
+    final data = await _send(
+      'POST',
+      '/orders',
+      body: {'address_id': addressId, 'payment_method': _method(method)},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return orderFromJson(Map<String, dynamic>.from(data['data'] as Map), whatsapp: address.hasWhatsapp);
+  }
+
+  Future<int> _addressId(DeliveryAddress a) async {
+    final key = [a.neighborhood, a.landmark, a.phone, a.latitude, a.longitude, a.hasWhatsapp].join('|');
+    final known = _addressIds[key];
+    if (known != null) return known;
+    final data = await _send('POST', '/addresses', body: {
+      'neighborhood': a.neighborhood,
+      'landmark': a.landmark,
+      'latitude': a.latitude,
+      'longitude': a.longitude,
+      'phone': a.phone,
+      if (a.hasWhatsapp) 'whatsapp': a.phone,
+      'is_default': true,
+    });
+    return _addressIds[key] = (data['data']['id'] as num).toInt();
+  }
+
+  static String _method(PaymentMethod m) => switch (m) {
+        PaymentMethod.cashOnDelivery => 'cash_on_delivery',
+        PaymentMethod.orangeMoney => 'orange_money',
+      };
+}
+
+/// Lecture d'OrderResource.
+PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
+  final a = Map<String, dynamic>.from(json['delivery_address'] as Map? ?? const {});
+  return PlacedOrder(
+    reference: json['reference'] as String,
+    total: (json['total'] as num).toInt(),
+    method: json['payment_method'] == 'orange_money' ? PaymentMethod.orangeMoney : PaymentMethod.cashOnDelivery,
+    shops: (json['shops'] as List?)?.length ?? 1,
+    address: DeliveryAddress(
+      neighborhood: a['neighborhood'] as String? ?? '',
+      landmark: a['landmark'] as String? ?? '',
+      phone: a['phone'] as String? ?? '',
+      latitude: (a['latitude'] as num?)?.toDouble() ?? 0,
+      longitude: (a['longitude'] as num?)?.toDouble() ?? 0,
+      hasWhatsapp: whatsapp,
+    ),
+  );
 }

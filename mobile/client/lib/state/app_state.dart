@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/repository.dart';
@@ -16,8 +18,38 @@ class AppState extends ChangeNotifier {
   DeliveryAddress? address;
   PaymentMethod method = PaymentMethod.cashOnDelivery;
   final List<PlacedOrder> orders = [];
+  ClientUser? user;
+
+  /// Clé d'idempotence de la commande en cours : gardée jusqu'au succès pour qu'un nouvel essai ne crée pas de doublon.
+  String? _pendingKey;
 
   S get s => S(locale);
+  bool get signedIn => user != null;
+
+  Future<void> signIn(String phone, String code, {String? name}) async {
+    user = await repository.verifyCode(phone, code, name: name);
+    notifyListeners();
+    await loadOrders();
+  }
+
+  Future<void> signOut() async {
+    await repository.logout();
+    user = null;
+    orders.clear();
+    notifyListeners();
+  }
+
+  Future<void> loadOrders() async {
+    try {
+      final list = await repository.orders();
+      orders
+        ..clear()
+        ..addAll(list);
+      notifyListeners();
+    } catch (_) {
+      // hors ligne : on garde la liste connue
+    }
+  }
 
   void setLocale(String value) {
     locale = value;
@@ -46,6 +78,7 @@ class AppState extends ChangeNotifier {
 
   /// Renvoie false si le stock ne permet pas d'en ajouter un de plus.
   bool add(Product product, Variant variant) {
+    _pendingKey = null;
     final existing = cart.where((l) => l.variant.id == variant.id).firstOrNull;
     if ((existing?.quantity ?? 0) + 1 > variant.stock) return false;
     if (existing != null) {
@@ -58,6 +91,7 @@ class AppState extends ChangeNotifier {
   }
 
   void setQuantity(CartLine line, int quantity) {
+    _pendingKey = null;
     if (quantity <= 0) {
       cart.remove(line);
     } else if (quantity <= line.variant.stock) {
@@ -67,22 +101,32 @@ class AppState extends ChangeNotifier {
   }
 
   void setAddress(DeliveryAddress value) {
+    _pendingKey = null;
     address = value;
     notifyListeners();
   }
 
   void setMethod(PaymentMethod value) {
+    _pendingKey = null;
     method = value;
     notifyListeners();
   }
 
   Future<PlacedOrder> placeOrder() async {
-    final order = await repository.placeOrder(List.of(cart), address!, method, deliveryFee);
+    _pendingKey ??= _newKey();
+    final order = await repository.placeOrder(List.of(cart), address!, method, deliveryFee, idempotencyKey: _pendingKey!);
+    _pendingKey = null;
+    orders.removeWhere((o) => o.reference == order.reference);
     orders.insert(0, order);
     cart.clear();
     notifyListeners();
     return order;
   }
+}
+
+String _newKey() {
+  final rnd = Random.secure();
+  return List.generate(32, (_) => rnd.nextInt(16).toRadixString(16)).join();
 }
 
 /// Accès à l'état depuis les widgets (sans paquet externe).

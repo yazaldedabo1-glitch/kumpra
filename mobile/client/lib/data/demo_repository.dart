@@ -64,14 +64,47 @@ class DemoRepository implements Repository {
         .toList();
   }
 
+  static const demoCode = '123456';
+
+  final Map<String, PlacedOrder> _placed = {};
+
   @override
-  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee) async {
+  bool get isDemo => true;
+
+  @override
+  bool get orangeMoney => true;
+
+  @override
+  Future<String> requestCode(String phone) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (normalizePhone(phone) == null) throw ApiFailure('invalid_phone');
+    return 'whatsapp';
+  }
+
+  @override
+  Future<ClientUser> verifyCode(String phone, String code, {String? name}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (code != demoCode) throw ApiFailure('invalid_code');
+    return ClientUser(phone: normalizePhone(phone) ?? phone, name: name);
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<List<PlacedOrder>> orders() async => _placed.values.toList().reversed.toList();
+
+  @override
+  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee, {required String idempotencyKey}) async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
+    final existing = _placed[idempotencyKey];
+    if (existing != null) return existing;
     const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     final rnd = Random();
     final reference = 'KP-${List.generate(6, (_) => alphabet[rnd.nextInt(alphabet.length)]).join()}';
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.total);
 
-    return PlacedOrder(reference: reference, total: subtotal + deliveryFee, address: address, method: method, shops: lines.map((l) => l.product.shop.id).toSet().length);
+    return _placed[idempotencyKey] =
+        PlacedOrder(reference: reference, total: subtotal + deliveryFee, address: address, method: method, shops: lines.map((l) => l.product.shop.id).toSet().length);
   }
 }

@@ -5,7 +5,26 @@ import '../models.dart';
 abstract class Repository {
   Future<List<Category>> categories();
   Future<List<Product>> products({int? categoryId, String? query});
-  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee);
+
+  /// Données d'exemple, sans serveur.
+  bool get isDemo;
+
+  /// Orange Money n'est proposé que si le serveur l'accepte.
+  bool get orangeMoney;
+
+  /// Envoie le code de connexion ; renvoie le canal (« whatsapp » ou « sms »).
+  Future<String> requestCode(String phone);
+
+  /// Vérifie le code ; [name] sert à la création du compte.
+  Future<ClientUser> verifyCode(String phone, String code, {String? name});
+
+  Future<void> logout();
+
+  /// Commandes du client, les plus récentes d'abord.
+  Future<List<PlacedOrder>> orders();
+
+  /// [idempotencyKey] : la même clé renvoie la même commande si l'envoi est répété (réseau instable).
+  Future<PlacedOrder> placeOrder(List<CartLine> lines, DeliveryAddress address, PaymentMethod method, int deliveryFee, {required String idempotencyKey});
 }
 
 /// Frais de livraison : 1 000 FCFA pour la première boutique, +500 par boutique supplémentaire (valeurs provisoires de l'API).
