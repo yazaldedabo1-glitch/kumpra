@@ -24,23 +24,24 @@ export default async function EditProductPage({ params, searchParams }: { params
   return (
     <Shell user={user} locale={l} area="seller" path={path} title={product.name} flash={flash}>
       <p><Badge tone={tone}>{tb(l, label)}</Badge>{product.status_reason && <span className="muted"> {tl(l, 'reason')} {product.status_reason}</span>}</p>
-      <ProductForm locale={l} categories={categories} product={product} path={path} />
-      <section className="bo-card">
-        <h2>{tb(l, 'photos')}</h2>
+      <section className="bo-card" id="fotos">
+        <h2>{tb(l, 'photos')} ({product.images.length}/8)</h2>
         <p className="small muted">{tb(l, 'photos_note')}</p>
         <div className="bo-photos">
+          {product.images.length === 0 && <p className="bo-photos-empty">{tb(l, 'photos_none')}</p>}
           {product.images.map((img) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={img.id} src={img.thumb_url} alt="" width={120} height={120} />
           ))}
         </div>
-        <form action={uploadImage} className="bo-inline">
+        {product.images.length < 8 && <form action={uploadImage} className="bo-inline">
           <Back path={path} />
           <input type="hidden" name="id" value={product.id} />
-          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment" required />
-          <button className="btn btn-outline">{tb(l, 'upload')}</button>
-        </form>
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" multiple required />
+          <button className="btn btn-primary">{tb(l, 'upload')}</button>
+        </form>}
       </section>
+      <ProductForm locale={l} categories={categories} product={product} path={path} />
       <form action={archiveProduct} className="bo-inline">
         <input type="hidden" name="_back" value="/vendedor/produtos" />
         <input type="hidden" name="id" value={product.id} />

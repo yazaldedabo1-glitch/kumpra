@@ -77,6 +77,24 @@ export async function saveShop(f: FormData) {
   await run(f, () => api(str(f, '_method') === 'PATCH' ? 'PATCH' : 'POST', '/seller/shop', body));
 }
 
+/** Fichiers choisis dans un champ « file » (un champ vide envoie un fichier sans nom ni contenu). */
+const files = (f: FormData, key: string) => f.getAll(key).filter((v): v is File => v instanceof File && v.size > 0).slice(0, 8);
+
+/** Envoie les photos une par une ; renvoie le premier message d'erreur, s'il y en a un. */
+async function sendPhotos(productId: number | string, photos: File[]): Promise<string | null> {
+  for (const photo of photos) {
+    const data = new FormData();
+    data.set('image', photo);
+    try {
+      await api('POST', `/seller/products/${productId}/images`, data);
+    } catch (e) {
+      if (e instanceof ApiError) return e.firstMessage;
+      throw e;
+    }
+  }
+  return null;
+}
+
 export async function saveProduct(f: FormData) {
   const id = str(f, 'id');
   const body = {
@@ -86,13 +104,30 @@ export async function saveProduct(f: FormData) {
     draft: str(f, 'intent') === 'draft',
     variants: parseVariants(f),
   };
-  await run(f, () => api(id ? 'PUT' : 'POST', id ? `/seller/products/${id}` : '/seller/products', body));
+  if (id) {
+    await run(f, () => api('PUT', `/seller/products/${id}`, body));
+    return;
+  }
+  // nouveau produit : création, puis photos choisies dans le même formulaire, puis sa fiche (section Fotos)
+  let created: { data: { id: number } };
+  try {
+    created = await api('POST', '/seller/products', body);
+  } catch (e) {
+    if (e instanceof ApiError) redirect(withMsg(back(f), 'erro', e.firstMessage));
+    throw e;
+  }
+  const problem = await sendPhotos(created.data.id, files(f, 'photos'));
+  const page = `/vendedor/produtos/${created.data.id}`;
+  revalidatePath('/vendedor/produtos');
+  redirect(`${withMsg(page, problem ? 'erro' : 'ok', problem ?? '1')}#fotos`);
 }
 
 export async function uploadImage(f: FormData) {
-  const data = new FormData();
-  data.set('image', f.get('image') as Blob);
-  await run(f, () => api('POST', `/seller/products/${str(f, 'id')}/images`, data));
+  const photos = files(f, 'image');
+  await run(f, async () => {
+    const problem = await sendPhotos(str(f, 'id'), photos);
+    if (problem) throw new ApiError(422, problem);
+  });
 }
 
 export async function archiveProduct(f: FormData) {

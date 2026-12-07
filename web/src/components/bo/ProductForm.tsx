@@ -10,7 +10,6 @@ export function ProductForm({ locale: l, categories, product, path }: { locale: 
   return (
     <form action={saveProduct} className="bo-form bo-card">
       <Back path={path} />
-      {!product && <input type="hidden" name="_done" value="/vendedor/produtos" />}
       {product && <input type="hidden" name="id" value={product.id} />}
       <label>{tb(l, 'name')}<input name="name" defaultValue={product?.name} required minLength={2} maxLength={150} /></label>
       <label>{tb(l, 'category')}
@@ -35,6 +34,13 @@ export function ProductForm({ locale: l, categories, product, path }: { locale: 
           ))}
         </div>
       </fieldset>
+      {!product && (
+        <fieldset id="fotos">
+          <legend>{tb(l, 'photos')}</legend>
+          <p className="small muted">{tb(l, 'photos_note')}</p>
+          <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple />
+        </fieldset>
+      )}
       <div className="bo-actions">
         <button className="btn btn-primary" name="intent" value="review">{tb(l, 'submit_review')}</button>
         <button className="btn btn-outline" name="intent" value="draft">{tb(l, 'save_draft')}</button>

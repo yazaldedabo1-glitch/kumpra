@@ -289,6 +289,14 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     if (method === 'PUT' || method === 'PATCH') { products[i] = productFromBody(body, products[i]); return { data: products[i] }; }
     if (method === 'DELETE') { products[i].status = 'archived'; return null; }
   }
+  if ((r = m(/^\/seller\/products\/(\d+)\/images$/)) && method === 'POST') {
+    const shop = myShop();
+    const p = products.find((x) => x.id === Number(r![1]) && x.shop_id === shop.id) ?? fail(404, 'Produto não encontrado.');
+    if (p.images.length >= 8) fail(422, 'Máximo 8 fotos por produto.', 'image');
+    // démo : la photo n'est pas gardée, une vignette Kumpra la remplace
+    p.images.push({ id: nextId++, url: '/icon.png', thumb_url: '/icon.png' });
+    return { data: p };
+  }
   if (route === '/seller/orders' && method === 'GET') {
     const shop = myShop();
     return page(orders.filter((o) => o.items.some((i) => i.shop_id === shop.id)).map((o) => sellerOrder(o, shop.id)));
