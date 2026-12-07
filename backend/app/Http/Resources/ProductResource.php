@@ -25,6 +25,7 @@ class ProductResource extends JsonResource
             'price_from' => $this->whenLoaded('variants', fn () => $this->variants->min('price')),
             'in_stock' => $this->whenLoaded('variants', fn () => $this->variants->sum('stock') > 0),
             'currency' => 'XOF',
+            'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
             'shop' => $this->whenLoaded('shop', fn () => [
                 'id' => $this->shop->id,
