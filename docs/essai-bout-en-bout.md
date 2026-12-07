@@ -35,3 +35,18 @@ LIVE_API=http://127.0.0.1:8000 LARAVEL_LOG=$PWD/backend/storage/logs/laravel.log
 ```
 
 Ces tests sont ignorés sans `LIVE_API` (donc en CI). Pour l'app livreur, une course doit être confiée au livreur `955 000 201` (étape 2).
+
+## 4. Sur un vrai téléphone, par le wifi (PC Windows)
+
+Le téléphone et le PC doivent être sur le même wifi. `<IP>` est l'adresse du PC sur ce wifi (`ipconfig`, ligne « Adresse IPv4 »).
+
+1. Serveur comme à l'étape 1, mais écoute sur le réseau : `php artisan serve --host=0.0.0.0 --port=8000` et `APP_URL=http://<IP>:8000`.
+   Windows demande d'autoriser PHP sur le réseau privé : accepter (réseau privé seulement).
+2. Site sur le PC : étape 2 avec `API_URL=http://127.0.0.1:8000`, puis ouvrir http://localhost:3100 (vendeur et admin).
+3. Apps en version de test (seule la version de test accepte `http://`) :
+   ```
+   flutter build apk --debug --dart-define=API_URL=http://<IP>:8000
+   adb install -r build/app/outputs/flutter-apk/app-debug.apk
+   ```
+4. Codes de connexion : ils s'écrivent dans `backend/storage/logs/laravel.log`. Pour les voir en direct :
+   `Get-Content backend\storage\logs\laravel.log -Wait -Tail 0 | Select-String "Kumpra"`.
