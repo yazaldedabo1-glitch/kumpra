@@ -23,5 +23,5 @@ test('CSV des rapports : BOM, « ; », libellés traduits, cellules neutralisée
   const csv = toCsv('payouts', [{ date: '2026-12-01 10:00:00', shop: 'Loja "A"; Bissau', period_start: '2026-12-01', period_end: '2026-12-03', gross: 30000, commission: 3000, net: 27000, status: 'paid', method: 'cash', payment_reference: '=HYPERLINK(1)', paid_at: null }], 'fr');
   assert.ok(csv.startsWith('﻿Date;Boutique;'));
   assert.ok(csv.includes('"Loja ""A""; Bissau"'));
-  assert.ok(csv.includes(";27000;paid;Espèces;'=HYPERLINK(1);\r\n"));
+  assert.ok(csv.includes(";27000;Payé;Espèces;'=HYPERLINK(1);\r\n"));
 });

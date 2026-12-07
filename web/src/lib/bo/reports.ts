@@ -75,6 +75,23 @@ const labels = {
   cash: d('Numerário', 'Dinheru', 'Espèces'),
 } satisfies Record<string, Entry>;
 
+/** Statuts (articles, livraisons, paiements, reversements) tels que l'API les renvoie. */
+const statusLabels: Record<string, Entry> = {
+  pending: d('Pendente', 'Na spera', 'En attente'),
+  confirmed: d('Confirmado', 'Konfirmadu', 'Confirmé'),
+  ready: d('Pronto', 'Prontu', 'Prêt'),
+  delivered: d('Entregue', 'Intregadu', 'Livré'),
+  cancelled: d('Cancelado', 'Kanseladu', 'Annulé'),
+  assigned: d('Atribuído', 'Da stafeta', 'Attribué'),
+  picked_up: d('Recolhido', 'Panhadu', 'Récupéré'),
+  failed: d('Falhou', 'Falha', 'Échec'),
+  paid: d('Pago', 'Pagadu', 'Payé'),
+  refunded: d('Reembolsado', 'Dinheru torna', 'Remboursé'),
+};
+const statusColumns = new Set(['status', 'payment_status']);
+/** Libellé d'un statut, pour les tableaux, les exports et la liste des filtres. */
+export const statusText = (locale: string, value: string): string => statusLabels[value]?.[locale as Locale] ?? statusLabels[value]?.pt ?? value;
+
 export type ReportKey = keyof typeof labels;
 export const tr = (locale: string, key: ReportKey): string => labels[key][locale as Locale] ?? labels[key].pt;
 
@@ -94,9 +111,13 @@ export const totals: Record<ReportType, string[]> = {
 };
 const counts = new Set<string>(['orders', 'items', 'deliveries', 'payouts', 'quantity']);
 export const isMoney = (key: string) => !counts.has(key);
-/** Valeurs codées (méthodes de paiement) traduites ; les statuts restent tels quels. */
-export const cellText = (locale: string, value: string | number | null): string =>
-  value === null ? '' : typeof value === 'string' && value in labels && ['cash_on_delivery', 'orange_money', 'cash'].includes(value) ? tr(locale, value as ReportKey) : String(value);
+/** Valeurs codées traduites : statuts et méthodes de paiement. */
+export const cellText = (locale: string, value: string | number | null, column = ''): string => {
+  if (value === null) return '';
+  if (typeof value === 'string' && statusColumns.has(column)) return statusText(locale, value);
+  if (typeof value === 'string' && ['cash_on_delivery', 'orange_money', 'cash'].includes(value)) return tr(locale, value as ReportKey);
+  return String(value);
+};
 
 /** Filtres admis, recopiés depuis l'URL de la page vers l'API (valeurs vides retirées). */
 export const filterKeys = ['from', 'to', 'shop_id', 'courier_id', 'payment_method', 'status'] as const;
@@ -117,6 +138,6 @@ export function toCsv(type: ReportType, rows: ReportRow[], locale: string): stri
     return /[";\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const lines = [cols.map((c) => cell(tr(locale, c)))];
-  for (const r of rows) lines.push(cols.map((c) => cell(cellText(locale, r[c] ?? null))));
+  for (const r of rows) lines.push(cols.map((c) => cell(cellText(locale, r[c] ?? null, c))));
   return '﻿' + lines.map((l) => l.join(';')).join('\r\n') + '\r\n';
 }
