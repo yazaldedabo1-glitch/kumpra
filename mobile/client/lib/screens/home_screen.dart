@@ -203,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         product: p,
                         categoryKey: _categoryKey(p.categoryId),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => ProductScreen(product: p, categoryName: _categories.firstWhere((c) => c.id == p.categoryId).name(app.locale), categoryKey: _categoryKey(p.categoryId)),
+                          builder: (_) => ProductScreen(product: p, categoryName: _categories.where((c) => c.id == p.categoryId).firstOrNull?.name(app.locale) ?? '', categoryKey: _categoryKey(p.categoryId)),
                         )),
                       ),
                   ],

@@ -51,9 +51,25 @@ class ApiRepository implements Repository {
     return data['message']?.toString();
   }
 
+  /// Sous-catégorie → catégorie principale (l'accueil ne montre que les catégories principales).
+  final Map<int, int> _topCategory = {};
+
+  void _rememberTree(Object? children, int top) {
+    if (children is! List) return;
+    for (final c in children) {
+      if (c is! Map || c['id'] is! int) continue;
+      _topCategory[c['id'] as int] = top;
+      _rememberTree(c['children'], top);
+    }
+  }
+
   @override
   Future<List<Category>> categories() async {
     final data = (await _send('GET', '/categories'))['data'] as List;
+    for (final c in data) {
+      _topCategory[c['id'] as int] = c['id'] as int;
+      _rememberTree(c['children'], c['id'] as int);
+    }
     return [
       for (final c in data)
         Category(id: c['id'], slug: c['slug'], icon: c['slug'], names: {locale: c['name'] as String}),
@@ -75,7 +91,7 @@ class ApiRepository implements Repository {
           slug: p['slug'],
           name: p['name'],
           description: p['description'] ?? '',
-          categoryId: p['category']?['id'] ?? 0,
+          categoryId: _topCategory[p['category_id'] ?? p['category']?['id']] ?? p['category_id'] ?? p['category']?['id'] ?? 0,
           photos: (p['images'] as List?)?.length ?? 0,
           rating: (p['rating']?['average'] as num?)?.toDouble(),
           ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
