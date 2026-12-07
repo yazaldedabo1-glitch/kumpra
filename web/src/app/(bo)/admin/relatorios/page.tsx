@@ -5,7 +5,7 @@ import { fcfa } from '@/lib/format.ts';
 import { type Flash, Shell, Stat } from '@/components/bo/Shell.tsx';
 import { PrintButton } from '@/components/bo/PrintButton.tsx';
 import { dayDate, shortDate } from '@/components/bo/status.ts';
-import { type Report, type ReportType, cellText, columns, filterQuery, isMoney, reportTypes, totalLabel, totals, tr } from '@/lib/bo/reports.ts';
+import { type Report, type ReportType, cellText, columns, statusText, filterQuery, isMoney, reportTypes, totalLabel, totals, tr } from '@/lib/bo/reports.ts';
 
 type Search = Flash & Partial<Record<'tipo' | 'pagina' | 'from' | 'to' | 'shop_id' | 'courier_id' | 'payment_method' | 'status', string>>;
 
@@ -43,7 +43,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     if (dateColumns.has(key)) return shortDate(String(value).replace(' ', 'T') + (String(value).includes('Z') ? '' : 'Z'), l);
     if (dayColumns.has(key)) return dayDate(String(value).slice(0, 10), l);
     if (typeof value === 'number' && isMoney(key)) return fcfa(value);
-    return cellText(l, value);
+    return cellText(l, value, key);
   };
 
   return (
@@ -80,7 +80,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
         <label>{tr(l, 'status')}
           <select name="status" defaultValue={sp.status ?? ''}>
             <option value="">{type === 'sales' ? tr(l, 'not_cancelled') : tr(l, 'all')}</option>
-            {statuses[type].map((s) => <option key={s} value={s}>{s === 'all' ? tr(l, 'all') : s}</option>)}
+            {statuses[type].map((s) => <option key={s} value={s}>{s === 'all' ? tr(l, 'all') : statusText(l, s)}</option>)}
           </select>
         </label>
         <button className="btn btn-primary btn-sm">{tr(l, 'filter')}</button>
