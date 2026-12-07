@@ -26,7 +26,7 @@ export default async function AdminShopProductsPage({ params, searchParams }: { 
       <p><Link href="/admin/lojas?status=verified">← {tb(l, 'shops')}</Link></p>
       <p className="small muted">{tb(l, 'admin_products_hint')}</p>
       {shop.status === 'verified'
-        ? <p><Link className="btn btn-primary" href={`${path}/novo`}>{tb(l, 'new_product')}</Link></p>
+        ? <p><Link className="btn btn-primary" href={`/admin/produtos/novo?loja=${shop.id}`}>{tb(l, 'new_product')}</Link></p>
         : <p className="small">{tb(l, 'shop_not_verified_yet')}</p>}
       {visible.length === 0 ? <p className="muted">{tb(l, 'no_products')}</p> : (
         <table className="bo-table">

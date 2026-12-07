@@ -21,6 +21,7 @@ class ShopController extends Controller
         $request->validate([
             'status' => ['nullable', Rule::enum(ShopStatus::class)],
             'search' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
         $shops = Shop::with('owner')
@@ -29,7 +30,7 @@ class ShopController extends Controller
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('phone', 'like', "%{$search}%")))
             ->oldest() // les plus anciennes demandes d'abord
-            ->paginate(20);
+            ->paginate($request->integer('per_page', 20)); // liste déroulante « boutique » : jusqu'à 200
 
         return ShopResource::collection($shops);
     }

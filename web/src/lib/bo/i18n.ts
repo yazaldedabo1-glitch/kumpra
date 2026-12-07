@@ -64,6 +64,7 @@ const dict = {
   save_draft: d('Guardar rascunho', 'Guarda rasunhu', 'Enregistrer le brouillon'),
   submit_review: d('Enviar para verificação', 'Manda pa verifikason', 'Envoyer pour vérification'),
   publish_product: d('Publicar', 'Publika', 'Publier'),
+  choose_shop: d('Escolha a loja', 'Kolhi loja', 'Choisissez la boutique'),
   shop_products: d('Produtos da loja', 'Produtus di loja', 'Produits de la boutique'),
   admin_products_hint: d('Para os vendedores com dificuldades: a equipa Kumpra cria os produtos por eles. São publicados logo, sem verificação.', 'Pa bendedoris ku ta tene difikuldadi: ekipa di Kumpra ta kria produtus pa elis. E ta sai logu, sin verifikason.', 'Pour les vendeurs en difficulté : l’équipe Kumpra crée les produits à leur place. Ils sont publiés tout de suite, sans vérification.'),
   shop_not_verified_yet: d('A loja tem de ser aprovada antes de lhe adicionar produtos.', 'Loja tene ku ser aseitadu antis di pui produtus na el.', 'La boutique doit être validée avant de lui ajouter des produits.'),
