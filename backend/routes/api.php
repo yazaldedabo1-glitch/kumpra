@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardContr
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\V1\Admin\ProductImageController as AdminProductImageController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
+use App\Http\Controllers\Api\V1\Admin\ShopProductController as AdminShopProductController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
@@ -93,6 +95,15 @@ Route::prefix('v1')->group(function () {
             Route::get('/products', [AdminProductController::class, 'index']);
             Route::post('/products/{product}/approve', [AdminProductController::class, 'approve']);
             Route::post('/products/{product}/reject', [AdminProductController::class, 'reject']);
+
+            // produits saisis par l'équipe pour le compte d'une boutique
+            Route::get('/shops/{shop}/products', [AdminShopProductController::class, 'index']);
+            Route::post('/shops/{shop}/products', [AdminShopProductController::class, 'store']);
+            Route::get('/products/{product}', [AdminShopProductController::class, 'show']);
+            Route::put('/products/{product}', [AdminShopProductController::class, 'update']);
+            Route::post('/products/{product}/images', [AdminProductImageController::class, 'store']);
+            Route::put('/products/{product}/images/order', [AdminProductImageController::class, 'reorder']);
+            Route::delete('/products/{product}/images/{image}', [AdminProductImageController::class, 'destroy']);
 
             Route::apiResource('categories', AdminCategoryController::class)->except('show');
 

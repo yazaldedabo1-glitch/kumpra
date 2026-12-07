@@ -63,7 +63,7 @@ class ProductImageController extends Controller
         return new ProductResource($product->fresh(['images', 'variants', 'category']));
     }
 
-    private function authorizeProduct(Request $request, Product $product): void
+    protected function authorizeProduct(Request $request, Product $product): void
     {
         $shop = $request->user()->shops()->first();
 
