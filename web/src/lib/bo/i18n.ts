@@ -28,6 +28,7 @@ const dict = {
   revenue: d('Receitas', 'Ganhus', 'Revenus'),
   shop: d('Loja', 'Loja', 'Boutique'),
   shops: d('Lojas', 'Lojas', 'Boutiques'),
+  reports: d('Relatórios', 'Relatoriu', 'Rapports'),
   couriers: d('Estafetas', 'Estafetas', 'Livreurs'),
   cash: d('Caixa', 'Kaxa', 'Caisse'),
   reviews: d('Avaliações', 'Avaliasons', 'Avis'),

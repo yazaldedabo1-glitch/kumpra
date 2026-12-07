@@ -75,7 +75,8 @@ const orders: DemoOrder[] = [
 ];
 
 const COMMISSION = 0.1; // provisoire, comme DEFAULT_COMMISSION_BPS=1000
-const sessions = new Map<string, number>();
+// partagé entre les pages et les routes (export CSV), que Next.js charge comme modules séparés
+const sessions: Map<string, number> = ((globalThis as { __kumpraDemoSessions?: Map<string, number> }).__kumpraDemoSessions ??= new Map());
 const reviews: AdminReview[] = [
   { id: 1, rating: 5, comment: 'Creme muito bom, cheira bem. Chegou no dia seguinte.', status: 'published', verified_purchase: true, author: { id: 50, name: 'Fatumata Cassamá', phone: '+245955300001' }, product: { id: 7, slug: 'creme-karite', name: 'Creme corporal karité' }, created_at: daysAgo(8) },
   { id: 2, rating: 4, comment: 'Bom produto, embalagem simples.', status: 'published', verified_purchase: true, author: { id: 51, name: 'Mamadu Sanhá', phone: '+245955300002' }, product: { id: 7, slug: 'creme-karite', name: 'Creme corporal karité' }, created_at: daysAgo(16) },
@@ -442,6 +443,10 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     o.status = 'cancelled'; o.cancellation_reason = String(body.reason);
     return { data: adminOrder(o) };
   }
+  if ((r = m(/^\/admin\/reports\/(sales|deliveries|payouts)$/)) && method === 'GET') {
+    need('admin');
+    return demoReport(r[1], params);
+  }
   if (route === '/admin/couriers' && method === 'GET') {
     return users.filter((u) => u.role === 'courier').map((u): Courier => ({
       ...u,
@@ -469,4 +474,55 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   }
 
   fail(404, `Rota de demonstração inexistente: ${method} ${route}`);
+}
+
+/** Rapports admin en démonstration : mêmes champs et totaux que l'API, calculés sur les fausses données. */
+function demoReport(type: string, params: URLSearchParams) {
+  const from = params.get('from'), to = params.get('to'), shopId = Number(params.get('shop_id')) || 0;
+  const courierId = Number(params.get('courier_id')) || 0, method = params.get('payment_method'), status = params.get('status');
+  const inPeriod = (iso: string) => (!from || iso.slice(0, 10) >= from) && (!to || iso.slice(0, 10) <= to);
+  const courierName = (id: number | null | undefined) => { const u = users.find((x) => x.id === id); return u ? u.name ?? u.phone : null; };
+  const perPage = Number(params.get('per_page')) || 50, pageNo = Number(params.get('page')) || 1;
+  const paged = (rows: Record<string, unknown>[], summary: Record<string, number>) => ({
+    type, summary, data: rows.slice((pageNo - 1) * perPage, pageNo * perPage),
+    meta: { current_page: pageNo, last_page: Math.max(1, Math.ceil(rows.length / perPage)), total: rows.length },
+  });
+  const pay = 'cash_on_delivery'; // démo : tout est payé à la livraison
+  if (type === 'sales') {
+    const rows: Record<string, unknown>[] = [];
+    const refs = new Set<string>();
+    let fees = 0;
+    for (const o of orders) {
+      if (!inPeriod(o.created_at) || (method && method !== pay) || (courierId && o.delivery?.courier_id !== courierId)) continue;
+      for (const it of o.items) {
+        if (shopId && it.shop_id !== shopId) continue;
+        if (status === null ? it.status === 'cancelled' : status !== 'all' && it.status !== status) continue;
+        const commission = Math.round(it.line_total * COMMISSION);
+        rows.push({ date: o.created_at, reference: o.reference, shop: shops.find((x) => x.id === it.shop_id)?.name ?? '', product: it.product_name,
+          quantity: it.quantity, unit_price: it.unit_price, line_total: it.line_total, commission, seller_net: it.line_total - commission,
+          status: it.status, payment_method: pay, payment_status: o.status === 'delivered' ? 'paid' : 'pending', courier: courierName(o.delivery?.courier_id) });
+        if (!refs.has(o.reference)) { refs.add(o.reference); fees += o.delivery_fee; }
+      }
+    }
+    const gross = rows.reduce((t, x) => t + (x.line_total as number), 0), commission = rows.reduce((t, x) => t + (x.commission as number), 0);
+    return paged(rows, { orders: refs.size, items: rows.length, gross, commission, seller_net: gross - commission, delivery_fees: fees, kumpra_revenue: commission + fees });
+  }
+  if (type === 'deliveries') {
+    const rows = orders.filter((o) => o.delivery && inPeriod(o.created_at) && (!courierId || o.delivery.courier_id === courierId)
+      && (!status || o.delivery.status === status) && (!shopId || o.items.some((i) => i.shop_id === shopId)) && (!method || method === pay))
+      .map((o) => {
+        const total = o.items.reduce((t, i) => t + i.line_total, 0) + o.delivery_fee;
+        return { date: o.created_at, reference: o.reference, courier: courierName(o.delivery!.courier_id), status: o.delivery!.status, payment_method: pay,
+          order_total: total, cash_to_collect: total, cash_collected: o.delivery!.cash_collected, difference: o.delivery!.cash_collected === null ? null : o.delivery!.cash_collected - total,
+          delivered_at: o.delivery!.delivered_at, reconciled_at: o.delivery!.reconciled ? o.delivery!.delivered_at : null };
+      });
+    const sum = (f: (x: typeof rows[number]) => number) => rows.reduce((t, x) => t + f(x), 0);
+    const collected = sum((x) => x.cash_collected ?? 0), reconciled = sum((x) => (x.reconciled_at ? x.cash_collected ?? 0 : 0));
+    return paged(rows, { deliveries: rows.length, to_collect: sum((x) => x.cash_to_collect), collected, reconciled, not_reconciled: collected - reconciled });
+  }
+  const rows = payouts.filter((p) => inPeriod(p.created_at) && (!shopId || p.shop_id === shopId) && (!status || p.status === status))
+    .map((p) => ({ date: p.created_at, shop: p.shop?.name ?? '', period_start: p.period_start, period_end: p.period_end, gross: p.gross_amount,
+      commission: p.commission_amount, net: p.net_amount, status: p.status, method: p.method, payment_reference: p.reference, paid_at: p.paid_at }));
+  const net = rows.reduce((t, x) => t + x.net, 0), paid = rows.filter((x) => x.status === 'paid').reduce((t, x) => t + x.net, 0);
+  return paged(rows, { payouts: rows.length, gross: rows.reduce((t, x) => t + x.gross, 0), commission: rows.reduce((t, x) => t + x.commission, 0), net, paid, to_pay: net - paid });
 }

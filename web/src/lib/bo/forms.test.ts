@@ -17,3 +17,11 @@ test('attributesLabel assemble les valeurs', () => {
   assert.equal(attributesLabel({ cor: 'Preto', tamanho: 'M' }), 'Preto · M');
   assert.equal(attributesLabel(null), '');
 });
+
+test('CSV des rapports : BOM, « ; », libellés traduits, cellules neutralisées', async () => {
+  const { toCsv } = await import('./reports.ts');
+  const csv = toCsv('payouts', [{ date: '2026-12-01 10:00:00', shop: 'Loja "A"; Bissau', period_start: '2026-12-01', period_end: '2026-12-03', gross: 30000, commission: 3000, net: 27000, status: 'paid', method: 'cash', payment_reference: '=HYPERLINK(1)', paid_at: null }], 'fr');
+  assert.ok(csv.startsWith('﻿Date;Boutique;'));
+  assert.ok(csv.includes('"Loja ""A""; Bissau"'));
+  assert.ok(csv.includes(";27000;paid;Espèces;'=HYPERLINK(1);\r\n"));
+});

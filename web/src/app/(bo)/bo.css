@@ -103,3 +103,18 @@ input[type=file] { padding: 8px; }
   .bo-variants > span { display: none; }
   .bo-table { display: block; overflow-x: auto; }
 }
+
+/* rapports */
+.bo-scroll { overflow-x: auto; max-width: 100%; }
+.bo-main { min-width: 0; }
+.bo-report td.num { text-align: right; white-space: nowrap; }
+.bo-report td, .bo-report th { white-space: nowrap; }
+.bo-range select { width: auto; min-height: 36px; padding: 6px 10px; }
+.bo-print-only { display: none; }
+@media print {
+  .bo-side, .bo-noprint, .bo-demo, .bo-flash { display: none !important; }
+  .bo-print-only { display: block; }
+  .bo-main { padding: 0; }
+  .bo-report { font-size: 10px; }
+  .bo-scroll { overflow: visible; }
+}
