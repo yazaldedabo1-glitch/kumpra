@@ -17,33 +17,53 @@ use App\Models\Review;
 use App\Models\Shop;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Tableau admin du jour : chiffres de la journée, travail en attente maintenant
+ * Tableau admin : chiffres d'un jour ou d'une période, travail en attente maintenant
  * et commandes en retard. Une seule requête légère pour la page d'accueil admin.
+ *   ?date=2026-12-07              un jour (défaut : aujourd'hui)
+ *   ?from=2026-12-01&to=2026-12-07  une période (366 jours au plus)
  */
 class DashboardController extends Controller
 {
     public function show(Request $request): array
     {
-        $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
+        ]);
 
         $tz = config('kumpra.dashboard.timezone');
-        $day = $request->date ? CarbonImmutable::parse($request->date, $tz) : CarbonImmutable::now($tz);
-        // bornes du jour local, converties en UTC (l'heure stockée en base)
-        $from = $day->startOfDay()->utc();
-        $to = $day->endOfDay()->utc();
+        if ($request->from) {
+            $first = CarbonImmutable::parse($request->from, $tz);
+            $last = CarbonImmutable::parse($request->to, $tz);
+            if ($first->diffInDays($last) > 365) {
+                throw ValidationException::withMessages(['to' => __('dashboard.range_too_long')]);
+            }
+        } else {
+            $first = $last = $request->date ? CarbonImmutable::parse($request->date, $tz) : CarbonImmutable::now($tz);
+        }
+        // bornes des jours locaux, converties en UTC (l'heure stockée en base)
+        $from = $first->startOfDay()->utc();
+        $to = $last->endOfDay()->utc();
+
+        [$unit, $series] = $this->series($first, $last, $tz);
 
         return ['data' => [
-            'date' => $day->toDateString(),
+            'date' => $last->toDateString(),
+            'from' => $first->toDateString(),
+            'to' => $last->toDateString(),
             'today' => $this->today($from, $to),
             'now' => $this->now(),
             'late' => $this->late(),
-            'week' => $this->week($day, $tz),
+            'series_unit' => $unit,
+            'week' => $series,
         ]];
     }
 
-    /** Commandes passées et livraisons faites dans la journée. */
+    /** Commandes passées et livraisons faites dans la période. */
     private function today(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $orders = Order::whereBetween('created_at', [$from, $to]);
@@ -114,23 +134,36 @@ class DashboardController extends Controller
         ];
     }
 
-    /** Commandes et ventes des 7 derniers jours (jusqu'au jour affiché). */
-    private function week(CarbonImmutable $day, string $tz): array
+    /**
+     * Commandes et ventes pour le graphique : les 7 derniers jours pour un seul jour,
+     * chaque jour d'une période jusqu'à 62 jours, chaque mois au-delà.
+     *
+     * @return array{0: string, 1: array<int, array{date: string, orders: int, sales: int}>}
+     */
+    private function series(CarbonImmutable $first, CarbonImmutable $last, string $tz): array
     {
-        $start = $day->subDays(6)->startOfDay();
-        $days = collect(range(0, 6))->mapWithKeys(fn ($i) => [$start->addDays($i)->toDateString() => ['orders' => 0, 'sales' => 0]]);
+        if ($first->isSameDay($last)) {
+            $first = $last->subDays(6);
+        }
+        $unit = $first->diffInDays($last) > 61 ? 'month' : 'day';
+        $keyOf = fn (CarbonImmutable $d) => $unit === 'month' ? $d->format('Y-m') : $d->toDateString();
 
-        Order::whereBetween('created_at', [$start->utc(), $day->endOfDay()->utc()])
+        $buckets = collect();
+        for ($d = $unit === 'month' ? $first->startOfMonth() : $first->startOfDay(); $d->lessThanOrEqualTo($last); $d = $unit === 'month' ? $d->addMonth() : $d->addDay()) {
+            $buckets[$keyOf($d)] = ['orders' => 0, 'sales' => 0];
+        }
+
+        Order::whereBetween('created_at', [$first->startOfDay()->utc(), $last->endOfDay()->utc()])
             ->where('status', '!=', OrderStatus::Cancelled)
             ->get(['created_at', 'subtotal'])
-            ->each(function (Order $o) use (&$days, $tz) {
-                $key = $o->created_at->copy()->setTimezone($tz)->toDateString();
-                if ($days->has($key)) {
-                    $row = $days[$key];
-                    $days[$key] = ['orders' => $row['orders'] + 1, 'sales' => $row['sales'] + $o->subtotal];
+            ->each(function (Order $o) use (&$buckets, $keyOf) {
+                $key = $keyOf(CarbonImmutable::instance($o->created_at)->setTimezone(config('kumpra.dashboard.timezone')));
+                if ($buckets->has($key)) {
+                    $row = $buckets[$key];
+                    $buckets[$key] = ['orders' => $row['orders'] + 1, 'sales' => $row['sales'] + $o->subtotal];
                 }
             });
 
-        return $days->map(fn ($row, $date) => ['date' => $date, ...$row])->values()->all();
+        return [$unit, $buckets->map(fn ($row, $date) => ['date' => $date, ...$row])->values()->all()];
     }
 }

@@ -52,6 +52,11 @@ export interface AdminReview {
 
 export interface Dashboard {
   date: string;
+  /** Période affichée (un seul jour : from = to = date). */
+  from: string;
+  to: string;
+  /** Graphique : un point par jour, ou par mois (« 2026-12 ») pour une longue période. */
+  series_unit: 'day' | 'month';
   today: { orders: number; cancelled: number; sales: number; delivery_fees: number; commission: number; delivered: number; failed: number; cash_collected: number };
   now: { waiting_seller: number; to_assign: number; on_the_way: number; cash_in_hand: number; pending_shops: number; pending_products: number; low_reviews: number };
   late: { order_id: number; reference: string; status: OrderStatus; total: number; reason: 'seller' | 'assign' | 'delivery'; since: string; minutes: number }[];
