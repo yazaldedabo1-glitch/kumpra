@@ -78,6 +78,11 @@ class S {
       'kea': 'Balor ka igual ku kil ku no ta spera. Konfirma ku kliente antis di kontinua.',
       'fr': 'Le montant diffère de celui attendu. Vérifiez avec le client avant de continuer.',
     },
+    'prepaid_hint': {
+      'pt': 'O cliente já pagou. Não receba dinheiro: entregue a encomenda e confirme.',
+      'kea': 'Kliente dja paga. Ka bu risibi dinheru: intrega kumanda i konfirma.',
+      'fr': 'Le client a déjà payé. Ne prenez pas d\'argent : remettez la commande et confirmez.',
+    },
     'confirm_delivery': {'pt': 'Confirmar entrega', 'kea': 'Konfirma intrega', 'fr': 'Confirmer la livraison'},
     'confirm': {'pt': 'Confirmar', 'kea': 'Konfirma', 'fr': 'Confirmer'},
     'cancel': {'pt': 'Cancelar', 'kea': 'Kansela', 'fr': 'Annuler'},

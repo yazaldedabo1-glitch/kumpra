@@ -128,6 +128,24 @@ void main() {
     expect(state.cash.cashInHand, 113000);
   });
 
+  testWidgets('commande déjà payée : aucun montant à saisir', (tester) async {
+    final state = demoState();
+    await signIn(tester, state);
+
+    await tester.tap(find.text('KMP-9XK31B'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('deliver')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('prepaid')), findsOneWidget);
+    expect(find.byKey(const Key('cash')), findsNothing);
+    await tester.tap(find.byKey(const Key('confirm_deliver')));
+    await tester.pumpAndSettle();
+
+    final d = state.find(2)!;
+    expect(d.status, DeliveryStatus.delivered);
+    expect(d.cashCollected, 0);
+  });
+
   testWidgets('échec avec motif libre', (tester) async {
     final state = demoState();
     await signIn(tester, state);

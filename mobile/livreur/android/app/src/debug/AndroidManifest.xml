@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Version de test seulement : autorise http:// pour joindre le serveur lancé sur le PC
+         par le wifi (docs/essai-bout-en-bout.md). La version publiée reste en HTTPS uniquement. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

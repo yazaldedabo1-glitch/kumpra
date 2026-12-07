@@ -230,6 +230,26 @@ class _DeliverSheetState extends State<_DeliverSheet> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context).s;
+    // déjà payé (Orange Money…) : rien à compter, on confirme seulement la remise du colis
+    if (widget.expected == 0) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.verified, color: K.verde),
+            const SizedBox(width: 8),
+            Expanded(child: Text(s.t('already_paid'), key: const Key('prepaid'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 6),
+          Text(s.t('prepaid_hint'), style: const TextStyle(color: K.cinza)),
+          const SizedBox(height: 16),
+          FilledButton(key: const Key('confirm_deliver'), onPressed: () => Navigator.pop(context, 0), child: Text(s.t('confirm'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
+        ]),
+      );
+    }
     final differs = _value != null && _value != widget.expected;
     final canConfirm = _value != null && (!differs || _checked);
 
