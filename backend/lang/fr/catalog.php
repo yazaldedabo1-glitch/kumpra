@@ -2,6 +2,8 @@
 
 return [
     'product_submitted' => 'Produit enregistré. Il sera publié après vérification par l\'équipe Kumpra.',
+    'admin_shop_not_verified' => 'La boutique doit être validée avant de lui ajouter des produits.',
+    'product_published' => 'Produit publié.',
     'shop_not_verified' => 'Votre boutique doit être validée avant d\'ajouter des produits.',
     'invalid_transition' => 'Action impossible : le produit est à l\'état « :status ».',
     'category_not_empty' => 'Cette catégorie contient encore des produits ou des sous-catégories.',

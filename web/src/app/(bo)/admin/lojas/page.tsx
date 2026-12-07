@@ -29,6 +29,7 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: P
               <p className="small">{s.neighborhood} · {s.phone}{s.whatsapp ? ` · WhatsApp ${s.whatsapp}` : ''}{s.owner ? ` · ${tl(l, 'owner')} ${s.owner.name ?? s.owner.phone}` : ''}</p>
               {s.description && <p className="small muted">{s.description}</p>}
               {s.status_reason && <p className="small">{tl(l, 'reason')} {s.status_reason}</p>}
+              {s.status === 'verified' && <p><Link className="btn btn-outline btn-sm" href={`${path}/${s.id}`}>{tb(l, 'shop_products')}</Link></p>}
               <form action={reviewShop} className="bo-inline">
                 <Back path={status ? `${path}?status=${status}` : path} />
                 <input type="hidden" name="id" value={s.id} />

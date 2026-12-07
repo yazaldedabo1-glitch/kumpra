@@ -53,7 +53,8 @@ class ProductController extends Controller
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'slug' => $this->uniqueSlug($data['name']),
-                'status' => ($data['draft'] ?? false) ? ProductStatus::Draft : ProductStatus::PendingReview,
+                'status' => ($data['draft'] ?? false) ? ProductStatus::Draft : $this->submittedStatus(),
+                'published_at' => ($data['draft'] ?? false) || ! $this->byAdmin() ? null : now(),
             ]);
             $this->syncVariants($product, $data['variants']);
 
@@ -61,7 +62,7 @@ class ProductController extends Controller
         });
 
         return (new ProductResource($product->load(['variants', 'images', 'category'])))
-            ->additional(['message' => __('catalog.product_submitted')])
+            ->additional(['message' => __($this->byAdmin() ? 'catalog.product_published' : 'catalog.product_submitted')])
             ->response()
             ->setStatusCode(201);
     }
@@ -78,17 +79,22 @@ class ProductController extends Controller
         DB::transaction(function () use ($product, $data) {
             $product->fill(collect($data)->only(self::REVIEWED_FIELDS)->all());
 
-            $needsReview = $product->isDirty(self::REVIEWED_FIELDS)
+            $needsReview = ! $this->byAdmin()
+                && $product->isDirty(self::REVIEWED_FIELDS)
                 && in_array($product->status, [ProductStatus::Active, ProductStatus::Rejected], true);
 
             if (array_key_exists('draft', $data)) {
-                $product->status = $data['draft'] ? ProductStatus::Draft : ProductStatus::PendingReview;
-            } elseif ($needsReview || $product->status === ProductStatus::Rejected) {
+                $product->status = $data['draft'] ? ProductStatus::Draft : $this->submittedStatus();
+            } elseif ($needsReview || ($product->status === ProductStatus::Rejected && ! $this->byAdmin())) {
                 $product->status = ProductStatus::PendingReview;
             }
 
             if ($product->status !== ProductStatus::Rejected) {
                 $product->rejection_reason = null;
+            }
+
+            if ($product->status === ProductStatus::Active) {
+                $product->published_at ??= now();
             }
 
             $product->save();
@@ -111,7 +117,19 @@ class ProductController extends Controller
         return response()->noContent();
     }
 
-    private function shop(Request $request): Shop
+    /** Vrai quand l'admin agit pour le compte d'une boutique : pas de passage en modération. */
+    protected function byAdmin(): bool
+    {
+        return false;
+    }
+
+    /** Statut d'un produit soumis (non brouillon). */
+    private function submittedStatus(): ProductStatus
+    {
+        return $this->byAdmin() ? ProductStatus::Active : ProductStatus::PendingReview;
+    }
+
+    protected function shop(Request $request): Shop
     {
         $shop = $request->user()->shops()->first();
 
@@ -120,7 +138,7 @@ class ProductController extends Controller
         return $shop;
     }
 
-    private function authorizeProduct(Request $request, Product $product): void
+    protected function authorizeProduct(Request $request, Product $product): void
     {
         abort_unless($product->shop_id === $this->shop($request)->id, 404);
     }

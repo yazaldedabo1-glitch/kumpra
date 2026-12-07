@@ -80,13 +80,27 @@ export async function saveShop(f: FormData) {
 /** Fichiers choisis dans un champ « file » (un champ vide envoie un fichier sans nom ni contenu). */
 const files = (f: FormData, key: string) => f.getAll(key).filter((v): v is File => v instanceof File && v.size > 0).slice(0, 8);
 
+/**
+ * Produits saisis par le vendeur, ou par l'admin pour le compte d'une boutique (_scope=admin).
+ * L'API vérifie le rôle : ce champ choisit seulement les adresses à appeler.
+ */
+const productScope = (f: FormData) => {
+  const admin = str(f, '_scope') === 'admin';
+  return {
+    api: admin ? '/admin/products' : '/seller/products',
+    create: admin ? `/admin/shops/${Number(str(f, 'shop_id'))}/products` : '/seller/products',
+    page: admin ? '/admin/produtos' : '/vendedor/produtos',
+    list: admin ? `/admin/lojas/${Number(str(f, 'shop_id'))}` : '/vendedor/produtos',
+  };
+};
+
 /** Envoie les photos une par une ; renvoie le premier message d'erreur, s'il y en a un. */
-async function sendPhotos(productId: number | string, photos: File[]): Promise<string | null> {
+async function sendPhotos(base: string, productId: number | string, photos: File[]): Promise<string | null> {
   for (const photo of photos) {
     const data = new FormData();
     data.set('image', photo);
     try {
-      await api('POST', `/seller/products/${productId}/images`, data);
+      await api('POST', `${base}/${Number(productId)}/images`, data);
     } catch (e) {
       if (e instanceof ApiError) return e.firstMessage;
       throw e;
@@ -97,6 +111,7 @@ async function sendPhotos(productId: number | string, photos: File[]): Promise<s
 
 export async function saveProduct(f: FormData) {
   const id = str(f, 'id');
+  const scope = productScope(f);
   const body = {
     name: str(f, 'name'),
     description: str(f, 'description') || null,
@@ -105,27 +120,28 @@ export async function saveProduct(f: FormData) {
     variants: parseVariants(f),
   };
   if (id) {
-    await run(f, () => api('PUT', `/seller/products/${id}`, body));
+    await run(f, () => api('PUT', `${scope.api}/${Number(id)}`, body));
     return;
   }
   // nouveau produit : création, puis photos choisies dans le même formulaire, puis sa fiche (section Fotos)
   let created: { data: { id: number } };
   try {
-    created = await api('POST', '/seller/products', body);
+    created = await api('POST', scope.create, body);
   } catch (e) {
     if (e instanceof ApiError) redirect(withMsg(back(f), 'erro', e.firstMessage));
     throw e;
   }
-  const problem = await sendPhotos(created.data.id, files(f, 'photos'));
-  const page = `/vendedor/produtos/${created.data.id}`;
-  revalidatePath('/vendedor/produtos');
+  const problem = await sendPhotos(scope.api, created.data.id, files(f, 'photos'));
+  const page = `${scope.page}/${created.data.id}`;
+  revalidatePath(scope.list);
   redirect(`${withMsg(page, problem ? 'erro' : 'ok', problem ?? '1')}#fotos`);
 }
 
 export async function uploadImage(f: FormData) {
   const photos = files(f, 'image');
+  const scope = productScope(f);
   await run(f, async () => {
-    const problem = await sendPhotos(str(f, 'id'), photos);
+    const problem = await sendPhotos(scope.api, str(f, 'id'), photos);
     if (problem) throw new ApiError(422, problem);
   });
 }

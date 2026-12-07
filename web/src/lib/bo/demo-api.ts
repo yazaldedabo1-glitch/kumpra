@@ -367,6 +367,38 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     if (shop.status === 'verified') { shop.verified_at = now(); const owner = users.find((u) => u.id === shopOwner[shop.id]); if (owner && owner.role === 'customer') owner.role = 'seller'; }
     return { data: shop };
   }
+  // produits saisis par l'admin pour le compte d'une boutique (publiés sans modération)
+  if ((r = m(/^\/admin\/shops\/(\d+)$/)) && method === 'GET') {
+    need('admin');
+    const shop = shops.find((s) => s.id === Number(r![1])) ?? fail(404, 'Loja não encontrada.');
+    return { data: { ...shop, owner: users.find((u) => u.id === shopOwner[shop.id]) } };
+  }
+  if ((r = m(/^\/admin\/shops\/(\d+)\/products$/))) {
+    need('admin');
+    const shop = shops.find((s) => s.id === Number(r![1])) ?? fail(404, 'Loja não encontrada.');
+    if (method === 'GET') return page(products.filter((p) => p.shop_id === shop.id).reverse());
+    if (method === 'POST') {
+      if (shop.status !== 'verified') fail(403, 'A loja tem de ser aprovada antes de lhe adicionar produtos.');
+      const p = productFromBody(body, { id: nextId++, shop_id: shop.id, slug: String(body.name).toLowerCase().replace(/\W+/g, '-'), images: [] });
+      if (p.status !== 'draft') p.status = 'active';
+      products.push(p);
+      return { data: p };
+    }
+  }
+  if ((r = m(/^\/admin\/products\/(\d+)$/))) {
+    need('admin');
+    const i = products.findIndex((p) => p.id === Number(r![1]));
+    if (i < 0) fail(404, 'Produto não encontrado.');
+    if (method === 'GET') return { data: { ...products[i], shop: { id: products[i].shop_id, name: shops.find((s) => s.id === products[i].shop_id)?.name ?? '', neighborhood: null } } };
+    if (method === 'PUT') { products[i] = productFromBody(body, products[i]); if (products[i].status !== 'draft') products[i].status = 'active'; return { data: products[i] }; }
+  }
+  if ((r = m(/^\/admin\/products\/(\d+)\/images$/)) && method === 'POST') {
+    need('admin');
+    const p = products.find((x) => x.id === Number(r![1])) ?? fail(404, 'Produto não encontrado.');
+    if (p.images.length >= 8) fail(422, 'Máximo 8 fotos por produto.', 'image');
+    p.images.push({ id: nextId++, url: '/icon.png', thumb_url: '/icon.png' });
+    return { data: p };
+  }
   if (route === '/admin/products' && method === 'GET') {
     const st = params.get('status');
     return page(products.filter((p) => !st || p.status === st).map((p) => ({ ...p, shop: { id: p.shop_id, name: shops.find((s) => s.id === p.shop_id)?.name ?? '', neighborhood: null } })));
