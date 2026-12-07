@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { api, locale, requireUser } from '@/lib/bo/api.ts';
 import { tb } from '@/lib/bo/i18n.ts';
 import { attributesLabel } from '@/lib/bo/forms.ts';
@@ -13,6 +14,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const path = '/admin/produtos';
   return (
     <Shell user={user} locale={l} area="admin" path={path} title={tb(l, 'pending_products')} flash={flash}>
+      <p><Link className="btn btn-primary" href="/admin/produtos/novo">{tb(l, 'new_product')}</Link></p>
       {data.length === 0 && <p className="muted">{tb(l, 'nothing_here')}</p>}
       <div className="bo-list">
         {data.map((p) => (

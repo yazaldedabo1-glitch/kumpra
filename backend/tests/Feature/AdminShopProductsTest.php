@@ -98,4 +98,14 @@ class AdminShopProductsTest extends TestCase
         Sanctum::actingAs($verified->owner);
         $this->postJson("/api/v1/admin/shops/{$verified->id}/products", $this->payload())->assertForbidden();
     }
+
+    public function test_admin_lists_verified_shops_for_the_shop_picker(): void
+    {
+        Shop::factory()->verified()->count(25)->create();
+        Shop::factory()->create();
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson('/api/v1/admin/shops?status=verified&per_page=200')->assertOk()->assertJsonCount(25, 'data');
+        $this->getJson('/api/v1/admin/shops?per_page=500')->assertJsonValidationErrors('per_page');
+    }
 }

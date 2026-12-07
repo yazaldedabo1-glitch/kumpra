@@ -5,10 +5,11 @@ import { saveProduct, uploadImage } from '@/app/(bo)/actions.ts';
 import { Back } from './Shell.tsx';
 
 /** Produit saisi par l'admin pour le compte d'une boutique : publié sans passer par la vérification. */
-export type AdminScope = { shopId: number };
+export type AdminScope = { shopId?: number; shops?: { id: number; name: string }[] };
 
 function ScopeFields({ admin }: { admin?: AdminScope }) {
-  return admin ? <><input type="hidden" name="_scope" value="admin" /><input type="hidden" name="shop_id" value={admin.shopId} /></> : null;
+  if (!admin) return null;
+  return <><input type="hidden" name="_scope" value="admin" />{admin.shopId && !admin.shops ? <input type="hidden" name="shop_id" value={admin.shopId} /> : null}</>;
 }
 
 // Formulaire produit sans JavaScript : lignes de variantes existantes + 3 lignes vides.
@@ -19,6 +20,14 @@ export function ProductForm({ locale: l, categories, product, path, admin }: { l
       <Back path={path} />
       <ScopeFields admin={admin} />
       {product && <input type="hidden" name="id" value={product.id} />}
+      {admin?.shops && !product && (
+        <label>{tb(l, 'shop')}
+          <select name="shop_id" defaultValue={admin.shopId ?? ''} required>
+            <option value="" disabled>{tb(l, 'choose_shop')}</option>
+            {admin.shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+      )}
       <label>{tb(l, 'name')}<input name="name" defaultValue={product?.name} required minLength={2} maxLength={150} /></label>
       <label>{tb(l, 'category')}
         <select name="category_id" defaultValue={product?.category?.id} required>
