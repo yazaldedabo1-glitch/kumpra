@@ -105,4 +105,36 @@ class AdminDashboardTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
         $this->getJson('/api/v1/admin/dashboard')->assertForbidden();
     }
+
+    public function test_admin_filters_figures_by_date_range(): void
+    {
+        $this->order(OrderStatus::Confirmed, '2026-11-30 10:00:00', 5000, 500); // avant la période
+        $this->order(OrderStatus::Confirmed, '2026-12-01 10:00:00', 10000, 1000);
+        $this->order(OrderStatus::Delivered, '2026-12-03 10:00:00', 20000, 2000);
+        $this->order(OrderStatus::Cancelled, '2026-12-04 10:00:00', 7000, 700);
+        $this->order(OrderStatus::Confirmed, '2026-12-06 10:00:00', 40000, 4000); // après la période
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $data = $this->getJson('/api/v1/admin/dashboard?from=2026-12-01&to=2026-12-05')->assertOk()->json('data');
+
+        $this->assertSame(['2026-12-01', '2026-12-05', '2026-12-05'], [$data['from'], $data['to'], $data['date']]);
+        $this->assertSame(3, $data['today']['orders']);
+        $this->assertSame(1, $data['today']['cancelled']);
+        $this->assertSame(30000, $data['today']['sales']);
+        $this->assertSame(3000, $data['today']['commission']);
+        // graphique : un point par jour de la période
+        $this->assertSame('day', $data['series_unit']);
+        $this->assertSame(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'], array_column($data['week'], 'date'));
+        $this->assertSame([10000, 0, 20000, 0, 0], array_column($data['week'], 'sales'));
+
+        // longue période : un point par mois
+        $year = $this->getJson('/api/v1/admin/dashboard?from=2026-01-01&to=2026-12-31')->assertOk()->json('data');
+        $this->assertSame('month', $year['series_unit']);
+        $this->assertCount(12, $year['week']);
+        $this->assertSame(['date' => '2026-12', 'orders' => 3, 'sales' => 70000], $year['week'][11]);
+
+        $this->getJson('/api/v1/admin/dashboard?from=2026-12-05&to=2026-12-01')->assertUnprocessable();
+        $this->getJson('/api/v1/admin/dashboard?from=2025-01-01&to=2026-12-31')->assertUnprocessable()->assertJsonPath('errors.to.0', 'O período não pode passar de um ano.');
+        $this->getJson('/api/v1/admin/dashboard?from=2026-12-01')->assertUnprocessable();
+    }
 }

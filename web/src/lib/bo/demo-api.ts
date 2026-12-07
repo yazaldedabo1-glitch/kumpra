@@ -106,14 +106,16 @@ function adminOrder(o: DemoOrder): AdminOrder {
 }
 
 /** Même calcul que l'API (Admin\\DashboardController), sur les commandes de démonstration ; Bissau = UTC. */
-function demoDashboard(date: string | null): Dashboard {
-  const day = date ?? new Date().toISOString().slice(0, 10);
-  const sameDay = (iso: string | null) => !!iso && iso.slice(0, 10) === day;
+function demoDashboard(date: string | null, fromParam: string | null = null, toParam: string | null = null): Dashboard {
+  const today = new Date().toISOString().slice(0, 10);
+  const [from, to] = fromParam && toParam ? [fromParam, toParam] : [date ?? today, date ?? today];
+  const day = to;
+  const inRange = (iso: string | null) => !!iso && iso.slice(0, 10) >= from && iso.slice(0, 10) <= to;
   const kept = orders.filter((o) => o.status !== 'cancelled');
   const sub = (o: DemoOrder) => o.items.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.line_total, 0);
-  const placed = orders.filter((o) => sameDay(o.created_at));
+  const placed = orders.filter((o) => inRange(o.created_at));
   const keptToday = placed.filter((o) => o.status !== 'cancelled');
-  const deliveredToday = orders.filter((o) => o.delivery?.status === 'delivered' && sameDay(o.delivery.delivered_at));
+  const deliveredToday = orders.filter((o) => o.delivery?.status === 'delivered' && inRange(o.delivery.delivered_at));
   const minutes = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 60_000);
   const late: Dashboard['late'] = [];
   for (const o of orders) {
@@ -123,13 +125,25 @@ function demoDashboard(date: string | null): Dashboard {
       late.push({ order_id: 0, reference: o.reference, status: o.status, total: sub(o) + o.delivery_fee, reason, since: o.created_at, minutes: minutes(o.created_at) });
     }
   }
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.parse(`${day}T00:00:00Z`) - (6 - i) * 86_400_000).toISOString().slice(0, 10);
-    const list = kept.filter((o) => o.created_at.slice(0, 10) === d);
-    return { date: d, orders: list.length, sales: list.reduce((s, o) => s + sub(o), 0) };
+  // graphique : 7 derniers jours pour un jour, chaque jour jusqu'à 62 jours, chaque mois au-delà
+  const DAY = 86_400_000;
+  const start = from === to ? Date.parse(`${to}T00:00:00Z`) - 6 * DAY : Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  const unit: Dashboard['series_unit'] = (end - start) / DAY > 61 ? 'month' : 'day';
+  const keys: string[] = [];
+  for (let t = start; t <= end; t += DAY) {
+    const k = new Date(t).toISOString().slice(0, unit === 'month' ? 7 : 10);
+    if (keys.at(-1) !== k) keys.push(k);
+  }
+  const week = keys.map((k) => {
+    const list = kept.filter((o) => o.created_at.startsWith(k) && o.created_at.slice(0, 10) >= new Date(start).toISOString().slice(0, 10) && o.created_at.slice(0, 10) <= to);
+    return { date: k, orders: list.length, sales: list.reduce((s, o) => s + sub(o), 0) };
   });
   return {
     date: day,
+    from,
+    to,
+    series_unit: unit,
     today: {
       orders: placed.length, cancelled: placed.length - keptToday.length,
       sales: keptToday.reduce((s, o) => s + sub(o), 0), delivery_fees: keptToday.reduce((s, o) => s + o.delivery_fee, 0),
@@ -330,7 +344,7 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     payouts.splice(i, 1);
     return null;
   }
-  if (route === '/admin/dashboard' && method === 'GET') return { data: demoDashboard(params.get('date')) };
+  if (route === '/admin/dashboard' && method === 'GET') return { data: demoDashboard(params.get('date'), params.get('from'), params.get('to')) };
   if (route === '/admin/shops' && method === 'GET') {
     const st = params.get('status');
     return page(shops.filter((s) => !st || s.status === st).map((s) => ({ ...s, owner: users.find((u) => u.id === shopOwner[s.id]) })));

@@ -6,6 +6,23 @@ import { fcfa } from '@/lib/format.ts';
 import { type Flash, Shell, Stat } from '@/components/bo/Shell.tsx';
 
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const isDate = (v?: string): v is string => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '');
+/** Dernier jour du mois « 2026-12 ». */
+const monthEnd = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/** Raccourcis de période (Bissau = UTC : la date du jour est la date UTC). */
+function presets(today: string): { key: BoKey; href: string; from: string; to: string }[] {
+  const month = today.slice(0, 7);
+  const lastMonth = shift(`${month}-01`, -1).slice(0, 7);
+  return [
+    { key: 'day_title', href: '/admin', from: today, to: today },
+    { key: 'range_yesterday', href: `/admin?dia=${shift(today, -1)}`, from: shift(today, -1), to: shift(today, -1) },
+    { key: 'range_7', href: `/admin?de=${shift(today, -6)}&ate=${today}`, from: shift(today, -6), to: today },
+    { key: 'range_30', href: `/admin?de=${shift(today, -29)}&ate=${today}`, from: shift(today, -29), to: today },
+    { key: 'range_month', href: `/admin?de=${month}-01&ate=${today}`, from: `${month}-01`, to: today },
+    { key: 'range_last_month', href: `/admin?de=${lastMonth}-01&ate=${monthEnd(lastMonth)}`, from: `${lastMonth}-01`, to: monthEnd(lastMonth) },
+  ];
+}
 
 /** « 45 min », « 3 h », « 2 d » : durée courte et lisible pour les retards. */
 function duration(minutes: number): string {
@@ -20,24 +37,51 @@ const LATE: Record<Dashboard['late'][number]['reason'], { key: BoKey; status: st
   delivery: { key: 'late_delivery', status: 'out_for_delivery' },
 };
 
-/** Tableau admin du jour : chiffres de la journée, travail en attente, retards et tendance sur 7 jours. */
-export default async function AdminHome({ searchParams }: { searchParams: Promise<Flash & { dia?: string }> }) {
+/**
+ * Tableau admin : chiffres d'un jour (?dia=) ou d'une période (?de=…&ate=…), travail en attente,
+ * retards et graphique des ventes.
+ */
+export default async function AdminHome({ searchParams }: { searchParams: Promise<Flash & { dia?: string; de?: string; ate?: string }> }) {
   const user = await requireUser(['admin']);
   const [l, query] = [await locale(), await searchParams];
-  const asked = /^\d{4}-\d{2}-\d{2}$/.test(query.dia ?? '') ? query.dia : undefined;
-  const { data: d } = await api<{ data: Dashboard }>('GET', `/admin/dashboard${asked ? `?date=${asked}` : ''}`);
-  const isToday = !asked || asked === new Date().toISOString().slice(0, 10);
-  const dateLabel = new Date(`${d.date}T12:00:00Z`).toLocaleDateString(l === 'fr' ? 'fr-FR' : 'pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = new Date().toISOString().slice(0, 10);
+  // période : deux dates (dans n'importe quel ordre) ; une seule date ou deux fois la même : un jour
+  let [from, to] = isDate(query.de) && isDate(query.ate) ? [query.de, query.ate].sort() : [undefined, undefined];
+  const single = from === undefined || from === to ? (from ?? (isDate(query.dia) ? query.dia : isDate(query.de) ? query.de : isDate(query.ate) ? query.ate : undefined)) : undefined;
+  if (from === to) [from, to] = [undefined, undefined];
+  const qs = from && to ? `?from=${from}&to=${to}` : single ? `?date=${single}` : '';
+  const { data: d } = await api<{ data: Dashboard }>('GET', `/admin/dashboard${qs}`);
+  const range = d.from !== d.to;
+  const isToday = !range && d.date === today;
+  const loc = l === 'fr' ? 'fr-FR' : 'pt-PT';
+  const fmt = (date: string, opts: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00:00Z`).toLocaleDateString(loc, opts);
+  const dateLabel = range
+    ? `${fmt(d.from, { day: 'numeric', month: 'short', year: d.from.slice(0, 4) === d.to.slice(0, 4) ? undefined : 'numeric' })} – ${fmt(d.to, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' });
   const maxSales = Math.max(1, ...d.week.map((w) => w.sales));
+  const monthly = d.series_unit === 'month';
+  const chartTitle = !range ? tb(l, 'week_title') : tb(l, monthly ? 'period_months' : 'period_days');
 
   return (
     <Shell user={user} locale={l} area="admin" path="/admin" title={isToday ? tb(l, 'day_title') : dateLabel} flash={query}>
-      <nav className="bo-daynav">
-        <span className="muted">{dateLabel}</span>
-        <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, -1)}`}>{tb(l, 'day_previous')}</Link>
-        {!isToday && <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, 1)}`}>{tb(l, 'day_next')}</Link>}
-        {!isToday && <Link className="btn btn-primary btn-sm" href="/admin">{tb(l, 'day_today')}</Link>}
-      </nav>
+      <form className="bo-range" method="get" action="/admin">
+        <label>{tb(l, 'range_from')} <input type="date" name="de" defaultValue={d.from} max={today} required /></label>
+        <label>{tb(l, 'range_to')} <input type="date" name="ate" defaultValue={d.to} max={today} required /></label>
+        <button className="btn btn-primary btn-sm" type="submit">{tb(l, 'range_apply')}</button>
+        <span className="bo-range-presets">
+          {presets(today).map((p) => (
+            <Link key={p.key} href={p.href} className={`btn btn-sm ${p.from === d.from && p.to === d.to ? 'btn-primary' : 'btn-outline'}`}>{tb(l, p.key)}</Link>
+          ))}
+        </span>
+      </form>
+      {!range && (
+        <nav className="bo-daynav">
+          <span className="muted">{dateLabel}</span>
+          <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, -1)}`}>{tb(l, 'day_previous')}</Link>
+          {!isToday && <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, 1)}`}>{tb(l, 'day_next')}</Link>}
+          {!isToday && <Link className="btn btn-primary btn-sm" href="/admin">{tb(l, 'day_today')}</Link>}
+        </nav>
+      )}
 
       <h2>{tb(l, 'to_handle')}</h2>
       <div className="bo-stats">
@@ -65,7 +109,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <h2>{tb(l, 'day_figures')}</h2>
+      <h2>{range ? `${tb(l, 'period_figures')} · ${dateLabel}` : tb(l, 'day_figures')}</h2>
       <div className="bo-stats">
         <Stat label={tb(l, 'd_orders')} value={d.today.orders} hint={d.today.cancelled ? tf(l, 'd_cancelled', { n: d.today.cancelled }) : undefined} />
         <Stat label={tb(l, 'd_sales')} value={fcfa(d.today.sales)} />
@@ -76,11 +120,16 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       </div>
 
       <section className="bo-card">
-        <h2>{tb(l, 'week_title')}</h2>
+        <h2>{chartTitle}</h2>
         <div className="bo-week">
           {d.week.map((w) => (
-            <Link key={w.date} href={`/admin?dia=${w.date}`} className={`bo-week-row${w.date === d.date ? ' current' : ''}`} style={{ textDecoration: 'none' }}>
-              <span>{new Date(`${w.date}T12:00:00Z`).toLocaleDateString(l === 'fr' ? 'fr-FR' : 'pt-PT', { weekday: 'short', day: 'numeric' })}</span>
+            <Link
+              key={w.date}
+              href={monthly ? `/admin?de=${w.date}-01&ate=${monthEnd(w.date) < today ? monthEnd(w.date) : today}` : `/admin?dia=${w.date}`}
+              className={`bo-week-row${!range && w.date === d.date ? ' current' : ''}`}
+              style={{ textDecoration: 'none' }}
+            >
+              <span>{monthly ? fmt(`${w.date}-15`, { month: 'long', year: 'numeric' }) : fmt(w.date, { weekday: 'short', day: 'numeric', month: range ? 'short' : undefined })}</span>
               <span className="bo-week-bar"><span style={{ width: `${Math.round((w.sales / maxSales) * 100)}%` }} /></span>
               <span className="small">{fcfa(w.sales)} · {tf(l, 'week_orders', { n: w.orders })}</span>
             </Link>

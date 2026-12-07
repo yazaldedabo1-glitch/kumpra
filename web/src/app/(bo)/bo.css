@@ -42,6 +42,10 @@ a.bo-stat:hover { border-color: var(--verde); }
 .bo-stat-hint { font-size: 12px; color: var(--cinza); }
 .bo-stat.alert { border-color: var(--caju); box-shadow: inset 4px 0 0 var(--caju); }
 .bo-stat.alert .bo-stat-value { color: #8A4B00; }
+.bo-range { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin: -6px 0 12px; }
+.bo-range label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.bo-range input[type="date"] { width: auto; min-height: 36px; padding: 6px 10px; }
+.bo-range-presets { display: flex; gap: 6px; flex-wrap: wrap; }
 .bo-daynav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: -6px 0 16px; }
 .bo-late { display: grid; gap: 8px; }
 .bo-late a { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; text-decoration: none; background: #fff; }
