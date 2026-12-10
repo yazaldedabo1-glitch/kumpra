@@ -38,7 +38,20 @@ export interface AdminOrder {
   cancellation_reason: string | null; created_at: string;
 }
 
-export interface Courier extends User { active_deliveries: number; cash_in_hand: number }
+export interface Courier extends User {
+  active_deliveries: number; cash_in_hand: number;
+  zones?: string[]; to_collect?: number; delivered_today?: number; last_activity_at?: string | null;
+}
+/** Fiche admin d'un livreur. */
+export interface CourierDetail extends User {
+  is_active: boolean;
+  stats: { active: number; to_collect: number; cash_in_hand: number; delivered_today: number; delivered_7d: number; delivered_total: number; failed_total: number; avg_minutes: number | null };
+  zones: { neighborhood: string; count: number }[];
+  active: { id: number; reference: string; status: DeliveryStatus; neighborhood: string; landmark: string; phone: string; latitude: number | null; longitude: number | null;
+    payment_method: string; cash_to_collect: number; shops: string[]; assigned_at: string | null; picked_up_at: string | null }[];
+  history: { id: number; reference: string; status: DeliveryStatus; neighborhood: string; cash_to_collect: number; cash_collected: number | null;
+    reconciled_at: string | null; failure_reason: string | null; at: string | null }[];
+}
 
 export interface CashDelivery {
   id: number; order_reference: string; cash_to_collect: number; cash_collected: number | null; delivered_at: string | null;

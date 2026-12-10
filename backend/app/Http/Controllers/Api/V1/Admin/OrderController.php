@@ -62,15 +62,6 @@ class OrderController extends Controller
     }
 
     /** Livreurs actifs avec le cash qu'ils détiennent encore. */
-    public function couriers(): array
-    {
-        return User::where('role', UserRole::Courier)->where('is_active', true)->get()->map(fn (User $courier) => [
-            ...(new UserResource($courier))->resolve(),
-            'active_deliveries' => $courier->deliveries()->whereIn('status', [DeliveryStatus::Assigned, DeliveryStatus::PickedUp])->count(),
-            'cash_in_hand' => (int) $courier->deliveries()->where('status', DeliveryStatus::Delivered)->whereNull('cash_reconciled_at')->sum('cash_collected'),
-        ])->all();
-    }
-
     /** Crée un livreur (ou promeut un compte existant) ; il se connecte avec son numéro et le code reçu. */
     public function storeCourier(Request $request): JsonResponse
     {

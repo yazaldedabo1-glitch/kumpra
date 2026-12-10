@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\CourierController as AdminCourierController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\PayoutController as AdminPayoutController;
@@ -113,7 +114,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
             Route::post('/orders/{order}/assign', [AdminOrderController::class, 'assign']);
             Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel']);
-            Route::get('/couriers', [AdminOrderController::class, 'couriers']);
+            Route::get('/couriers', [AdminCourierController::class, 'index']);
+            Route::get('/couriers/{courier}', [AdminCourierController::class, 'show']);
             Route::post('/couriers', [AdminOrderController::class, 'storeCourier']);
             Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
             Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
