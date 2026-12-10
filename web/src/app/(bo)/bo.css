@@ -118,3 +118,11 @@ input[type=file] { padding: 8px; }
   .bo-report { font-size: 10px; }
   .bo-scroll { overflow: visible; }
 }
+
+/* livreurs */
+.bo-table td.num { text-align: right; white-space: nowrap; }
+.bo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bo-run { border-top: 1px solid var(--linha); padding: 10px 0; }
+.bo-run:first-child { border-top: 0; padding-top: 0; }
+.bo-run p { margin: 4px 0; }
+.bo-run header { gap: 8px; justify-content: flex-start; }

@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -448,11 +448,48 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     return demoReport(r[1], params);
   }
   if (route === '/admin/couriers' && method === 'GET') {
-    return users.filter((u) => u.role === 'courier').map((u): Courier => ({
-      ...u,
-      active_deliveries: orders.filter((o) => o.delivery?.courier_id === u.id && ['assigned', 'picked_up'].includes(o.delivery.status)).length,
-      cash_in_hand: orders.filter((o) => o.delivery?.courier_id === u.id && o.delivery.status === 'delivered' && !o.delivery.reconciled).reduce((s, o) => s + (o.delivery!.cash_collected ?? 0), 0),
-    }));
+    need('admin');
+    return users.filter((u) => u.role === 'courier').map((u): Courier => {
+      const active = orders.filter((o) => o.delivery?.courier_id === u.id && ['assigned', 'picked_up'].includes(o.delivery.status));
+      const zones = [...new Set(active.map((o) => o.neighborhood))];
+      return {
+        ...u,
+        active_deliveries: active.length, zones,
+        to_collect: active.reduce((t, o) => t + o.items.reduce((s, i) => s + i.line_total, 0) + o.delivery_fee, 0),
+        delivered_today: orders.filter((o) => o.delivery?.courier_id === u.id && o.delivery.status === 'delivered' && o.delivery.delivered_at?.slice(0, 10) === now().slice(0, 10)).length,
+        cash_in_hand: orders.filter((o) => o.delivery?.courier_id === u.id && o.delivery.status === 'delivered' && !o.delivery.reconciled).reduce((s, o) => s + (o.delivery!.cash_collected ?? 0), 0),
+        last_activity_at: orders.filter((o) => o.delivery?.courier_id === u.id).map((o) => o.delivery!.delivered_at ?? o.created_at).sort().pop() ?? null,
+      };
+    }).sort((a, b) => b.active_deliveries - a.active_deliveries);
+  }
+  if ((r = m(/^\/admin\/couriers\/(\d+)$/)) && method === 'GET') {
+    need('admin');
+    const u = users.find((x) => x.id === Number(r![1]) && x.role === 'courier') ?? fail(404, 'Estafeta não encontrado.');
+    const mine = orders.filter((o) => o.delivery?.courier_id === u.id);
+    const active = mine.filter((o) => ['assigned', 'picked_up'].includes(o.delivery!.status));
+    const done = mine.filter((o) => ['delivered', 'failed'].includes(o.delivery!.status));
+    const due = (o: DemoOrder) => o.items.reduce((s, i) => s + i.line_total, 0) + o.delivery_fee;
+    const zoneCount = active.reduce<Record<string, number>>((z, o) => ({ ...z, [o.neighborhood]: (z[o.neighborhood] ?? 0) + 1 }), {});
+    const today = now().slice(0, 10);
+    const detail: CourierDetail = {
+      ...u, is_active: true,
+      stats: {
+        active: active.length, to_collect: active.reduce((t, o) => t + due(o), 0),
+        cash_in_hand: done.filter((o) => o.delivery!.status === 'delivered' && !o.delivery!.reconciled).reduce((t, o) => t + (o.delivery!.cash_collected ?? 0), 0),
+        delivered_today: done.filter((o) => o.delivery!.status === 'delivered' && o.delivery!.delivered_at?.slice(0, 10) === today).length,
+        delivered_7d: done.filter((o) => o.delivery!.status === 'delivered').length,
+        delivered_total: done.filter((o) => o.delivery!.status === 'delivered').length,
+        failed_total: done.filter((o) => o.delivery!.status === 'failed').length,
+        avg_minutes: done.length ? 48 : null,
+      },
+      zones: Object.entries(zoneCount).sort((a, b) => b[1] - a[1]).map(([neighborhood, count]) => ({ neighborhood, count })),
+      active: active.map((o) => ({ id: o.delivery!.id, reference: o.reference, status: o.delivery!.status, neighborhood: o.neighborhood, landmark: o.landmark, phone: o.phone,
+        latitude: null, longitude: null, payment_method: 'cash_on_delivery', cash_to_collect: due(o),
+        shops: [...new Set(o.items.map((i) => shops.find((x) => x.id === i.shop_id)?.name ?? ''))], assigned_at: o.created_at, picked_up_at: o.delivery!.status === 'picked_up' ? o.created_at : null })),
+      history: done.map((o) => ({ id: o.delivery!.id, reference: o.reference, status: o.delivery!.status, neighborhood: o.neighborhood, cash_to_collect: due(o),
+        cash_collected: o.delivery!.cash_collected, reconciled_at: o.delivery!.reconciled ? o.delivery!.delivered_at : null, failure_reason: null, at: o.delivery!.delivered_at })),
+    };
+    return { data: detail };
   }
   if (route === '/admin/couriers' && method === 'POST') {
     const phone = `+245${String(body.phone ?? '').replace(/\D/g, '').slice(-9)}`;
