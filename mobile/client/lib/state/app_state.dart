@@ -83,6 +83,9 @@ class AppState extends ChangeNotifier {
   final List<PlacedOrder> orders = [];
   ClientUser? user;
 
+  /// Produits gardés « pour plus tard », les derniers ajoutés d'abord (copie sur le téléphone, synchronisée avec le compte).
+  final List<Product> favorites = [];
+
   /// Clé d'idempotence de la commande en cours : gardée jusqu'au succès pour qu'un nouvel essai ne crée pas de doublon.
   String? _pendingKey;
 
@@ -109,6 +112,15 @@ class AppState extends ChangeNotifier {
       }
     } catch (_) {
       cart.clear();
+    }
+    try {
+      final f = store.read('favorites');
+      if (f != null) {
+        final shops = <int, Shop>{};
+        favorites.addAll([for (final raw in jsonDecode(f) as List) productFromJson(Map<String, dynamic>.from(raw as Map), shops)]);
+      }
+    } catch (_) {
+      favorites.clear();
     }
     try {
       final u = store.read('session');
@@ -138,6 +150,7 @@ class AppState extends ChangeNotifier {
     store.write('cart', jsonEncode([
       for (final l in cart) {'product': productToJson(l.product), 'variant_id': l.variant.id, 'quantity': l.quantity},
     ]));
+    store.write('favorites', jsonEncode([for (final p in favorites) productToJson(p)]));
     final token = repository.sessionToken;
     store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name}));
   }
@@ -147,6 +160,7 @@ class AppState extends ChangeNotifier {
     user = await repository.verifyCode(phone, code, name: name);
     notifyListeners();
     unawaited(registerDevice());
+    unawaited(syncFavorites());
     await loadOrders();
   }
 
@@ -170,6 +184,78 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // hors ligne : on garde la liste connue
     }
+  }
+
+  bool isFavorite(Product p) => favorites.any((f) => f.id == p.id);
+
+  /// Ajoute ou retire un favori tout de suite sur le téléphone ; le compte suit quand le réseau le permet.
+  /// Renvoie true si le produit est maintenant en favori.
+  bool toggleFavorite(Product p) {
+    final on = !isFavorite(p);
+    favorites.removeWhere((f) => f.id == p.id);
+    if (on) favorites.insert(0, p);
+    notifyListeners();
+    if (signedIn) unawaited(repository.setFavorite(p.id, on).catchError((_) {}));
+    return on;
+  }
+
+  /// Remet favoris et stock à jour : avec un compte, envoie les favoris du téléphone puis relit ceux du compte ;
+  /// sinon, relit chaque produit (un produit retiré de la vente disparaît).
+  Future<void> syncFavorites() async {
+    try {
+      if (signedIn) {
+        final remote = await repository.favorites();
+        final missing = favorites.where((f) => !remote.any((r) => r.id == f.id)).toList();
+        for (final p in missing) {
+          try {
+            await repository.setFavorite(p.id, true);
+          } on ApiFailure catch (e) {
+            if (e.status != 404) rethrow; // 404 : plus en vente, on l'oublie
+            favorites.removeWhere((f) => f.id == p.id);
+          }
+        }
+        final fresh = missing.isEmpty ? remote : await repository.favorites();
+        favorites
+          ..clear()
+          ..addAll(fresh);
+      } else {
+        for (final p in List.of(favorites.take(30))) {
+          try {
+            updateProduct(await repository.product(p.slug), notify: false);
+          } on ApiFailure catch (e) {
+            if (e.status == 404) favorites.removeWhere((f) => f.id == p.id);
+            if (e.message == 'network') break;
+          }
+        }
+      }
+      notifyListeners();
+    } on ApiFailure catch (e) {
+      if (e.status == 401) _sessionExpired();
+    } catch (_) {
+      // hors ligne : on garde la copie du téléphone
+    }
+  }
+
+  /// Produit relu au serveur : met à jour sa copie dans les favoris et le stock des lignes du panier.
+  void updateProduct(Product fresh, {bool notify = true}) {
+    var changed = false;
+    final i = favorites.indexWhere((f) => f.id == fresh.id);
+    if (i >= 0) {
+      favorites[i] = fresh;
+      changed = true;
+    }
+    for (var j = 0; j < cart.length; j++) {
+      final line = cart[j];
+      if (line.product.id != fresh.id) continue;
+      final v = fresh.variants.where((v) => v.id == line.variant.id).firstOrNull;
+      if (v == null) continue;
+      // même objet boutique que les autres lignes : le panier regroupe par boutique
+      final product = Product(id: fresh.id, slug: fresh.slug, name: fresh.name, description: fresh.description, categoryId: fresh.categoryId,
+          shop: line.product.shop, variants: fresh.variants, photos: fresh.photos, rating: fresh.rating, ratingCount: fresh.ratingCount);
+      cart[j] = CartLine(product: product, variant: v, quantity: line.quantity);
+      changed = true;
+    }
+    if (changed && notify) notifyListeners();
   }
 
   void setLocale(String value) {

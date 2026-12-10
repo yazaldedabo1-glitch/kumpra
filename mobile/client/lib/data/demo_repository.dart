@@ -88,6 +88,22 @@ class DemoRepository implements Repository {
         .toList();
   }
 
+  /// Favoris du compte de démonstration (en mémoire).
+  final List<int> _favorites = [];
+
+  @override
+  Future<Product> product(String slug) async =>
+      _products.firstWhere((p) => p.slug == slug, orElse: () => throw ApiFailure('not_found', status: 404));
+
+  @override
+  Future<List<Product>> favorites() async => [for (final id in _favorites.reversed) ..._products.where((p) => p.id == id)];
+
+  @override
+  Future<void> setFavorite(int productId, bool favorite) async {
+    _favorites.remove(productId);
+    if (favorite) _favorites.add(productId);
+  }
+
   static const demoCode = '123456';
 
   final Map<String, PlacedOrder> _placed = {};

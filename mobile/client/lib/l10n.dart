@@ -104,6 +104,24 @@ class S {
     'ask_whatsapp': {'pt': 'Perguntar no WhatsApp', 'kea': 'Punta na WhatsApp', 'fr': 'Demander sur WhatsApp'},
     'added': {'pt': 'Adicionado ao carrinho', 'kea': 'Pui ja na karinhu', 'fr': 'Ajouté au panier'},
     'out_of_stock': {'pt': 'Esgotado', 'kea': 'Kaba ja', 'fr': 'Épuisé'},
+    'stock_left': {'pt': 'Só restam {n}', 'kea': 'So {n} ki sobra', 'fr': 'Plus que {n}'},
+    'stock_in': {'pt': 'Em stock: {n}', 'kea': 'Tene {n}', 'fr': 'En stock : {n}'},
+    'stock_live': {'pt': 'Stock atualizado agora', 'kea': 'Stock atualizadu gosi', 'fr': 'Stock mis à jour à l’instant'},
+    'favorites': {'pt': 'Favoritos', 'kea': 'Favoritus', 'fr': 'Favoris'},
+    'favorite_add': {'pt': 'Guardar para depois', 'kea': 'Guarda pa dipus', 'fr': 'Garder pour plus tard'},
+    'favorite_remove': {'pt': 'Tirar dos favoritos', 'kea': 'Tira na favoritus', 'fr': 'Retirer des favoris'},
+    'favorite_added': {'pt': 'Guardado nos favoritos', 'kea': 'Guardadu na favoritus', 'fr': 'Ajouté aux favoris'},
+    'favorite_removed': {'pt': 'Tirado dos favoritos', 'kea': 'Tiradu na favoritus', 'fr': 'Retiré des favoris'},
+    'favorites_empty': {
+      'pt': 'Ainda sem favoritos. Toque no coração de um produto para o guardar para depois.',
+      'kea': 'Inda ka tene favoritu. Toka na korson di un produtu pa guarda-l pa dipus.',
+      'fr': 'Pas encore de favoris. Touchez le cœur d’un produit pour le garder pour plus tard.',
+    },
+    'favorites_sync_note': {
+      'pt': 'Entre com o seu número para encontrar os favoritos noutro telemóvel.',
+      'kea': 'Entra ku bu numeru pa odja bu favoritus na utru telefoni.',
+      'fr': 'Connectez-vous pour retrouver vos favoris sur un autre téléphone.',
+    },
     'cart_empty': {'pt': 'O seu carrinho está vazio.', 'kea': 'Bu karinhu sta limpu.', 'fr': 'Votre panier est vide.'},
     'see_products': {'pt': 'Ver produtos', 'kea': 'Odja produtus', 'fr': 'Voir les produits'},
     'multi_seller_note': {
@@ -189,6 +207,9 @@ class S {
   };
 
   String t(String key) => _t[key]?[locale] ?? _t[key]?['pt'] ?? key;
+
+  /// Texte avec valeurs : tf('stock_left', {'n': 3}) → « Só restam 3 ».
+  String tf(String key, Map<String, Object> values) => t(key).replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => '${values[m[1]] ?? m[0]}');
 
   /// Message d'erreur : code connu traduit, sinon le texte (déjà traduit) du serveur.
   String error(Object e) {

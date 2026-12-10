@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'favorites_screen.dart';
 import 'product_screen.dart';
 
 /// Écran 1 « Início » : recherche, confiance, catégories, meilleures ventes.
@@ -76,6 +77,18 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               const KumpraLogo(),
               const Spacer(),
+              IconButton(
+                key: const Key('open_favorites'),
+                tooltip: s.t('favorites'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesScreen())),
+                icon: Badge(
+                  isLabelVisible: app.favorites.isNotEmpty,
+                  label: Text('${app.favorites.length}'),
+                  backgroundColor: K.caju,
+                  textColor: K.noite,
+                  child: const Icon(Icons.favorite_border, color: Colors.white),
+                ),
+              ),
               const Icon(Icons.place_outlined, color: Colors.white, size: 16),
               const SizedBox(width: 2),
               const Text('Bissau', style: TextStyle(color: Colors.white, fontSize: 12)),
@@ -201,6 +214,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     for (final p in _products)
                       ProductCard(
                         product: p,
+                        favorite: app.isFavorite(p),
+                        onFavorite: () => toggleFavoriteWithNotice(context, p),
+                        outOfStockLabel: s.t('out_of_stock'),
                         categoryKey: _categoryKey(p.categoryId),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                           builder: (_) => ProductScreen(product: p, categoryName: _categories.where((c) => c.id == p.categoryId).firstOrNull?.name(app.locale) ?? '', categoryKey: _categoryKey(p.categoryId)),

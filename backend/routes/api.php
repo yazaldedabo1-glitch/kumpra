@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ReviewController;
@@ -69,6 +70,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/reviews', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/devices', [DeviceController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/devices', [DeviceController::class, 'destroy']);
+        Route::get('/favorites', [FavoriteController::class, 'index']);
+        Route::post('/favorites', [FavoriteController::class, 'store'])->middleware('throttle:60,1');
+        Route::delete('/favorites/{product}', [FavoriteController::class, 'destroy'])->whereNumber('product');
 
         // espace vendeur : tout utilisateur connecté peut demander l'ouverture d'une boutique
         Route::prefix('seller')->group(function () {

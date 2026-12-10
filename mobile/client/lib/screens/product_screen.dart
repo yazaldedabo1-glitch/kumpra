@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
@@ -5,6 +7,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'favorites_screen.dart';
 
 /// Écran 2 « Ficha de produto ».
 class ProductScreen extends StatefulWidget {
@@ -19,20 +22,66 @@ class ProductScreen extends StatefulWidget {
 }
 
 class _ProductScreenState extends State<ProductScreen> {
-  late Variant _variant = widget.product.variants.firstWhere((v) => v.stock > 0, orElse: () => widget.product.variants.first);
+  /// Produit affiché, relu au serveur à l'ouverture puis toutes les 30 secondes (stock en temps réel).
+  late Product _product = widget.product;
+  late Variant _variant = _product.variants.firstWhere((v) => v.stock > 0, orElse: () => _product.variants.first);
   int _photo = 0;
   late final Future<List<Review>> _reviews = AppScope.of(context).repository.reviews(widget.product.slug).catchError((_) => <Review>[]);
+  Timer? _timer;
+  bool _fresh = false;
+
+  static const refreshEvery = Duration(seconds: 30);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    _timer = Timer.periodic(refreshEvery, (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    final app = AppScope.of(context);
+    try {
+      final fresh = await app.repository.product(widget.product.slug);
+      if (!mounted || fresh.variants.isEmpty) return;
+      app.updateProduct(fresh);
+      setState(() {
+        _product = fresh;
+        _fresh = true;
+        final same = fresh.variants.where((v) => v.id == _variant.id).firstOrNull;
+        _variant = same != null && same.stock > 0 ? same : fresh.variants.firstWhere((v) => v.stock > 0, orElse: () => same ?? fresh.variants.first);
+      });
+    } catch (_) {
+      // hors ligne : on garde le dernier stock connu
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.s;
-    final p = widget.product;
+    final p = _product;
+    final favorite = app.isFavorite(p);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.categoryName),
-        actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.share_outlined), tooltip: 'Partilhar')],
+        actions: [
+          IconButton(
+            key: const Key('favorite'),
+            onPressed: () => toggleFavoriteWithNotice(context, p),
+            icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: favorite ? K.terra : null),
+            tooltip: s.t(favorite ? 'favorite_remove' : 'favorite_add'),
+          ),
+          IconButton(onPressed: () {}, icon: const Icon(Icons.share_outlined), tooltip: 'Partilhar'),
+        ],
       ),
       body: ListView(
         children: [
@@ -101,6 +150,8 @@ class _ProductScreenState extends State<ProductScreen> {
                     ],
                   ],
                 ),
+                const SizedBox(height: 4),
+                _StockLine(stock: _variant.stock, fresh: _fresh, s: s),
                 const SizedBox(height: 10),
                 if (p.variants.length > 1)
                   Wrap(
@@ -236,6 +287,33 @@ class _ProductScreenState extends State<ProductScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Stock de la variante choisie : épuisé, presque épuisé (5 ou moins) ou quantité disponible.
+class _StockLine extends StatelessWidget {
+  const _StockLine({required this.stock, required this.fresh, required this.s});
+
+  final int stock;
+  final bool fresh;
+  final S s;
+
+  @override
+  Widget build(BuildContext context) {
+    final (text, color, icon) = stock <= 0
+        ? (s.t('out_of_stock'), K.terra, Icons.block)
+        : stock <= 5
+            ? (s.tf('stock_left', {'n': stock}), K.terra, Icons.local_fire_department_outlined)
+            : (s.tf('stock_in', {'n': stock}), K.verde, Icons.inventory_2_outlined);
+    return Row(key: const Key('stock'), children: [
+      Icon(icon, size: 16, color: color),
+      const SizedBox(width: 4),
+      Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+      if (fresh) ...[
+        const SizedBox(width: 8),
+        Flexible(child: Text('· ${s.t('stock_live')}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.cinza, fontSize: 11))),
+      ],
+    ]);
   }
 }
 

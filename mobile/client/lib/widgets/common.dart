@@ -152,11 +152,18 @@ class Steps extends StatelessWidget {
 }
 
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product, required this.categoryKey, required this.onTap});
+  const ProductCard({super.key, required this.product, required this.categoryKey, required this.onTap, this.favorite, this.onFavorite, this.outOfStockLabel});
 
   final Product product;
   final String categoryKey;
   final VoidCallback onTap;
+
+  /// Cœur « pour plus tard » sur la photo (absent si null).
+  final bool? favorite;
+  final VoidCallback? onFavorite;
+
+  /// Libellé « Esgotado » posé sur la photo quand plus rien n'est en stock.
+  final String? outOfStockLabel;
 
   /// Hauteur d'une carte : photo + quatre lignes de texte, selon la taille de police du téléphone.
   static double height(BuildContext context) => 104 + 18 + MediaQuery.textScalerOf(context).scale(84);
@@ -171,7 +178,25 @@ class ProductCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(height: 104, child: PhotoPlaceholder(icon: categoryIcon(categoryKey))),
+          SizedBox(
+            height: 104,
+            child: Stack(fit: StackFit.expand, children: [
+              PhotoPlaceholder(icon: categoryIcon(categoryKey)),
+              if (!product.inStock)
+                Positioned(left: 6, bottom: 6, child: _StockTag(text: outOfStockLabel ?? '', color: K.terra)),
+              if (favorite != null)
+                Positioned(
+                  right: 2,
+                  top: 2,
+                  child: IconButton(
+                    key: Key('fav_${product.id}'),
+                    onPressed: onFavorite,
+                    icon: Icon(favorite! ? Icons.favorite : Icons.favorite_border, color: favorite! ? K.terra : K.cinza),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.85), minimumSize: const Size(36, 36), padding: EdgeInsets.zero),
+                  ),
+                ),
+            ]),
+          ),
           Padding(
             padding: const EdgeInsets.all(8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -192,6 +217,22 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StockTag extends StatelessWidget {
+  const _StockTag({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => text.isEmpty
+      ? const SizedBox.shrink()
+      : Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+          child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+        );
 }
 
 /// Étoiles de note (1 à 5) ; avec [onTap], les étoiles se touchent pour noter.
