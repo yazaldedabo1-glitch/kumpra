@@ -30,6 +30,7 @@ const dict = {
   shops: d('Lojas', 'Lojas', 'Boutiques'),
   reports: d('Relatórios', 'Relatoriu', 'Rapports'),
   promotions: d('Promoções', 'Promoson', 'Promotions'),
+  categories_nav: d('Categorias', 'Kategorias', 'Catégories'),
   couriers: d('Estafetas', 'Estafetas', 'Livreurs'),
   cash: d('Caixa', 'Kaxa', 'Caisse'),
   reviews: d('Avaliações', 'Avaliasons', 'Avis'),
@@ -261,6 +262,25 @@ const dict = {
   promo_save: d('Guardar a promoção', 'Guarda promoson', 'Enregistrer la bannière'),
   promo_none: d('Ainda não há promoções. Crie a primeira abaixo.', 'Inda ka tene promoson. Kria purmeru na baxu.', 'Aucune bannière pour l’instant. Créez la première ci-dessous.'),
   promo_cancel_edit: d('Nova em vez de editar', 'Novu en bes di muda', 'Nouvelle au lieu de modifier'),
+
+  // catégories (menu de l'app et du site)
+  cat_title: d('Categorias', 'Kategorias', 'Catégories'),
+  cat_hint: d('Dois níveis: categorias principais (coluna da esquerda na aplicação) e subcategorias. A ordem aqui é a ordem do menu.', 'Dus nivel: kategorias prinsipal (kolona di skerda na aplikason) ku subkategorias. Orden li i orden di menu.', 'Deux niveaux : catégories principales (colonne de gauche dans l’app) et sous-catégories. L’ordre ici est celui du menu.'),
+  cat_new: d('Nova categoria', 'Novu kategoria', 'Nouvelle catégorie'),
+  cat_edit: d('Editar categoria', 'Muda kategoria', 'Modifier la catégorie'),
+  cat_name_pt: d('Nome em português', 'Nomi na purtuges', 'Nom en portugais'),
+  cat_name_kea: d('Nome em kriol', 'Nomi na kriol', 'Nom en kriol'),
+  cat_name_fr: d('Nome em francês', 'Nomi na franses', 'Nom en français'),
+  cat_parent: d('Dentro de', 'Dentru di', 'Dans'),
+  cat_top: d('— Categoria principal —', '— Kategoria prinsipal —', '— Catégorie principale —'),
+  cat_icon: d('Ícone', 'Ikoni', 'Icône'),
+  cat_products: d('{n} produtos', '{n} produtus', '{n} produits'),
+  cat_sub_count: d('{n} subcategorias', '{n} subkategorias', '{n} sous-catégories'),
+  cat_up: d('Subir', 'Subi', 'Monter'),
+  cat_down: d('Descer', 'Disi', 'Descendre'),
+  cat_add_sub: d('+ Subcategoria', '+ Subkategoria', '+ Sous-catégorie'),
+  cat_delete_hint: d('Só se pode apagar uma categoria vazia. Senão, desative-a: desaparece da aplicação e do site.', 'So kategoria baziu ki pudi padjadu. Sinon, desativa el: i ta disparsi di aplikason ku site.', 'On ne peut supprimer qu’une catégorie vide. Sinon, désactivez-la : elle disparaît de l’app et du site.'),
+  cat_save: d('Guardar a categoria', 'Guarda kategoria', 'Enregistrer la catégorie'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

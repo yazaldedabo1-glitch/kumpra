@@ -55,11 +55,23 @@ class _StripesPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Icône d'une catégorie : clé choisie par l'admin, ou slug des catégories de départ.
 IconData categoryIcon(String key) => switch (key) {
       'phone' || 'telemoveis' => Icons.smartphone_outlined,
       'moda' => Icons.checkroom_outlined,
       'beleza' || 'cosmeticos' => Icons.spa_outlined,
-      _ => Icons.blender_outlined,
+      'casa' || 'eletrodomesticos' => Icons.blender_outlined,
+      'cozinha' => Icons.soup_kitchen_outlined,
+      'comida' => Icons.local_grocery_store_outlined,
+      'bebe' => Icons.child_friendly_outlined,
+      'desporto' => Icons.sports_soccer_outlined,
+      'informatica' => Icons.laptop_outlined,
+      'ferramentas' => Icons.build_outlined,
+      'livros' => Icons.menu_book_outlined,
+      'auto' => Icons.directions_car_outlined,
+      'saude' => Icons.medical_services_outlined,
+      'presentes' => Icons.card_giftcard_outlined,
+      _ => Icons.category_outlined,
     };
 
 class Pill extends StatelessWidget {

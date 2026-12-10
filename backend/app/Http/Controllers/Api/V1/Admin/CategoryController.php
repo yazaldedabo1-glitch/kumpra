@@ -11,19 +11,22 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Dashboard admin : gestion des catégories (noms en pt, kriol et fr). */
 class CategoryController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
-        return CategoryResource::collection(Category::orderBy('parent_id')->orderBy('position')->get());
+        return CategoryResource::collection(Category::withCount('products')->orderBy('parent_id')->orderBy('position')->orderBy('id')->get());
     }
 
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, null);
         $data['slug'] ??= $this->uniqueSlug($data['name']['pt']);
+        // nouvelle catégorie : à la fin de son niveau
+        $data['position'] ??= (int) Category::where('parent_id', $data['parent_id'] ?? null)->max('position') + 1;
 
         return (new CategoryResource(Category::create($data)))->response()->setStatusCode(201);
     }
@@ -32,6 +35,13 @@ class CategoryController extends Controller
     {
         $data = $this->validated($request, $category);
         abort_if(isset($data['parent_id']) && in_array($data['parent_id'], $category->descendantIds()), 422, __('catalog.category_cycle'));
+        // deux niveaux seulement (menu de l'app) : une catégorie qui a des sous-catégories reste principale
+        if (! empty($data['parent_id']) && $category->children()->exists()) {
+            throw ValidationException::withMessages(['parent_id' => __('catalog.category_two_levels')]);
+        }
+        if (array_key_exists('name', $data)) {
+            $data['name'] = array_filter($data['name'] + $category->name, fn ($v) => $v !== null && $v !== '');
+        }
 
         $category->update($data);
 
@@ -56,8 +66,9 @@ class CategoryController extends Controller
             'name.kea' => ['nullable', 'string', 'max:100'],
             'name.fr' => ['nullable', 'string', 'max:100'],
             'slug' => ['sometimes', 'string', 'alpha_dash', 'max:100', Rule::unique('categories')->ignore($category)],
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'icon' => ['nullable', 'string', 'max:50'],
+            // le parent doit être une catégorie principale (deux niveaux)
+            'parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
+            'icon' => ['nullable', Rule::in(Category::ICONS)],
             'position' => ['sometimes', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);

@@ -229,3 +229,41 @@ export async function toggleBanner(f: FormData) {
 export async function deleteBanner(f: FormData) {
   await run(f, () => api('DELETE', `/admin/banners/${Number(str(f, 'id'))}`));
 }
+
+// --- catégories ---
+export async function saveCategory(f: FormData) {
+  const id = str(f, 'id');
+  const icon = str(f, 'icon');
+  const body = {
+    name: { pt: str(f, 'name_pt'), kea: str(f, 'name_kea') || null, fr: str(f, 'name_fr') || null },
+    parent_id: Number(str(f, 'parent_id')) || null,
+    icon: icon || null,
+  };
+  await run(f, () => api(id ? 'PATCH' : 'POST', id ? `/admin/categories/${Number(id)}` : '/admin/categories', body));
+}
+
+export async function toggleCategory(f: FormData) {
+  await run(f, () => api('PATCH', `/admin/categories/${Number(str(f, 'id'))}`, { is_active: str(f, 'active') === '1' }));
+}
+
+export async function deleteCategory(f: FormData) {
+  await run(f, () => api('DELETE', `/admin/categories/${Number(str(f, 'id'))}`));
+}
+
+/** Monte ou descend une catégorie parmi ses sœurs : les positions sont renumérotées 0, 1, 2… */
+export async function moveCategory(f: FormData) {
+  const id = Number(str(f, 'id'));
+  const step = str(f, 'dir') === 'up' ? -1 : 1;
+  await run(f, async () => {
+    const { data } = await api<{ data: { id: number; parent_id: number | null; position: number }[] }>('GET', '/admin/categories');
+    const me = data.find((c) => c.id === id);
+    if (!me) return;
+    const siblings = data.filter((c) => c.parent_id === me.parent_id).sort((a, b) => a.position - b.position || a.id - b.id);
+    const i = siblings.indexOf(me), j = i + step;
+    if (j < 0 || j >= siblings.length) return;
+    [siblings[i], siblings[j]] = [siblings[j], siblings[i]];
+    for (const [position, c] of siblings.entries()) {
+      if (c.position !== position) await api('PATCH', `/admin/categories/${c.id}`, { position });
+    }
+  });
+}

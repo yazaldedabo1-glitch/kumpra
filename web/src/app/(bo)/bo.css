@@ -137,3 +137,18 @@ input[type=file] { padding: 8px; }
 .bo-form label.bo-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .bo-form label.bo-check input { width: auto; min-width: 0; flex: none; }
 .bo-form input[type=color] { width: 64px; height: 40px; padding: 2px; }
+
+/* catégories */
+.bo-cat { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; }
+.bo-cat.sub { margin-left: 28px; border-top: 1px solid var(--linha); }
+.bo-cat-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--verde-claro); color: var(--verde-escuro); display: grid; place-items: center; flex: none; }
+.bo-cat.sub .bo-cat-icon { width: 30px; height: 30px; background: #F1ECDF; }
+.bo-cat-name { display: grid; flex: 1; min-width: 180px; }
+.bo-cat .bo-inline form { display: contents; }
+.bo-cat-add { margin: 4px 0 0 70px; }
+.bo-icon-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.bo-form .bo-icon-pick label { display: block; cursor: pointer; position: relative; }
+.bo-icon-pick input { position: absolute; opacity: 0; width: 0; }
+.bo-icon-pick span { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--linha); display: grid; place-items: center; color: var(--verde-escuro); background: #fff; }
+.bo-icon-pick input:checked + span { border-color: var(--verde); background: var(--verde-claro); }
+.bo-icon-pick input:focus-visible + span { outline: 2px solid var(--caju); }

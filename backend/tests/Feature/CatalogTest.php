@@ -196,6 +196,33 @@ class CatalogTest extends TestCase
         $this->deleteJson("/api/v1/admin/categories/{$id}")->assertStatus(409);
     }
 
+    public function test_admin_builds_two_level_menu_with_icons_and_order(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $food = $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'Alimentação'], 'icon' => 'comida'])->assertCreated()->json('data');
+        $kids = $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'Bebé'], 'icon' => 'bebe'])->json('data');
+        $this->assertGreaterThan($food['position'], $kids['position']); // ajoutée à la fin
+
+        $rice = $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'Arroz e cereais'], 'parent_id' => $food['id']])->assertCreated()->json('data');
+        // pas de troisième niveau, pas d'icône inconnue
+        $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'Arroz basmati'], 'parent_id' => $rice['id']])->assertJsonValidationErrors('parent_id');
+        $this->postJson('/api/v1/admin/categories', ['name' => ['pt' => 'X'], 'icon' => '🍚'])->assertJsonValidationErrors('icon');
+        $this->patchJson("/api/v1/admin/categories/{$food['id']}", ['parent_id' => $kids['id']])->assertJsonValidationErrors('parent_id');
+
+        // ordre : Bebé avant Alimentação ; traduction kriol ajoutée sans perdre le portugais
+        $this->patchJson("/api/v1/admin/categories/{$kids['id']}", ['position' => 0])->assertOk();
+        $this->patchJson("/api/v1/admin/categories/{$food['id']}", ['name' => ['kea' => 'Kumida']])->assertOk()->assertJsonPath('data.names.pt', 'Alimentação');
+
+        $this->getJson('/api/v1/categories')
+            ->assertJsonPath('data.0.slug', 'bebe')
+            ->assertJsonPath('data.1.icon', 'comida')
+            ->assertJsonPath('data.1.children.0.slug', 'arroz-e-cereais');
+
+        $this->product(['category_id' => $rice['id']]);
+        $this->getJson('/api/v1/admin/categories')->assertJsonFragment(['slug' => 'arroz-e-cereais', 'products_count' => 1]);
+    }
+
     public function test_search_matches_category_names_and_hides_suspended_shops(): void
     {
         $phones = Category::factory()->create(['name' => ['pt' => 'Telemóveis', 'fr' => 'Téléphones']]);

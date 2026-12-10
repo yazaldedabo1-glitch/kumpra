@@ -9,4 +9,5 @@ return [
     'category_not_empty' => 'Cette catégorie contient encore des produits ou des sous-catégories.',
     'category_cycle' => 'Une catégorie ne peut pas être placée dans une de ses sous-catégories.',
     'too_many_images' => 'Maximum :max photos par produit.',
+    'category_two_levels' => 'Deux niveaux seulement : une catégorie qui a des sous-catégories ne peut pas être placée dans une autre.',
 ];

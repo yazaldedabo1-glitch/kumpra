@@ -11,6 +11,9 @@ class Category extends Model
 {
     use HasFactory;
 
+    /** Icônes dessinées connues du site et des apps (l'admin en choisit une). */
+    public const ICONS = ['phone', 'moda', 'beleza', 'casa', 'cozinha', 'comida', 'bebe', 'desporto', 'informatica', 'ferramentas', 'livros', 'auto', 'saude', 'presentes', 'outros'];
+
     protected $fillable = [
         'parent_id',
         'name',

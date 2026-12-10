@@ -9,4 +9,5 @@ return [
     'category_not_empty' => 'Esta categoria ainda contém produtos ou subcategorias.',
     'category_cycle' => 'Uma categoria não pode ficar dentro de uma das suas subcategorias.',
     'too_many_images' => 'Máximo de :max fotos por produto.',
+    'category_two_levels' => 'Só dois níveis: uma categoria com subcategorias não pode ficar dentro de outra.',
 ];
