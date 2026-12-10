@@ -37,6 +37,12 @@ abstract class Repository {
   /// Enregistre le téléphone pour les notifications push (jeton FCM).
   Future<void> registerDevice(String token);
 
+  /// Nom et e-mail du compte (le téléphone reste l'identifiant de connexion).
+  Future<ClientUser> updateProfile({String? name, String? email});
+
+  /// Ferme le compte : données personnelles effacées sur le serveur, session terminée.
+  Future<void> deleteAccount();
+
   /// Jeton de session à garder sur le téléphone (null si déconnecté).
   String? get sessionToken;
 

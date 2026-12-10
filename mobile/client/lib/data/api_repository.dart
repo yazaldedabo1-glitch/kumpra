@@ -176,7 +176,19 @@ class ApiRepository implements Repository {
     });
     _token = data['token'] as String;
     final user = data['user'] as Map;
-    return ClientUser(phone: user['phone'] as String, name: user['name'] as String?);
+    return ClientUser(phone: user['phone'] as String, name: user['name'] as String?, email: user['email'] as String?);
+  }
+
+  @override
+  Future<ClientUser> updateProfile({String? name, String? email}) async {
+    final user = (await _send('PATCH', '/me', body: {'name': name, 'email': email}))['data'] as Map;
+    return ClientUser(phone: user['phone'] as String, name: user['name'] as String?, email: user['email'] as String?);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _send('DELETE', '/me');
+    _token = null;
   }
 
   @override

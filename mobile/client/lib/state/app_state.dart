@@ -86,6 +86,10 @@ class AppState extends ChangeNotifier {
   /// Produits gardés « pour plus tard », les derniers ajoutés d'abord (copie sur le téléphone, synchronisée avec le compte).
   final List<Product> favorites = [];
 
+  /// Produits consultés récemment (sur le téléphone seulement), les derniers d'abord.
+  final List<Product> recent = [];
+  static const maxRecent = 20;
+
   /// Clé d'idempotence de la commande en cours : gardée jusqu'au succès pour qu'un nouvel essai ne crée pas de doublon.
   String? _pendingKey;
 
@@ -123,11 +127,20 @@ class AppState extends ChangeNotifier {
       favorites.clear();
     }
     try {
+      final r = store.read('recent');
+      if (r != null) {
+        final shops = <int, Shop>{};
+        recent.addAll([for (final raw in jsonDecode(r) as List) productFromJson(Map<String, dynamic>.from(raw as Map), shops)]);
+      }
+    } catch (_) {
+      recent.clear();
+    }
+    try {
       final u = store.read('session');
       if (u != null) {
         final j = Map<String, dynamic>.from(jsonDecode(u) as Map);
         repository.resumeSession(j['token'] as String);
-        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?);
+        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?, email: j['email'] as String?);
       }
     } catch (_) {}
   }
@@ -151,8 +164,9 @@ class AppState extends ChangeNotifier {
       for (final l in cart) {'product': productToJson(l.product), 'variant_id': l.variant.id, 'quantity': l.quantity},
     ]));
     store.write('favorites', jsonEncode([for (final p in favorites) productToJson(p)]));
+    store.write('recent', jsonEncode([for (final p in recent) productToJson(p)]));
     final token = repository.sessionToken;
-    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name}));
+    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email}));
   }
   bool get signedIn => user != null;
 
@@ -169,6 +183,36 @@ class AppState extends ChangeNotifier {
     _deviceToken = null;
     user = null;
     orders.clear();
+    notifyListeners();
+  }
+
+  /// Fiche ouverte : le produit passe en tête des « Vistos recentemente ».
+  void addRecent(Product p) {
+    recent.removeWhere((r) => r.id == p.id);
+    recent.insert(0, p);
+    if (recent.length > maxRecent) recent.removeRange(maxRecent, recent.length);
+    notifyListeners();
+  }
+
+  void clearRecent() {
+    recent.clear();
+    notifyListeners();
+  }
+
+  Future<void> updateProfile({String? name, String? email}) async {
+    user = await repository.updateProfile(name: name, email: email);
+    notifyListeners();
+  }
+
+  /// Ferme le compte sur le serveur puis oublie tout ce qui est personnel sur le téléphone.
+  Future<void> closeAccount() async {
+    await repository.deleteAccount();
+    _deviceToken = null;
+    user = null;
+    orders.clear();
+    favorites.clear();
+    recent.clear();
+    address = null;
     notifyListeners();
   }
 
@@ -244,6 +288,8 @@ class AppState extends ChangeNotifier {
       favorites[i] = fresh;
       changed = true;
     }
+    final r = recent.indexWhere((p) => p.id == fresh.id);
+    if (r >= 0) recent[r] = fresh;
     for (var j = 0; j < cart.length; j++) {
       final line = cart[j];
       if (line.product.id != fresh.id) continue;

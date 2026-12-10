@@ -11,7 +11,10 @@ import 'payment_screen.dart';
 
 /// Écran 4 « Local de entrega » : point GPS + bairro + ponto de referência + téléphone.
 class DeliveryScreen extends StatefulWidget {
-  const DeliveryScreen({super.key});
+  const DeliveryScreen({super.key, this.editOnly = false});
+
+  /// Ouvert depuis Conta : on enregistre l'adresse et on revient, sans passer au paiement.
+  final bool editOnly;
 
   static const neighborhoods = ['Bandim', 'Bissau Velho', 'Cuntum', 'Pluba', 'Bairro Militar', 'Bairro de Ajuda', 'Missirá', 'Antula', 'Plack', 'Reno'];
 
@@ -203,9 +206,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                   hasWhatsapp: _whatsapp,
                 ),
               );
+              if (widget.editOnly) {
+                Navigator.of(context).pop();
+                return;
+              }
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaymentScreen()));
             },
-            child: Text(s.t('confirm_place')),
+            child: Text(s.t(widget.editOnly ? 'save' : 'confirm_place')),
           ),
         ],
       ),

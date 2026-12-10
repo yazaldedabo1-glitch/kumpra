@@ -151,7 +151,25 @@ class DemoRepository implements Repository {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     if (code != demoCode) throw ApiFailure('invalid_code');
     _session = 'demo';
-    return ClientUser(phone: normalizePhone(phone) ?? phone, name: name);
+    return _user = ClientUser(phone: normalizePhone(phone) ?? phone, name: name);
+  }
+
+  ClientUser? _user;
+
+  @override
+  Future<ClientUser> updateProfile({String? name, String? email}) async {
+    if (_session == null) throw ApiFailure('unauthenticated', status: 401);
+    return _user = ClientUser(phone: _user?.phone ?? '+245955123456', name: name, email: email);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    if (_placed.values.any((o) => !['delivered', 'cancelled', 'returned'].contains(o.status))) {
+      throw ApiFailure('Tem encomendas em curso. Feche a conta depois da entrega ou do cancelamento.', status: 422);
+    }
+    _session = null;
+    _user = null;
+    _favorites.clear();
   }
 
   String? _session;

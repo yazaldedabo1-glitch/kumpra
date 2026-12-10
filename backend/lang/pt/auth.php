@@ -10,4 +10,6 @@ return [
     'account_disabled' => 'Esta conta está desativada.',
     'otp_send_failed' => 'Não foi possível enviar o código. Tente de novo dentro de alguns instantes.',
     'forbidden' => 'Não tem acesso a esta área.',
+    'close_not_customer' => 'Só as contas de cliente podem ser fechadas na aplicação. Contacte a equipa Kumpra.',
+    'close_open_orders' => 'Tem encomendas em curso. Feche a conta depois da entrega ou do cancelamento.',
 ];
