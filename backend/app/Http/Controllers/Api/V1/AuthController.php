@@ -64,7 +64,10 @@ class AuthController extends Controller
         $user->phone_verified_at ??= now();
         $user->save();
 
-        $token = $user->createToken($data['device_name'] ?? 'mobile')->plainTextToken;
+        $token = $user->createToken(
+            $data['device_name'] ?? 'mobile',
+            expiresAt: now()->addDays(config('kumpra.auth.token_idle_days')),
+        )->plainTextToken;
 
         return response()->json([
             'token' => $token,

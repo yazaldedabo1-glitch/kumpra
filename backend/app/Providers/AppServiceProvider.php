@@ -17,7 +17,9 @@ use App\Services\Sms\EsmsAfricaSmsSender;
 use App\Services\Sms\LogSmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -60,6 +62,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->isProduction()) {
+            // jamais de page d'erreur détaillée en production, même si APP_DEBUG=true est oublié
+            if (config('app.debug')) {
+                config(['app.debug' => false]);
+                Log::warning('APP_DEBUG=true ignoré en production : mettez APP_DEBUG=false dans .env.');
+            }
+            // liens générés (paiement, images…) toujours en HTTPS
+            URL::forceHttps();
+        }
+
         // jamais d'Orange Money simulé en production : sans vraie configuration, le moyen de paiement disparaît
         if ($this->app->isProduction() && config('kumpra.payments.orange_money_driver') !== 'orange') {
             config(['kumpra.orders.payment_methods' => array_values(array_diff(config('kumpra.orders.payment_methods'), ['orange_money']))]);
