@@ -84,24 +84,38 @@ class ApiRepository implements Repository {
     ];
     final data = (await _send('GET', '/products${params.isEmpty ? '' : '?${params.join('&')}'}'))['data'] as List;
 
-    return [
-      for (final p in data)
-        Product(
-          id: p['id'],
-          slug: p['slug'],
-          name: p['name'],
-          description: p['description'] ?? '',
-          categoryId: _topCategory[p['category_id'] ?? p['category']?['id']] ?? p['category_id'] ?? p['category']?['id'] ?? 0,
-          photos: (p['images'] as List?)?.length ?? 0,
-          rating: (p['rating']?['average'] as num?)?.toDouble(),
-          ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
-          shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
-          variants: [
-            for (final v in p['variants'] as List)
-              Variant(id: v['id'], label: attributesLabel(v['attributes']), price: v['price'], compareAtPrice: v['compare_at_price'], stock: v['stock']),
-          ],
-        ),
-    ];
+    return [for (final p in data) _product(p as Map)];
+  }
+
+  Product _product(Map p) => Product(
+        id: p['id'],
+        slug: p['slug'],
+        name: p['name'],
+        description: p['description'] ?? '',
+        categoryId: _topCategory[p['category_id'] ?? p['category']?['id']] ?? p['category_id'] ?? p['category']?['id'] ?? 0,
+        photos: (p['images'] as List?)?.length ?? 0,
+        rating: (p['rating']?['average'] as num?)?.toDouble(),
+        ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
+        shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
+        variants: [
+          for (final v in p['variants'] as List)
+            Variant(id: v['id'], label: attributesLabel(v['attributes']), price: v['price'], compareAtPrice: v['compare_at_price'], stock: v['stock']),
+        ],
+      );
+
+  @override
+  Future<Product> product(String slug) async => _product((await _send('GET', '/products/${Uri.encodeComponent(slug)}'))['data'] as Map);
+
+  @override
+  Future<List<Product>> favorites() async => [for (final p in (await _send('GET', '/favorites'))['data'] as List) _product(p as Map)];
+
+  @override
+  Future<void> setFavorite(int productId, bool favorite) async {
+    if (favorite) {
+      await _send('POST', '/favorites', body: {'product_id': productId});
+    } else {
+      await _send('DELETE', '/favorites/$productId');
+    }
   }
 
   @override

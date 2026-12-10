@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'favorites_screen.dart';
 import 'product_screen.dart';
 
 /// Toutes les catégories, puis les produits de la catégorie choisie.
@@ -66,6 +67,9 @@ class CategoryProductsScreen extends StatelessWidget {
               for (final p in snap.data!)
                 ProductCard(
                   product: p,
+                  favorite: app.isFavorite(p),
+                  onFavorite: () => toggleFavoriteWithNotice(context, p),
+                  outOfStockLabel: app.s.t('out_of_stock'),
                   categoryKey: category.icon,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p, categoryName: name, categoryKey: category.icon))),
                 ),

@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'favorites_screen.dart';
 import 'login_screen.dart';
 import 'order_screen.dart';
 
@@ -54,6 +55,19 @@ class AccountScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+          ),
+          const SizedBox(height: 12),
+          KBox(
+            child: InkWell(
+              key: const Key('account_favorites'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesScreen())),
+              child: Row(children: [
+                const Icon(Icons.favorite_border, color: K.terra),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${s.t('favorites')} (${app.favorites.length})', style: const TextStyle(fontWeight: FontWeight.w700))),
+                const Icon(Icons.chevron_right, color: K.cinza),
+              ]),
+            ),
           ),
           const SizedBox(height: 20),
           Text(s.t('language'), style: const TextStyle(fontWeight: FontWeight.w700)),

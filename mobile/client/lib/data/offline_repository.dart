@@ -105,6 +105,35 @@ class OfflineRepository implements Repository {
     );
   }
 
+  /// Sans réseau : la dernière copie connue du produit (listes gardées), stock possiblement ancien.
+  @override
+  Future<Product> product(String slug) => _read(
+        () => inner.product(slug),
+        (_) {},
+        () {
+          final lists = _catalog()['products'] as Map?;
+          final shops = <int, Shop>{};
+          for (final list in lists?.values ?? const []) {
+            for (final raw in list as List) {
+              if ((raw as Map)['slug'] == slug) return productFromJson(Map<String, dynamic>.from(raw), shops);
+            }
+          }
+          return null;
+        },
+      );
+
+  @override
+  Future<List<Product>> favorites() {
+    if (simulateOffline) throw ApiFailure('network');
+    return inner.favorites();
+  }
+
+  @override
+  Future<void> setFavorite(int productId, bool favorite) {
+    if (simulateOffline) throw ApiFailure('network');
+    return inner.setFavorite(productId, favorite);
+  }
+
   @override
   Future<List<Review>> reviews(String productSlug) => _read(
         () => inner.reviews(productSlug),

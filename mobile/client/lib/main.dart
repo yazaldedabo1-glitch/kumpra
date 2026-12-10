@@ -37,6 +37,7 @@ Future<void> main() async {
     state.loadOrders();
     state.registerDevice();
   }
+  state.syncFavorites();
 }
 
 class KumpraApp extends StatelessWidget {

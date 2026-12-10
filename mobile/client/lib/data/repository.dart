@@ -6,6 +6,15 @@ abstract class Repository {
   Future<List<Category>> categories();
   Future<List<Product>> products({int? categoryId, String? query});
 
+  /// Fiche d'un produit relue au serveur (stock à jour).
+  Future<Product> product(String slug);
+
+  /// Favoris gardés sur le compte (connecté), les derniers ajoutés d'abord, stock à jour.
+  Future<List<Product>> favorites();
+
+  /// Ajoute ou retire un favori sur le compte ; sans effet si c'est déjà fait.
+  Future<void> setFavorite(int productId, bool favorite);
+
   /// Données d'exemple, sans serveur.
   bool get isDemo;
 
