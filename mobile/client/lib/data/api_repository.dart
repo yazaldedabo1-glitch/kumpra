@@ -72,8 +72,23 @@ class ApiRepository implements Repository {
     }
     return [
       for (final c in data)
-        Category(id: c['id'], slug: c['slug'], icon: c['slug'], names: {locale: c['name'] as String}),
+        Category(
+          id: c['id'],
+          slug: c['slug'],
+          icon: c['slug'],
+          names: {locale: c['name'] as String},
+          children: [
+            for (final child in (c['children'] as List? ?? const []))
+              Category(id: child['id'], slug: child['slug'], icon: c['slug'], names: {locale: child['name'] as String}, parentId: c['id'] as int),
+          ],
+        ),
     ];
+  }
+
+  @override
+  Future<List<PromoBanner>> banners() async {
+    final data = (await _send('GET', '/banners'))['data'] as List;
+    return [for (final b in data) bannerFromJson(Map<String, dynamic>.from(b as Map))];
   }
 
   @override

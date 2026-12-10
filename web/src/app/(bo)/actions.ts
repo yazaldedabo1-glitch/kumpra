@@ -199,3 +199,33 @@ export async function payPayout(f: FormData) {
 export async function cancelPayout(f: FormData) {
   await run(f, () => api('DELETE', `/admin/payouts/${Number(str(f, 'id'))}`));
 }
+
+// --- bannières de l'accueil (promotions) ---
+/** Produit : on accepte l'adresse de sa page publique (…/p/slug) ou le slug seul. */
+const productSlug = (text: string) => text.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() ?? '';
+
+export async function saveBanner(f: FormData) {
+  const id = str(f, 'id');
+  const linkType = ['category', 'product', 'search'].includes(str(f, 'link_type')) ? str(f, 'link_type') : 'none';
+  const linkValue = linkType === 'category' ? str(f, 'link_category') : linkType === 'product' ? productSlug(str(f, 'link_text')) : linkType === 'search' ? str(f, 'link_text') : '';
+  const data = new FormData();
+  for (const key of ['title', 'subtitle', 'cta', 'color', 'starts_at', 'ends_at']) data.set(key, str(f, key));
+  data.set('position', String(Number(str(f, 'position')) || 0));
+  data.set('is_active', f.get('is_active') ? '1' : '0');
+  data.set('link_type', linkType);
+  data.set('link_value', linkValue);
+  if (f.get('remove_image')) data.set('remove_image', '1');
+  const image = f.get('image');
+  if (image instanceof File && image.size > 0) data.set('image', image);
+  await run(f, () => api('POST', id ? `/admin/banners/${Number(id)}` : '/admin/banners', data));
+}
+
+export async function toggleBanner(f: FormData) {
+  const data = new FormData();
+  data.set('is_active', str(f, 'active') === '1' ? '1' : '0');
+  await run(f, () => api('POST', `/admin/banners/${Number(str(f, 'id'))}`, data));
+}
+
+export async function deleteBanner(f: FormData) {
+  await run(f, () => api('DELETE', `/admin/banners/${Number(str(f, 'id'))}`));
+}

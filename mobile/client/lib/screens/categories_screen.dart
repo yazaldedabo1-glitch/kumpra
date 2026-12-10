@@ -7,39 +7,205 @@ import '../widgets/common.dart';
 import 'favorites_screen.dart';
 import 'product_screen.dart';
 
-/// Toutes les catégories, puis les produits de la catégorie choisie.
-class CategoriesScreen extends StatelessWidget {
+/// Écran « Categorias » : catégories principales à gauche (défilent), à droite « Tout » + sous-catégories
+/// et les produits populaires de la catégorie choisie.
+class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
+
+  @override
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  Future<List<Category>>? _categories;
+  int _selected = 0;
+  final Map<int, Future<List<Product>>> _products = {};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _categories ??= AppScope.of(context).repository.categories();
+  }
+
+  void _open(Category c) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: c)));
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final s = app.s;
     return Scaffold(
-      appBar: AppBar(title: Text(app.s.t('categories'))),
+      appBar: AppBar(title: Text(s.t('categories'))),
       body: FutureBuilder<List<Category>>(
-        future: app.repository.categories(),
+        future: _categories,
         builder: (context, snap) {
-          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
-          return ListView(padding: const EdgeInsets.all(K.screen), children: [
-            for (final c in snap.data!)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    leading: CircleAvatar(backgroundColor: K.verdeClaro, child: Icon(categoryIcon(c.icon), color: K.verde)),
-                    title: Text(c.name(app.locale), style: const TextStyle(fontWeight: FontWeight.w600)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: c))),
-                  ),
-                ),
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(K.screen),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(s.t('offline_empty'), textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: () => setState(() => _categories = app.repository.categories()), child: Text(s.t('retry'))),
+                ]),
               ),
+            );
+          }
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
+          final list = snap.data!;
+          if (list.isEmpty) return const SizedBox.shrink();
+          final current = list[_selected.clamp(0, list.length - 1)];
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // colonne de gauche
+            Container(
+              width: 96,
+              color: const Color(0xFFF1ECDF),
+              child: ListView(key: const Key('category_rail'), children: [
+                for (var i = 0; i < list.length; i++)
+                  _RailItem(
+                    category: list[i],
+                    label: list[i].name(app.locale),
+                    selected: identical(list[i], current),
+                    onTap: () => setState(() => _selected = i),
+                  ),
+              ]),
+            ),
+            // panneau de droite
+            Expanded(child: _panel(context, current)),
           ]);
         },
       ),
+    );
+  }
+
+  Widget _panel(BuildContext context, Category c) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final name = c.name(app.locale);
+    final products = _products[c.id] ??= app.repository.products(categoryId: c.id);
+    return ListView(key: ValueKey('panel_${c.id}'), padding: const EdgeInsets.fromLTRB(12, 12, 12, K.screen), children: [
+      Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: const Key('category_all'),
+          dense: true,
+          title: Text(s.t('all_products'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(name, style: const TextStyle(color: K.cinza, fontSize: 12)),
+          trailing: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12)),
+          onTap: () => _open(c),
+        ),
+      ),
+      const SizedBox(height: K.gap),
+      GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 8,
+        childAspectRatio: .78,
+        children: [
+          _SubTile(label: s.tf('all_in', {'name': name}), icon: categoryIcon(c.icon), highlight: true, onTap: () => _open(c)),
+          for (final child in c.children) _SubTile(label: child.name(app.locale), icon: categoryIcon(c.icon), onTap: () => _open(child)),
+        ],
+      ),
+      const SizedBox(height: K.gap + 4),
+      Text(s.tf('popular_in', {'name': name}), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      FutureBuilder<List<Product>>(
+        future: products,
+        builder: (context, snap) {
+          if (snap.hasError) return Text(s.t('offline_empty'), style: const TextStyle(color: K.cinza));
+          if (!snap.hasData) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: K.verde)));
+          final items = snap.data!.take(6).toList();
+          if (items.isEmpty) return Text(s.t('no_results'), style: const TextStyle(color: K.cinza));
+          return GridView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 8, mainAxisSpacing: 8, mainAxisExtent: ProductCard.height(context)),
+            children: [
+              for (final p in items)
+                ProductCard(
+                  product: p,
+                  favorite: app.isFavorite(p),
+                  onFavorite: () => toggleFavoriteWithNotice(context, p),
+                  outOfStockLabel: s.t('out_of_stock'),
+                  categoryKey: c.icon,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p, categoryName: name, categoryKey: c.icon))),
+                ),
+            ],
+          );
+        },
+      ),
+    ]);
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({required this.category, required this.label, required this.selected, required this.onTap});
+
+  final Category category;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? K.areia : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(border: Border(left: BorderSide(color: selected ? K.verde : Colors.transparent, width: 4))),
+          padding: const EdgeInsets.fromLTRB(4, 12, 8, 12),
+          child: Column(children: [
+            Icon(categoryIcon(category.icon), color: selected ? K.verde : K.cinza),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? K.verde : K.noite),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vignette de sous-catégorie (icône dessinée : rien à télécharger).
+class _SubTile extends StatelessWidget {
+  const _SubTile({required this.label, required this.icon, required this.onTap, this.highlight = false});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(K.radiusCard),
+      child: Column(children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+              color: highlight ? K.verde : Colors.white,
+              borderRadius: BorderRadius.circular(K.radiusCard),
+              border: Border.all(color: highlight ? K.verde : K.linha),
+            ),
+            child: Icon(icon, size: 30, color: highlight ? Colors.white : K.verde),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, height: 1.15)),
+      ]),
     );
   }
 }

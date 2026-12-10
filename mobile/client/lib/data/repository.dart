@@ -3,7 +3,11 @@ import '../models.dart';
 /// Source des données. [DemoRepository] tant que l'API n'est pas en ligne,
 /// [ApiRepository] avec --dart-define=API_URL=https://… .
 abstract class Repository {
+  /// Catégories principales, chacune avec ses sous-catégories.
   Future<List<Category>> categories();
+
+  /// Bannières de l'accueil en cours (promotions), dans l'ordre choisi par l'admin.
+  Future<List<PromoBanner>> banners();
   Future<List<Product>> products({int? categoryId, String? query});
 
   /// Fiche d'un produit relue au serveur (stock à jour).

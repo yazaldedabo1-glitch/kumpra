@@ -10,6 +10,7 @@ import 'push/firebase_push.dart';
 import 'screens/account_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/categories_screen.dart';
+import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/order_screen.dart';
 import 'state/app_state.dart';
@@ -59,7 +60,8 @@ class KumpraApp extends StatelessWidget {
   }
 }
 
-/// Barre de navigation du bas : Início, Categorias, Carrinho, Conta.
+/// Barre de navigation du bas : Início, Categorias, Carrinho, Favoritos, Conta.
+/// Un onglet n'est construit qu'à sa première ouverture (rien à charger d'avance sur le réseau).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -69,7 +71,17 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  final Set<int> _opened = {0};
   AppState? _app;
+
+  void _go(int i) {
+    // favoris déjà ouverts : relire le stock (la première ouverture le fait elle-même)
+    if (i == 3 && _opened.contains(3)) _app?.syncFavorites();
+    setState(() {
+      _tab = i;
+      _opened.add(i);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -111,17 +123,19 @@ class _HomeShellState extends State<HomeShell> {
     final app = AppScope.of(context);
     final s = app.s;
     final pages = [
-      HomeScreen(onOpenCategories: () => setState(() => _tab = 1)),
+      HomeScreen(onOpenCategories: () => _go(1)),
       const CategoriesScreen(),
-      CartScreen(onBrowse: () => setState(() => _tab = 0)),
+      CartScreen(onBrowse: () => _go(0)),
+      const FavoritesScreen(),
       const AccountScreen(),
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
+      body: IndexedStack(index: _tab, children: [for (var i = 0; i < pages.length; i++) _opened.contains(i) ? pages[i] : const SizedBox.shrink()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: _go,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         backgroundColor: Colors.white,
         indicatorColor: K.verdeClaro,
         height: 64,
@@ -132,6 +146,18 @@ class _HomeShellState extends State<HomeShell> {
             icon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.noite, child: const Icon(Icons.shopping_cart_outlined)),
             selectedIcon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.noite, child: const Icon(Icons.shopping_cart, color: K.verde)),
             label: s.t('cart'),
+          ),
+          NavigationDestination(
+            icon: Badge(
+              key: const Key('open_favorites'),
+              isLabelVisible: app.favorites.isNotEmpty,
+              label: Text('${app.favorites.length}'),
+              backgroundColor: K.caju,
+              textColor: K.noite,
+              child: const Icon(Icons.favorite_border),
+            ),
+            selectedIcon: const Icon(Icons.favorite, color: K.verde),
+            label: s.t('favorites'),
           ),
           NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person, color: K.verde), label: s.t('account')),
         ],

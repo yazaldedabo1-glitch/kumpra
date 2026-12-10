@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/repository.dart';
 import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/promo_carousel.dart';
+import 'categories_screen.dart';
 import 'favorites_screen.dart';
 import 'product_screen.dart';
 
@@ -20,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Category> _categories = [];
   List<Product> _products = [];
+  List<PromoBanner> _banners = [];
   int? _categoryId;
   String _query = '';
   final _search = TextEditingController();
@@ -42,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     final repo = AppScope.of(context).repository;
+    _loadBanners(repo);
     try {
       final results = await Future.wait([repo.categories(), repo.products(categoryId: _categoryId, query: _query)]);
       if (!mounted) return;
@@ -58,6 +63,48 @@ class _HomeScreenState extends State<HomeScreen> {
         _failed = true;
       });
     }
+  }
+
+  /// Les bannières ne bloquent jamais l'accueil : sans réseau ni copie, pas de carrousel.
+  Future<void> _loadBanners(Repository repo) async {
+    try {
+      final banners = await repo.banners();
+      if (mounted) setState(() => _banners = banners);
+    } catch (_) {}
+  }
+
+  /// Bannière touchée : catégorie, produit ou recherche choisis par l'admin.
+  Future<void> _openBanner(PromoBanner b) async {
+    final app = AppScope.of(context);
+    final value = b.linkValue ?? '';
+    switch (b.linkType) {
+      case 'search':
+        _search.text = value;
+        _query = value;
+        _load();
+      case 'category':
+        final all = [for (final c in _categories) ...[c, ...c.children]];
+        final category = all.where((c) => c.slug == value).firstOrNull;
+        if (category == null) return _unavailable();
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: category)));
+      case 'product':
+        try {
+          final p = await app.repository.product(value);
+          if (!mounted) return;
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ProductScreen(product: p, categoryName: _categories.where((c) => c.id == p.categoryId).firstOrNull?.name(app.locale) ?? '', categoryKey: _categoryKey(p.categoryId)),
+          ));
+        } catch (_) {
+          _unavailable();
+        }
+    }
+  }
+
+  void _unavailable() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(AppScope.of(context).s.t('promo_unavailable')), behavior: SnackBarBehavior.floating));
   }
 
   String _categoryKey(int id) => _categories.where((c) => c.id == id).firstOrNull?.icon ?? '';
@@ -77,18 +124,6 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               const KumpraLogo(),
               const Spacer(),
-              IconButton(
-                key: const Key('open_favorites'),
-                tooltip: s.t('favorites'),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavoritesScreen())),
-                icon: Badge(
-                  isLabelVisible: app.favorites.isNotEmpty,
-                  label: Text('${app.favorites.length}'),
-                  backgroundColor: K.caju,
-                  textColor: K.noite,
-                  child: const Icon(Icons.favorite_border, color: Colors.white),
-                ),
-              ),
               const Icon(Icons.place_outlined, color: Colors.white, size: 16),
               const SizedBox(width: 2),
               const Text('Bissau', style: TextStyle(color: Colors.white, fontSize: 12)),
@@ -153,6 +188,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               )
             : ListView(padding: const EdgeInsets.all(K.screen), children: [
+                if (_banners.isNotEmpty && _query.isEmpty) ...[
+                  PromoCarousel(banners: _banners, onTap: _openBanner),
+                  const SizedBox(height: K.gap),
+                ],
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   Pill(s.t('verified_sellers'), icon: Icons.check),
                   Pill(s.t('pay_on_delivery'), background: K.cajuClaro, color: const Color(0xFF7A5200)),

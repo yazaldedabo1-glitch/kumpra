@@ -20,8 +20,16 @@ class CategorySeeder extends Seeder
                 ['moda-homem', ['pt' => 'Homem', 'kea' => 'Omi', 'fr' => 'Homme']],
                 ['moda-crianca', ['pt' => 'Criança', 'kea' => 'Mininu', 'fr' => 'Enfant']],
             ]],
-            ['cosmeticos', '💄', ['pt' => 'Cosméticos e beleza', 'kea' => 'Kosmetiku', 'fr' => 'Cosmétiques et beauté'], []],
-            ['eletrodomesticos', '🔌', ['pt' => 'Eletrodomésticos', 'kea' => 'Eletrodomestiku', 'fr' => 'Électroménager'], []],
+            ['cosmeticos', '💄', ['pt' => 'Cosméticos e beleza', 'kea' => 'Kosmetiku', 'fr' => 'Cosmétiques et beauté'], [
+                ['cosmeticos-pele', ['pt' => 'Cuidados de pele', 'kea' => 'Kuidadu di kuru', 'fr' => 'Soins de la peau']],
+                ['cosmeticos-cabelo', ['pt' => 'Cabelo', 'kea' => 'Kabelu', 'fr' => 'Cheveux']],
+                ['cosmeticos-perfumes', ['pt' => 'Perfumes', 'kea' => 'Perfumi', 'fr' => 'Parfums']],
+            ]],
+            ['eletrodomesticos', '🔌', ['pt' => 'Eletrodomésticos', 'kea' => 'Eletrodomestiku', 'fr' => 'Électroménager'], [
+                ['eletrodomesticos-casa', ['pt' => 'Ventoinhas e climatização', 'kea' => 'Ventoinha', 'fr' => 'Ventilateurs et climatisation']],
+                ['eletrodomesticos-cozinha', ['pt' => 'Cozinha', 'kea' => 'Kusinha', 'fr' => 'Cuisine']],
+                ['eletrodomesticos-tv-som', ['pt' => 'TV e som', 'kea' => 'TV ku son', 'fr' => 'TV et son']],
+            ]],
         ];
 
         foreach ($tree as $position => [$slug, $icon, $name, $children]) {

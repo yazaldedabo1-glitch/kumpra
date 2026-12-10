@@ -1,6 +1,6 @@
 /// Modèles alignés sur les réponses de l'API Laravel (/api/v1).
 class Category {
-  const Category({required this.id, required this.slug, required this.names, required this.icon, this.parentId});
+  const Category({required this.id, required this.slug, required this.names, required this.icon, this.parentId, this.children = const []});
 
   final int id;
   final String slug;
@@ -8,7 +8,29 @@ class Category {
   final String icon;
   final int? parentId;
 
+  /// Sous-catégories (écran Categorias, colonne de droite).
+  final List<Category> children;
+
   String name(String locale) => names[locale] ?? names['pt'] ?? slug;
+}
+
+/// Bannière publicitaire du carrousel de l'accueil (promotions gérées par l'admin).
+/// Sans photo, seule la couleur sert de fond : rien à télécharger.
+class PromoBanner {
+  const PromoBanner({required this.id, required this.title, this.subtitle, this.cta, required this.color, this.imageUrl, this.linkType = 'none', this.linkValue});
+
+  final int id;
+  final String title;
+  final String? subtitle;
+  final String? cta;
+
+  /// Couleur de fond, « #RRGGBB ».
+  final String color;
+  final String? imageUrl;
+
+  /// none, category (slug), product (slug) ou search (mots).
+  final String linkType;
+  final String? linkValue;
 }
 
 class Shop {
@@ -331,7 +353,14 @@ PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
   );
 }
 
-Map<String, Object?> categoryToJson(Category c) => {'id': c.id, 'slug': c.slug, 'names': c.names, 'icon': c.icon, 'parent_id': c.parentId};
+Map<String, Object?> categoryToJson(Category c) => {
+      'id': c.id,
+      'slug': c.slug,
+      'names': c.names,
+      'icon': c.icon,
+      'parent_id': c.parentId,
+      if (c.children.isNotEmpty) 'children': [for (final child in c.children) categoryToJson(child)],
+    };
 
 Category categoryFromJson(Map<String, dynamic> j) => Category(
       id: (j['id'] as num).toInt(),
@@ -339,6 +368,29 @@ Category categoryFromJson(Map<String, dynamic> j) => Category(
       names: Map<String, String>.from(j['names'] as Map? ?? const {}),
       icon: j['icon'] as String? ?? '',
       parentId: (j['parent_id'] as num?)?.toInt(),
+      children: [for (final child in (j['children'] as List? ?? const [])) categoryFromJson(Map<String, dynamic>.from(child as Map))],
+    );
+
+Map<String, Object?> bannerToJson(PromoBanner b) => {
+      'id': b.id,
+      'title': b.title,
+      'subtitle': b.subtitle,
+      'cta': b.cta,
+      'color': b.color,
+      'image_url': b.imageUrl,
+      'link_type': b.linkType,
+      'link_value': b.linkValue,
+    };
+
+PromoBanner bannerFromJson(Map<String, dynamic> j) => PromoBanner(
+      id: (j['id'] as num).toInt(),
+      title: j['title'] as String? ?? '',
+      subtitle: j['subtitle'] as String?,
+      cta: j['cta'] as String?,
+      color: j['color'] as String? ?? '#0F6B4F',
+      imageUrl: j['image_url'] as String?,
+      linkType: j['link_type'] as String? ?? 'none',
+      linkValue: j['link_value'] as String?,
     );
 
 Map<String, Object?> reviewToJson(Review r) => {'rating': r.rating, 'author': r.author, 'comment': r.comment, 'date': r.date?.toIso8601String()};
