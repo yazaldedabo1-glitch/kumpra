@@ -35,7 +35,10 @@ class _ProductScreenState extends State<ProductScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.of(context).addRecent(widget.product);
+      _refresh();
+    });
     _timer = Timer.periodic(refreshEvery, (_) => _refresh());
   }
 

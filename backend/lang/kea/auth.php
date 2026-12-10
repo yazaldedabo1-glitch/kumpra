@@ -11,4 +11,6 @@ return [
     'account_disabled' => 'Es konta i disativadu.',
     'otp_send_failed' => 'No ka pudi manda kodigu. Tenta utru bias dentu di bokadu.',
     'forbidden' => 'Bu ka tene asesu a es parti.',
+    'close_not_customer' => 'So konta di kliente ki pudi fitxadu na aplikason. Fala ku ekipa di Kumpra.',
+    'close_open_orders' => 'Bu tene pididus ku na bai. Fitxa konta dipus di intrega o di kanselamentu.',
 ];

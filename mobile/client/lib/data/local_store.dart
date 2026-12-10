@@ -33,7 +33,7 @@ class PrefsStore implements LocalStore {
   final SharedPreferencesWithCache _prefs;
 
   static Future<PrefsStore> open() async => PrefsStore._(await SharedPreferencesWithCache.create(
-        cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {'locale', 'cart', 'address', 'session', 'demo_orders', 'catalog', 'orders_cache', 'favorites'}),
+        cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {'locale', 'cart', 'address', 'session', 'demo_orders', 'catalog', 'orders_cache', 'favorites', 'recent'}),
       ));
 
   @override

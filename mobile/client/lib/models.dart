@@ -194,10 +194,11 @@ class Review {
 
 /// Client connecté (jeton Sanctum).
 class ClientUser {
-  const ClientUser({required this.phone, this.name});
+  const ClientUser({required this.phone, this.name, this.email});
 
   final String phone;
   final String? name;
+  final String? email;
 }
 
 /// Erreur lisible : code connu (traduit par l'app) ou message déjà traduit par le serveur.

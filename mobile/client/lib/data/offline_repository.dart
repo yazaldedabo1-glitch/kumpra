@@ -198,6 +198,15 @@ class OfflineRepository implements Repository {
   Future<void> registerDevice(String token) => inner.registerDevice(token);
 
   @override
+  Future<ClientUser> updateProfile({String? name, String? email}) => inner.updateProfile(name: name, email: email);
+
+  @override
+  Future<void> deleteAccount() async {
+    await inner.deleteAccount();
+    store.write(ordersKey, null);
+  }
+
+  @override
   String? get sessionToken => inner.sessionToken;
 
   @override
