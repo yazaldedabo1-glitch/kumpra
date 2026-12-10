@@ -13,7 +13,22 @@ const paths: Record<string, string> = {
   whatsapp: 'M4 20l1.3-3.9A8 8 0 1 1 8 18.8L4 20zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2L9 8.5z',
   share: 'M18 8a3 3 0 1 0-2.8-4M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 10.5l6.8-4M8.6 13.5l6.8 4',
   store: 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6',
+  // icônes de catégories (choisies par l'admin)
+  cozinha: 'M4 10h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 10h20M9 7c0-1 1-1 1-3M14 7c0-1 1-1 1-3',
+  comida: 'M12 7c-3-3-8-1-8 4 0 5 4 9 8 9s8-4 8-9c0-5-5-7-8-4zM12 7c0-2 1-4 3-4',
+  bebe: 'M10 2h4M9 5h6v3l1 2v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10l1-2zM8 14h8',
+  desporto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  informatica: 'M5 5h14v10H5zM2 19h20',
+  ferramentas: 'M14.5 4.5a4 4 0 0 0 5 5L10 19a2.1 2.1 0 0 1-3-3l9.5-9.5a4 4 0 0 1-2-2z',
+  livros: 'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',
+  auto: 'M3 13l2-5h14l2 5v5H3zM3 13h18M7 18v2M17 18v2M7 15.5h.01M17 15.5h.01',
+  saude: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  presentes: 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C10 4 6 4 6 7s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z',
+  outros: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
 };
+
+/** Icônes proposées à l'admin pour une catégorie (mêmes clés que l'API et les apps). */
+export const CATEGORY_ICONS = ['phone', 'moda', 'beleza', 'casa', 'cozinha', 'comida', 'bebe', 'desporto', 'informatica', 'ferramentas', 'livros', 'auto', 'saude', 'presentes', 'outros'] as const;
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {
   return (

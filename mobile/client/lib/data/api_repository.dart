@@ -75,15 +75,18 @@ class ApiRepository implements Repository {
         Category(
           id: c['id'],
           slug: c['slug'],
-          icon: c['slug'],
+          icon: _iconOf(c),
           names: {locale: c['name'] as String},
           children: [
             for (final child in (c['children'] as List? ?? const []))
-              Category(id: child['id'], slug: child['slug'], icon: c['slug'], names: {locale: child['name'] as String}, parentId: c['id'] as int),
+              Category(id: child['id'], slug: child['slug'], icon: _iconOf(c), names: {locale: child['name'] as String}, parentId: c['id'] as int),
           ],
         ),
     ];
   }
+
+  /// Icône choisie par l'admin si l'app la connaît, sinon le slug (catégories de départ).
+  String _iconOf(Map c) => categoryIconKeys.contains(c['icon']) ? c['icon'] as String : c['slug'] as String;
 
   @override
   Future<List<PromoBanner>> banners() async {

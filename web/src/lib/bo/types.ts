@@ -92,6 +92,12 @@ export interface SellerPayouts {
 
 export interface Category { id: number; slug: string; name: string; children?: Category[] }
 
+/** Catégorie vue par l'admin : noms dans les trois langues, ordre, activation, nombre de produits. */
+export interface AdminCategory {
+  id: number; parent_id: number | null; slug: string; name: string; names: Partial<Record<'pt' | 'kea' | 'fr', string>>;
+  icon: string | null; position: number; is_active: boolean; products_count?: number;
+}
+
 export type BannerLink = 'none' | 'category' | 'product' | 'search';
 export interface Banner {
   id: number; title: string; subtitle: string | null; cta: string | null; color: string; image_url: string | null;

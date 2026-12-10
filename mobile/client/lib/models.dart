@@ -1,4 +1,7 @@
 /// Modèles alignés sur les réponses de l'API Laravel (/api/v1).
+/// Clés d'icônes choisies par l'admin (mêmes que l'API et le site).
+const categoryIconKeys = {'phone', 'moda', 'beleza', 'casa', 'cozinha', 'comida', 'bebe', 'desporto', 'informatica', 'ferramentas', 'livros', 'auto', 'saude', 'presentes', 'outros'};
+
 class Category {
   const Category({required this.id, required this.slug, required this.names, required this.icon, this.parentId, this.children = const []});
 

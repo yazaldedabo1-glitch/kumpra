@@ -48,4 +48,23 @@ void main() {
     expect(products.single.categoryId, 1);
     expect(categories.map((c) => c.id), contains(products.single.categoryId));
   });
+
+  test('icône choisie par l\'admin, sinon le slug ; sous-catégories gardées', () async {
+    final client = MockClient((request) async => http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 7, 'slug': 'alimentacao', 'name': 'Alimentação', 'icon': 'comida', 'children': [
+                {'id': 8, 'slug': 'arroz', 'name': 'Arroz', 'icon': null, 'children': []},
+              ]},
+              {'id': 1, 'slug': 'telemoveis', 'name': 'Telemóveis', 'icon': '📱', 'children': []},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        ));
+    final categories = await ApiRepository('http://test', client: client).categories();
+    expect(categories.map((c) => c.icon), ['comida', 'telemoveis']);
+    expect(categories.first.children.single.icon, 'comida');
+    expect(categories.first.children.single.parentId, 7);
+  });
 }

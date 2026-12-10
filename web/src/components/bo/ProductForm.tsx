@@ -31,7 +31,9 @@ export function ProductForm({ locale: l, categories, product, path, admin }: { l
       <label>{tb(l, 'name')}<input name="name" defaultValue={product?.name} required minLength={2} maxLength={150} /></label>
       <label>{tb(l, 'category')}
         <select name="category_id" defaultValue={product?.category?.id} required>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {categories.map((c) => c.children?.length
+            ? <optgroup key={c.id} label={c.name}><option value={c.id}>{c.name}</option>{c.children.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>
+            : <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       <label>{tb(l, 'description')}<textarea name="description" rows={4} defaultValue={product?.description ?? ''} maxLength={5000} /></label>

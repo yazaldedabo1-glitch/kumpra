@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -15,6 +15,20 @@ const categories = [
   { id: 3, slug: 'cosmeticos', name: 'Beleza' },
   { id: 4, slug: 'eletrodomesticos', name: 'Casa' },
 ];
+
+/** Catégories gérées par l'admin (deux niveaux), en mémoire pour la démonstration. */
+const adminCategories: AdminCategory[] = [
+  { id: 1, parent_id: null, slug: 'telemoveis', name: 'Telemóveis', names: { pt: 'Telemóveis', kea: 'Telefoni', fr: 'Téléphones' }, icon: 'phone', position: 0, is_active: true },
+  { id: 2, parent_id: null, slug: 'moda', name: 'Moda', names: { pt: 'Moda', kea: 'Ropa', fr: 'Mode' }, icon: 'moda', position: 1, is_active: true },
+  { id: 3, parent_id: null, slug: 'cosmeticos', name: 'Beleza', names: { pt: 'Beleza', kea: 'Beleza', fr: 'Beauté' }, icon: 'beleza', position: 2, is_active: true },
+  { id: 4, parent_id: null, slug: 'eletrodomesticos', name: 'Casa', names: { pt: 'Casa', kea: 'Kasa', fr: 'Maison' }, icon: 'casa', position: 3, is_active: true },
+  { id: 11, parent_id: 1, slug: 'telemoveis-smartphones', name: 'Smartphones', names: { pt: 'Smartphones' }, icon: null, position: 0, is_active: true },
+  { id: 12, parent_id: 1, slug: 'telemoveis-acessorios', name: 'Acessórios', names: { pt: 'Acessórios', kea: 'Akisoriu', fr: 'Accessoires' }, icon: null, position: 1, is_active: true },
+  { id: 21, parent_id: 2, slug: 'moda-mulher', name: 'Mulher', names: { pt: 'Mulher', kea: 'Mindjer', fr: 'Femme' }, icon: null, position: 0, is_active: true },
+  { id: 22, parent_id: 2, slug: 'moda-homem', name: 'Homem', names: { pt: 'Homem', kea: 'Omi', fr: 'Homme' }, icon: null, position: 1, is_active: true },
+];
+const slugify = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'categoria';
+const catOrder = (a: AdminCategory, b: AdminCategory) => a.position - b.position || a.id - b.id;
 
 const users: User[] = [
   { id: 1, phone: '+245955000001', name: 'Admin Kumpra', role: 'admin', locale: 'pt' },
@@ -221,7 +235,9 @@ const page = <T>(data: T[]) => ({ data, meta: { current_page: 1, last_page: 1, t
 
 function productFromBody(body: Record<string, unknown>, base: Partial<SellerProduct & { shop_id: number }>) {
   const variants = ((body.variants as ApiVariant[] | undefined) ?? base.variants ?? []).map((x) => ({ ...x, id: x.id ?? nextId++ }));
-  const category = categories.find((c) => c.id === Number(body.category_id ?? base.category?.id)) ?? null;
+  const categoryId = Number(body.category_id ?? base.category?.id);
+  const sub = adminCategories.find((c) => c.id === categoryId);
+  const category = categories.find((c) => c.id === categoryId) ?? (sub ? { id: sub.id, slug: sub.slug, name: sub.name } : null);
   return {
     ...base,
     name: String(body.name ?? base.name ?? ''),
@@ -270,7 +286,47 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   if (method === 'GET' && route === '/me') return { data: need() };
   if (method === 'POST' && route === '/auth/logout') { if (token) sessions.delete(token); return null; }
 
-  if (route === '/categories' && method === 'GET') return { data: categories };
+  if (route === '/categories' && method === 'GET') {
+    const active = adminCategories.filter((c) => c.is_active).sort(catOrder);
+    return { data: active.filter((c) => c.parent_id === null).map((c) => ({ ...c, children: active.filter((x) => x.parent_id === c.id) })) };
+  }
+  if (route === '/admin/categories') {
+    need('admin');
+    if (method === 'GET') return { data: [...adminCategories].sort(catOrder).map((c) => ({ ...c, products_count: products.filter((p) => p.category?.id === c.id).length })) };
+    if (method === 'POST') {
+      const names = (body.name ?? {}) as AdminCategory['names'];
+      if (!names.pt || names.pt.length < 2) fail(422, 'Indique o nome em português.', 'name.pt');
+      const parent = body.parent_id ? Number(body.parent_id) : null;
+      if (parent && adminCategories.find((c) => c.id === parent)?.parent_id !== null) fail(422, 'Só dois níveis.', 'parent_id');
+      let slug = slugify(names.pt!), i = 2;
+      while (adminCategories.some((c) => c.slug === slug)) slug = `${slugify(names.pt!)}-${i++}`;
+      const siblings = adminCategories.filter((c) => c.parent_id === parent);
+      const cat: AdminCategory = { id: nextId++, parent_id: parent, slug, name: names.pt!, names, icon: (body.icon as string) || null, position: siblings.length, is_active: true };
+      adminCategories.push(cat);
+      return { data: cat };
+    }
+  }
+  if ((r = m(/^\/admin\/categories\/(\d+)$/))) {
+    need('admin');
+    const cat = adminCategories.find((c) => c.id === Number(r![1])) ?? fail(404, 'Categoria não encontrada.');
+    if (method === 'PATCH' || method === 'PUT') {
+      if ('parent_id' in body) {
+        const parent = body.parent_id ? Number(body.parent_id) : null;
+        if (parent && (parent === cat.id || adminCategories.some((c) => c.parent_id === cat.id) || adminCategories.find((c) => c.id === parent)?.parent_id !== null)) fail(422, 'Só dois níveis.', 'parent_id');
+        cat.parent_id = parent;
+      }
+      if (body.name) { cat.names = Object.fromEntries(Object.entries({ ...cat.names, ...(body.name as object) }).filter(([, v]) => v)); cat.name = cat.names.pt ?? cat.name; }
+      if ('icon' in body) cat.icon = (body.icon as string) || null;
+      if ('position' in body) cat.position = Number(body.position);
+      if ('is_active' in body) cat.is_active = Boolean(body.is_active);
+      return { data: cat };
+    }
+    if (method === 'DELETE') {
+      if (adminCategories.some((c) => c.parent_id === cat.id) || products.some((p) => p.category?.id === cat.id)) fail(409, 'Esta categoria ainda contém produtos ou subcategorias.');
+      adminCategories.splice(adminCategories.indexOf(cat), 1);
+      return null;
+    }
+  }
 
   // --- vendeur ---
   if (route === '/seller/shop') {

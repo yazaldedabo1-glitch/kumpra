@@ -20,6 +20,7 @@ class CategoryResource extends JsonResource
             'icon' => $this->icon,
             'position' => $this->position,
             'is_active' => $this->when($request->is('api/v1/admin/*'), $this->is_active),
+            'products_count' => $this->whenCounted('products'),
             'children' => CategoryResource::collection($this->whenLoaded('children')),
         ];
     }
