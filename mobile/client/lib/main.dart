@@ -74,9 +74,16 @@ class _HomeShellState extends State<HomeShell> {
   final Set<int> _opened = {0};
   AppState? _app;
 
+  /// Compteurs de visite : revenir sur Início ou Categorias relit le catalogue
+  /// (une catégorie ou une bannière ajoutée par l'admin apparaît sans relancer l'app).
+  int _homeVisits = 0;
+  int _categoriesVisits = 0;
+
   void _go(int i) {
     // favoris déjà ouverts : relire le stock (la première ouverture le fait elle-même)
     if (i == 3 && _opened.contains(3)) _app?.syncFavorites();
+    if (i == 0 && _opened.contains(0)) _homeVisits++;
+    if (i == 1 && _opened.contains(1)) _categoriesVisits++;
     setState(() {
       _tab = i;
       _opened.add(i);
@@ -123,8 +130,8 @@ class _HomeShellState extends State<HomeShell> {
     final app = AppScope.of(context);
     final s = app.s;
     final pages = [
-      HomeScreen(onOpenCategories: () => _go(1)),
-      const CategoriesScreen(),
+      HomeScreen(onOpenCategories: () => _go(1), refresh: _homeVisits),
+      CategoriesScreen(refresh: _categoriesVisits),
       CartScreen(onBrowse: () => _go(0)),
       const FavoritesScreen(),
       const AccountScreen(),
