@@ -45,4 +45,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: row, matching: find.text('Bebé')), findsOneWidget);
   });
+
+  testWidgets('Categorias : longs libellés sans débordement, téléphone étroit et grande police', (tester) async {
+    tester.view.physicalSize = const Size(1008, 2244);
+    tester.view.devicePixelRatio = 2.8; // ~360 dp de large, comme un Android d'entrée de gamme
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final repo = _ChangingMenu();
+    repo.extra.add(const Category(id: 60, slug: 'eletro', icon: 'casa', names: {'pt': 'Eletrodomésticos'}, children: [
+      Category(id: 61, slug: 'ventoinhas', icon: 'casa', parentId: 60, names: {'pt': 'Ventoinhas e climatização'}),
+      Category(id: 62, slug: 'cozinha', icon: 'casa', parentId: 60, names: {'pt': 'Cozinha'}),
+      Category(id: 63, slug: 'tv', icon: 'casa', parentId: 60, names: {'pt': 'TV e som'}),
+    ]));
+    await tester.pumpWidget(KumpraApp(state: AppState(repo)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Categorias')));
+    await tester.pumpAndSettle();
+    final rail = find.byKey(const Key('category_rail'));
+    await tester.scrollUntilVisible(find.descendant(of: rail, matching: find.text('Eletrodomésticos')), 100, scrollable: find.descendant(of: rail, matching: find.byType(Scrollable)));
+    await tester.tap(find.descendant(of: rail, matching: find.text('Eletrodomésticos')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ventoinhas e climatização'), findsOneWidget);
+    // un débordement (« overflowed ») ferait échouer le test
+  });
 }
