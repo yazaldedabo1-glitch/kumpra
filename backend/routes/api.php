@@ -54,7 +54,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/otp/verify', [AuthController::class, 'verifyCode']);
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'token.extend'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::patch('/me', [AuthController::class, 'update']);
         Route::delete('/me', [AuthController::class, 'destroy']);

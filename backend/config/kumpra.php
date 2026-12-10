@@ -11,6 +11,12 @@ return [
         'channels' => array_values(array_filter(array_map('trim', explode(',', env('OTP_CHANNELS', 'sms'))))),
     ],
 
+    // jetons de connexion (Sanctum) : ils expirent après N jours sans utilisation.
+    // Un client ou un livreur actif n'est jamais déconnecté ; un téléphone perdu ou oublié perd l'accès.
+    'auth' => [
+        'token_idle_days' => (int) env('TOKEN_IDLE_DAYS', 60),
+    ],
+
     // messages de suivi : « push,sms » une fois Firebase configuré (docs/notifications-push.md),
     // « whatsapp,sms » une fois les modèles approuvés par Meta (docs/notifications-whatsapp.md)
     'notifications' => [

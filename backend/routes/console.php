@@ -36,3 +36,6 @@ Artisan::command('kumpra:expire-payments', function (PaymentService $payments) {
 })->purpose('Annule les commandes Orange Money restées impayées');
 
 Schedule::command('kumpra:expire-payments')->everyFiveMinutes()->withoutOverlapping();
+
+// jetons de connexion expirés (TOKEN_IDLE_DAYS sans utilisation) : effacés chaque nuit
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
