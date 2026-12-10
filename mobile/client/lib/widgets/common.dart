@@ -89,7 +89,7 @@ class Pill extends StatelessWidget {
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
-        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600))),
       ]),
     );
   }
@@ -214,9 +214,14 @@ class ProductCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 2),
-              Text(fcfa(product.priceFrom), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              // une seule ligne même sur une carte étroite ou avec une grande police : le prix rétrécit au besoin
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(fcfa(product.priceFrom), maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
               if (variant.compareAtPrice != null)
-                Text(fcfa(variant.compareAtPrice!), style: const TextStyle(fontSize: 11, color: K.cinza, decoration: TextDecoration.lineThrough)),
+                Text(fcfa(variant.compareAtPrice!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: K.cinza, decoration: TextDecoration.lineThrough)),
               const SizedBox(height: 2),
               Row(children: [
                 const Icon(Icons.check, size: 12, color: K.verde),

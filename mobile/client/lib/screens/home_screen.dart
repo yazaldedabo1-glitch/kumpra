@@ -12,9 +12,12 @@ import 'product_screen.dart';
 
 /// Écran 1 « Início » : recherche, confiance, catégories, meilleures ventes.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.onOpenCategories});
+  const HomeScreen({super.key, required this.onOpenCategories, this.refresh = 0});
 
   final VoidCallback onOpenCategories;
+
+  /// Change à chaque retour sur l'onglet : catégories, bannières et produits relus.
+  final int refresh;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -63,6 +66,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _failed = true;
       });
     }
+  }
+
+  @override
+  void didUpdateWidget(HomeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.refresh != widget.refresh) _load();
   }
 
   /// Les bannières ne bloquent jamais l'accueil : sans réseau ni copie, pas de carrousel.
@@ -187,7 +196,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                 ),
               )
-            : ListView(padding: const EdgeInsets.all(K.screen), children: [
+            : RefreshIndicator(
+                color: K.verde,
+                onRefresh: _load,
+                child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(K.screen), children: [
                 if (_banners.isNotEmpty && _query.isEmpty) ...[
                   PromoCarousel(banners: _banners, onTap: _openBanner),
                   const SizedBox(height: K.gap),
@@ -205,18 +217,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
                 const SizedBox(height: K.gap),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  for (final c in _categories)
-                    _CategoryButton(
-                      label: c.name(app.locale),
-                      icon: categoryIcon(c.icon),
-                      selected: _categoryId == c.id,
-                      onTap: () {
-                        _categoryId = _categoryId == c.id ? null : c.id;
-                        _load();
-                      },
-                    ),
-                ]),
+                // défile à l'horizontale : l'admin peut ajouter autant de catégories qu'il veut
+                SizedBox(
+                  height: 92,
+                  child: ListView(
+                    key: const Key('home_categories'),
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final c in _categories)
+                        _CategoryButton(
+                          label: c.name(app.locale),
+                          icon: categoryIcon(c.icon),
+                          selected: _categoryId == c.id,
+                          onTap: () {
+                            _categoryId = _categoryId == c.id ? null : c.id;
+                            _load();
+                          },
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: K.gap),
                 Row(children: [
                   Expanded(
@@ -264,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ]),
+              ),
       ),
     ]);
   }

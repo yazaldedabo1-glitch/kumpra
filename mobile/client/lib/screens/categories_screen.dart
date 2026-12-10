@@ -10,7 +10,10 @@ import 'product_screen.dart';
 /// Écran « Categorias » : catégories principales à gauche (défilent), à droite « Tout » + sous-catégories
 /// et les produits populaires de la catégorie choisie.
 class CategoriesScreen extends StatefulWidget {
-  const CategoriesScreen({super.key});
+  const CategoriesScreen({super.key, this.refresh = 0});
+
+  /// Change à chaque retour sur l'onglet : le menu est relu au serveur.
+  final int refresh;
 
   @override
   State<CategoriesScreen> createState() => _CategoriesScreenState();
@@ -19,12 +22,29 @@ class CategoriesScreen extends StatefulWidget {
 class _CategoriesScreenState extends State<CategoriesScreen> {
   Future<List<Category>>? _categories;
   int _selected = 0;
+  int? _selectedId;
   final Map<int, Future<List<Product>>> _products = {};
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _categories ??= AppScope.of(context).repository.categories();
+  }
+
+  @override
+  void didUpdateWidget(CategoriesScreen old) {
+    super.didUpdateWidget(old);
+    if (old.refresh != widget.refresh) _reload();
+  }
+
+  /// Relit le menu (et les produits) ; la catégorie choisie reste choisie si elle existe encore.
+  Future<void> _reload() {
+    final next = AppScope.of(context).repository.categories();
+    setState(() {
+      _categories = next;
+      _products.clear();
+    });
+    return next.then((_) {}, onError: (_) {});
   }
 
   void _open(Category c) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: c)));
@@ -53,11 +73,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
           final list = snap.data!;
           if (list.isEmpty) return const SizedBox.shrink();
+          final kept = list.indexWhere((c) => c.id == _selectedId);
+          if (kept >= 0) _selected = kept;
           final current = list[_selected.clamp(0, list.length - 1)];
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // colonne de gauche
             Container(
-              width: 96,
+              width: 112,
               color: const Color(0xFFF1ECDF),
               child: ListView(key: const Key('category_rail'), children: [
                 for (var i = 0; i < list.length; i++)
@@ -65,12 +87,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     category: list[i],
                     label: list[i].name(app.locale),
                     selected: identical(list[i], current),
-                    onTap: () => setState(() => _selected = i),
+                    onTap: () => setState(() {
+                      _selected = i;
+                      _selectedId = list[i].id;
+                    }),
                   ),
               ]),
             ),
             // panneau de droite
-            Expanded(child: _panel(context, current)),
+            Expanded(child: RefreshIndicator(color: K.verde, onRefresh: _reload, child: _panel(context, current))),
           ]);
         },
       ),
@@ -82,7 +107,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final s = app.s;
     final name = c.name(app.locale);
     final products = _products[c.id] ??= app.repository.products(categoryId: c.id);
-    return ListView(key: ValueKey('panel_${c.id}'), padding: const EdgeInsets.fromLTRB(12, 12, 12, K.screen), children: [
+    return ListView(key: ValueKey('panel_${c.id}'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(12, 12, 12, K.screen), children: [
       Material(
         color: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
@@ -97,19 +122,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         ),
       ),
       const SizedBox(height: K.gap),
-      GridView.count(
-        crossAxisCount: 3,
+      // 3 vignettes si la place le permet, sinon 2 : un mot long (« Smartphones ») n'est jamais coupé
+      LayoutBuilder(builder: (context, box) => GridView(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 8,
-        childAspectRatio: .78,
+        // hauteur fixe : vignette + 3 lignes de texte à la taille de police du téléphone (pas de débordement)
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: box.maxWidth >= 330 ? 3 : 2, mainAxisSpacing: 10, crossAxisSpacing: 8, mainAxisExtent: _SubTile.height(context)),
         children: [
           _SubTile(label: s.tf('all_in', {'name': name}), icon: categoryIcon(c.icon), highlight: true, onTap: () => _open(c)),
           for (final child in c.children) _SubTile(label: child.name(app.locale), icon: categoryIcon(c.icon), onTap: () => _open(child)),
         ],
-      ),
+      )),
       const SizedBox(height: K.gap + 4),
       Text(s.tf('popular_in', {'name': name}), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
@@ -124,7 +148,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 8, mainAxisSpacing: 8, mainAxisExtent: ProductCard.height(context)),
+            // cartes étroites (colonne de gauche) : un peu plus de hauteur pour le texte replié
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 8, mainAxisSpacing: 8, mainAxisExtent: ProductCard.height(context) + 16),
             children: [
               for (final p in items)
                 ProductCard(
@@ -159,16 +184,16 @@ class _RailItem extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(border: Border(left: BorderSide(color: selected ? K.verde : Colors.transparent, width: 4))),
-          padding: const EdgeInsets.fromLTRB(4, 12, 8, 12),
+          padding: const EdgeInsets.fromLTRB(4, 12, 6, 12),
           child: Column(children: [
             Icon(categoryIcon(category.icon), color: selected ? K.verde : K.cinza),
             const SizedBox(height: 4),
             Text(
               label,
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? K.verde : K.noite),
+              style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? K.verde : K.noite),
             ),
           ]),
         ),
@@ -186,14 +211,20 @@ class _SubTile extends StatelessWidget {
   final VoidCallback onTap;
   final bool highlight;
 
+  static const _box = 64.0;
+  static const _label = TextStyle(fontSize: 12, height: 1.2);
+
+  /// Vignette + espace + trois lignes de libellé, selon la taille de texte choisie sur le téléphone.
+  static double height(BuildContext context) => _box + 6 + MediaQuery.textScalerOf(context).scale(12 * 1.2 * 3) + 4;
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(K.radiusCard),
-      child: Column(children: [
-        AspectRatio(
-          aspectRatio: 1,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: _box,
           child: Container(
             decoration: BoxDecoration(
               color: highlight ? K.verde : Colors.white,
@@ -203,8 +234,8 @@ class _SubTile extends StatelessWidget {
             child: Icon(icon, size: 30, color: highlight ? Colors.white : K.verde),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, height: 1.15)),
+        const SizedBox(height: 6),
+        Text(label, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: _label),
       ]),
     );
   }
