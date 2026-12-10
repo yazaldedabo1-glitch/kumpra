@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AddressController;
+use App\Http\Controllers\Api\V1\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CourierController as AdminCourierController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\Admin\ShopProductController as AdminShopProductController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
@@ -36,6 +38,7 @@ Route::prefix('v1')->group(function () {
 
     // catalogue public
     Route::get('/categories', [CatalogController::class, 'categories']);
+    Route::get('/banners', [BannerController::class, 'index']);
     Route::get('/products', [CatalogController::class, 'products']);
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
     Route::get('/products/{slug}/reviews', [ReviewController::class, 'index']);
@@ -113,6 +116,11 @@ Route::prefix('v1')->group(function () {
             Route::delete('/products/{product}/images/{image}', [AdminProductImageController::class, 'destroy']);
 
             Route::apiResource('categories', AdminCategoryController::class)->except('show');
+            Route::get('/banners', [AdminBannerController::class, 'index']);
+            Route::post('/banners', [AdminBannerController::class, 'store']);
+            // POST aussi pour la modification : un formulaire avec image ne passe pas en PUT (multipart)
+            Route::post('/banners/{banner}', [AdminBannerController::class, 'update']);
+            Route::delete('/banners/{banner}', [AdminBannerController::class, 'destroy']);
 
             Route::get('/orders', [AdminOrderController::class, 'index']);
             Route::get('/orders/{order}', [AdminOrderController::class, 'show']);

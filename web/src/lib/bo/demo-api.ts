@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -73,6 +73,23 @@ const orders: DemoOrder[] = [
     items: [{ ...item(6, 'Capa silicone + película', { modelo: 'Spark 20' }, 2500, 1, 'delivered'), shop_id: 1 }, { ...item(7, 'Vestido pano di pinti', { tamanho: 'S' }, 12500, 1, 'delivered'), shop_id: 2 }],
     delivery: { id: 15, status: 'delivered', courier_id: 6, cash_collected: 15000, delivered_at: daysAgo(5), reconciled: false }, cancellation_reason: null },
 ];
+
+const banners: Banner[] = [
+  { id: 1, title: 'Telemóveis em promoção', subtitle: 'Smartphones com garantia, entrega em Bissau', cta: 'Ver ofertas', color: '#0F6B4F', image_url: null, link_type: 'category', link_value: 'telemoveis', position: 0, is_active: true, starts_at: null, ends_at: null },
+  { id: 2, title: 'Moda feita em Bissau', subtitle: 'Pano di pinti e wax', cta: 'Descobrir', color: '#B5179E', image_url: null, link_type: 'category', link_value: 'moda', position: 1, is_active: true, starts_at: null, ends_at: null },
+  { id: 3, title: 'Pague na entrega', subtitle: 'Em dinheiro ou Orange Money', cta: null, color: '#E85D04', image_url: null, link_type: 'none', link_value: null, position: 2, is_active: false, starts_at: null, ends_at: null },
+];
+
+function bannerFromBody(body: Record<string, unknown>, base: Banner): Banner {
+  const text = (k: string) => (k in body ? (String(body[k] ?? '').trim() || null) : (base as unknown as Record<string, string | null>)[k]);
+  const title = text('title') ?? '';
+  if (title.length < 2) fail(422, 'O título é obrigatório.', 'title');
+  const linkType = (text('link_type') ?? 'none') as Banner['link_type'];
+  if (linkType !== 'none' && !text('link_value')) fail(422, 'Indique para onde leva a promoção.', 'link_value');
+  return { ...base, title, subtitle: text('subtitle'), cta: text('cta'), color: text('color') ?? base.color, link_type: linkType, link_value: linkType === 'none' ? null : text('link_value'),
+    position: 'position' in body ? Number(body.position) || 0 : base.position, is_active: 'is_active' in body ? body.is_active === '1' || body.is_active === true : base.is_active,
+    starts_at: text('starts_at'), ends_at: text('ends_at'), image_url: body.remove_image ? null : body.image ? '/icon.png' : base.image_url };
+}
 
 const COMMISSION = 0.1; // provisoire, comme DEFAULT_COMMISSION_BPS=1000
 // partagé entre les pages et les routes (export CSV), que Next.js charge comme modules séparés
@@ -410,6 +427,24 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     p.status = r[2] === 'approve' ? 'active' : 'rejected';
     p.status_reason = (body.reason as string) ?? null;
     return { data: p };
+  }
+
+  if (route === '/banners' && method === 'GET') return { data: banners.filter((b) => b.is_active).sort((a, b) => a.position - b.position) };
+  if (route === '/admin/banners') {
+    need('admin');
+    if (method === 'GET') return { data: [...banners].sort((a, b) => a.position - b.position || b.id - a.id) };
+    if (method === 'POST') {
+      const banner = bannerFromBody(body, { id: nextId++, title: '', subtitle: null, cta: null, color: '#0F6B4F', image_url: null, link_type: 'none', link_value: null, position: 0, is_active: true, starts_at: null, ends_at: null });
+      banners.push(banner);
+      return { data: banner };
+    }
+  }
+  if ((r = m(/^\/admin\/banners\/(\d+)$/))) {
+    need('admin');
+    const i = banners.findIndex((b) => b.id === Number(r![1]));
+    if (i < 0) fail(404, 'Promoção não encontrada.');
+    if (method === 'POST') { banners[i] = bannerFromBody(body, banners[i]); return { data: banners[i] }; }
+    if (method === 'DELETE') { banners.splice(i, 1); return null; }
   }
 
   if (route === '/admin/reviews' && method === 'GET') {

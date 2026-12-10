@@ -37,10 +37,32 @@ class DemoRepository implements Repository {
   ];
 
   static const _categories = [
-    Category(id: 1, slug: 'telemoveis', icon: 'phone', names: {'pt': 'Telemóveis', 'kea': 'Telefoni', 'fr': 'Téléphones'}),
-    Category(id: 2, slug: 'moda', icon: 'moda', names: {'pt': 'Moda', 'kea': 'Ropa', 'fr': 'Mode'}),
-    Category(id: 3, slug: 'cosmeticos', icon: 'beleza', names: {'pt': 'Beleza', 'kea': 'Beleza', 'fr': 'Beauté'}),
-    Category(id: 4, slug: 'eletrodomesticos', icon: 'casa', names: {'pt': 'Casa', 'kea': 'Kasa', 'fr': 'Maison'}),
+    Category(id: 1, slug: 'telemoveis', icon: 'phone', names: {'pt': 'Telemóveis', 'kea': 'Telefoni', 'fr': 'Téléphones'}, children: [
+      Category(id: 11, slug: 'telemoveis-smartphones', icon: 'phone', parentId: 1, names: {'pt': 'Smartphones', 'kea': 'Smartphone', 'fr': 'Smartphones'}),
+      Category(id: 12, slug: 'telemoveis-acessorios', icon: 'phone', parentId: 1, names: {'pt': 'Acessórios', 'kea': 'Akisoriu', 'fr': 'Accessoires'}),
+    ]),
+    Category(id: 2, slug: 'moda', icon: 'moda', names: {'pt': 'Moda', 'kea': 'Ropa', 'fr': 'Mode'}, children: [
+      Category(id: 21, slug: 'moda-mulher', icon: 'moda', parentId: 2, names: {'pt': 'Mulher', 'kea': 'Mindjer', 'fr': 'Femme'}),
+      Category(id: 22, slug: 'moda-homem', icon: 'moda', parentId: 2, names: {'pt': 'Homem', 'kea': 'Omi', 'fr': 'Homme'}),
+      Category(id: 23, slug: 'moda-calcado', icon: 'moda', parentId: 2, names: {'pt': 'Calçado', 'kea': 'Sapatu', 'fr': 'Chaussures'}),
+    ]),
+    Category(id: 3, slug: 'cosmeticos', icon: 'beleza', names: {'pt': 'Beleza', 'kea': 'Beleza', 'fr': 'Beauté'}, children: [
+      Category(id: 31, slug: 'cosmeticos-pele', icon: 'beleza', parentId: 3, names: {'pt': 'Cuidados de pele', 'kea': 'Kuidadu di kuru', 'fr': 'Soins de la peau'}),
+      Category(id: 32, slug: 'cosmeticos-cabelo', icon: 'beleza', parentId: 3, names: {'pt': 'Cabelo', 'kea': 'Kabelu', 'fr': 'Cheveux'}),
+    ]),
+    Category(id: 4, slug: 'eletrodomesticos', icon: 'casa', names: {'pt': 'Casa', 'kea': 'Kasa', 'fr': 'Maison'}, children: [
+      Category(id: 41, slug: 'eletrodomesticos-casa', icon: 'casa', parentId: 4, names: {'pt': 'Ventoinhas', 'kea': 'Ventoinha', 'fr': 'Ventilateurs'}),
+      Category(id: 42, slug: 'eletrodomesticos-cozinha', icon: 'casa', parentId: 4, names: {'pt': 'Cozinha', 'kea': 'Kusinha', 'fr': 'Cuisine'}),
+    ]),
+  ];
+
+  /// Sous-catégorie de chaque produit d'exemple (le produit garde sa catégorie principale).
+  static const _subcategory = {1: 11, 2: 11, 3: 12, 4: 21, 5: 22, 6: 23, 7: 31, 8: 32, 9: 41, 10: 42};
+
+  static const _banners = [
+    PromoBanner(id: 1, title: 'Telemóveis em promoção', subtitle: 'Smartphones com garantia, entrega em Bissau', cta: 'Ver ofertas', color: '#0F6B4F', linkType: 'category', linkValue: 'telemoveis'),
+    PromoBanner(id: 2, title: 'Moda feita em Bissau', subtitle: 'Pano di pinti e wax', cta: 'Descobrir', color: '#B5179E', linkType: 'category', linkValue: 'moda'),
+    PromoBanner(id: 3, title: 'Tecno Spark 20 a 72 000 F', subtitle: 'Antes 80 000 F, stock limitado', cta: 'Comprar', color: '#E85D04', linkType: 'product', linkValue: 'tecno-spark-20'),
   ];
 
   static final _products = <Product>[
@@ -80,10 +102,13 @@ class DemoRepository implements Repository {
   Future<List<Category>> categories() async => _categories;
 
   @override
+  Future<List<PromoBanner>> banners() async => _banners;
+
+  @override
   Future<List<Product>> products({int? categoryId, String? query}) async {
     final q = foldText(query?.trim() ?? '');
     return _products
-        .where((p) => categoryId == null || p.categoryId == categoryId)
+        .where((p) => categoryId == null || p.categoryId == categoryId || _subcategory[p.id] == categoryId)
         .where((p) => q.isEmpty || foldText('${p.name} ${p.shop.name} ${p.description}').contains(q))
         .toList();
   }

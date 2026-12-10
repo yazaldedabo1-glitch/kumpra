@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ProductStatus;
 use App\Enums\ShopStatus;
 use App\Enums\UserRole;
+use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Shop;
 use App\Models\User;
@@ -46,10 +47,10 @@ class DemoSeeder extends Seeder
                 ['moda-homem', 'Camisa wax homem', 'Algodão, manga curta.', [[['tamanho' => 'L'], 8000, 4]]],
             ]],
             ['+245955000103', 'Bonita Beleza', 'Cuntum', 'Cosméticos naturais.', [
-                ['cosmeticos', 'Creme corporal karité', 'Manteiga de karité pura, 250 ml.', [[[], 3500, 25]]],
+                ['cosmeticos-pele', 'Creme corporal karité', 'Manteiga de karité pura, 250 ml.', [[[], 3500, 25]]],
             ]],
             ['+245955000104', 'Casa Fidjus', 'Bissau Velho', 'Eletrodomésticos para a casa.', [
-                ['eletrodomesticos', 'Ventoinha de pé 40 cm', '3 velocidades, silenciosa. Funciona com gerador.', [[['cor' => 'Branca'], 18000, 7]]],
+                ['eletrodomesticos-casa', 'Ventoinha de pé 40 cm', '3 velocidades, silenciosa. Funciona com gerador.', [[['cor' => 'Branca'], 18000, 7]]],
             ]],
         ];
 
@@ -84,6 +85,15 @@ class DemoSeeder extends Seeder
                     ]);
                 }
             }
+        }
+
+        // bannières de l'accueil (promotions d'exemple)
+        foreach ([
+            ['Telemóveis em promoção', 'Smartphones com garantia, entrega em Bissau', 'Ver ofertas', '#0F6B4F', 'category', 'telemoveis'],
+            ['Moda feita em Bissau', 'Pano di pinti e wax', 'Descobrir', '#B5179E', 'category', 'moda'],
+            ['Pague na entrega', 'Em dinheiro ou Orange Money', null, '#E85D04', 'none', null],
+        ] as $position => [$title, $subtitle, $cta, $color, $linkType, $linkValue]) {
+            Banner::updateOrCreate(['title' => $title], compact('subtitle', 'cta', 'color', 'position') + ['link_type' => $linkType, 'link_value' => $linkValue]);
         }
     }
 }

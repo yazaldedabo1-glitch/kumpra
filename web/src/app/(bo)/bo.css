@@ -126,3 +126,14 @@ input[type=file] { padding: 8px; }
 .bo-run:first-child { border-top: 0; padding-top: 0; }
 .bo-run p { margin: 4px 0; }
 .bo-run header { gap: 8px; justify-content: flex-start; }
+
+/* promotions : aperçu des bannières de l'app client */
+.bo-promo-list { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.bo-promo { border-radius: 14px; min-height: 120px; padding: 16px 18px; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  background-size: cover; background-position: center; }
+.bo-promo strong { font-size: 20px; line-height: 1.2; }
+.bo-promo span { font-size: 14px; opacity: .92; }
+.bo-promo em { font-style: normal; font-weight: 700; font-size: 13px; background: #fff; color: #1d1d1b; border-radius: 999px; padding: 4px 12px; align-self: flex-start; margin-top: 6px; }
+.bo-form label.bo-check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.bo-form label.bo-check input { width: auto; min-width: 0; flex: none; }
+.bo-form input[type=color] { width: 64px; height: 40px; padding: 2px; }
