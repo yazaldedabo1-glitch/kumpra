@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { api, locale, requireUser } from '@/lib/bo/api.ts';
+import { api, locale } from '@/lib/bo/api.ts';
+import { requireSeller } from '@/lib/bo/seller.ts';
 import { tb } from '@/lib/bo/i18n.ts';
 import type { Page, SellerProduct } from '@/lib/bo/types.ts';
 import { fcfa } from '@/lib/format.ts';
@@ -7,7 +8,7 @@ import { Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
 import { productStatus } from '@/components/bo/status.ts';
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Flash> }) {
-  const user = await requireUser();
+  const { user } = await requireSeller();
   const [l, flash] = [await locale(), await searchParams];
   const { data } = await api<Page<SellerProduct>>('GET', '/seller/products');
   const visible = data.filter((p) => p.status !== 'archived');

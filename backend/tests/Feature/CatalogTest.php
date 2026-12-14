@@ -93,6 +93,14 @@ class CatalogTest extends TestCase
         $this->postJson('/api/v1/seller/products', [])->assertForbidden();
     }
 
+    public function test_account_without_shop_gets_a_clear_message_in_seller_space(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson('/api/v1/seller/products')->assertForbidden()->assertJsonPath('message', 'Esta conta não tem loja.');
+        $this->getJson('/api/v1/seller/orders')->assertForbidden()->assertJsonPath('message', 'Esta conta não tem loja.');
+    }
+
     public function test_seller_creates_product_which_goes_to_moderation_then_is_published(): void
     {
         $shop = Shop::factory()->verified()->create();

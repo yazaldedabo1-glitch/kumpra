@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { api, locale, requireUser } from '@/lib/bo/api.ts';
 import { getMyShop } from '@/lib/bo/seller.ts';
 import { tb, tl } from '@/lib/bo/i18n.ts';
@@ -13,6 +14,7 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   const [l, flash, shop] = [await locale(), await searchParams, await getMyShop()];
   const path = '/vendedor';
 
+  if (!shop && user.role === 'admin') redirect('/admin'); // l'admin n'a pas de boutique : son espace est /admin
   if (!shop) {
     return (
       <Shell user={user} locale={l} area="seller" path={path} title={tb(l, 'shop_request_title')} flash={flash}>
