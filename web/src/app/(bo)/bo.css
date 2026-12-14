@@ -185,3 +185,11 @@ input[type=file] { padding: 8px; }
 .bo-period-custom label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .bo-period-custom input[type="date"] { width: auto; min-height: 34px; padding: 4px 8px; }
 @media (max-width: 640px) { .bo-period-custom form { position: static; margin-top: 6px; flex-wrap: wrap; } }
+
+/* rapports : actions et filtres repliés */
+.bo-report-actions { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.bo-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--verde); text-decoration: none; cursor: pointer; min-height: 0; width: auto; }
+.bo-chip:hover { border-color: var(--verde); }
+.bo-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--verde); color: #fff; font-size: 11px; }
+.bo-period-custom form.bo-filters { flex-direction: column; align-items: stretch; min-width: 260px; }
+.bo-period-custom form.bo-filters select { width: 100%; min-height: 34px; padding: 4px 8px; }
