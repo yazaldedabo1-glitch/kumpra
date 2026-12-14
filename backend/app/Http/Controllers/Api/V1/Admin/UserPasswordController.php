@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
@@ -14,9 +15,13 @@ use Illuminate\Support\Str;
  */
 class UserPasswordController extends Controller
 {
-    public function __invoke(User $user): JsonResponse
+    public function __invoke(Request $request, User $user): JsonResponse
     {
-        abort_if($user->role === UserRole::Admin, 403, __('auth.admin_password_self'));
+        // un admin : seulement par le propriétaire, et jamais le propriétaire lui-même
+        if ($user->role === UserRole::Admin) {
+            abort_if($user->is_owner || $user->is($request->user()), 403, __('auth.admin_password_self'));
+            abort_unless($request->user()->is_owner, 403, __('auth.owner_only'));
+        }
 
         $password = Str::lower(Str::password(10, symbols: false));
         $user->update(['password' => $password, 'is_active' => true]);

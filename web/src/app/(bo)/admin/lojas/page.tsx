@@ -4,7 +4,7 @@ import { tb, tf, tl } from '@/lib/bo/i18n.ts';
 import type { Page, Shop, ShopStatus } from '@/lib/bo/types.ts';
 import { Back, Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
 import { shopStatus, shortDate } from '@/components/bo/status.ts';
-import { resetUserPassword, reviewShop } from '../../actions.ts';
+import { createSeller, resetUserPassword, reviewShop } from '../../actions.ts';
 
 const filters: (ShopStatus | '')[] = ['pending', 'verified', 'rejected', 'suspended', ''];
 
@@ -52,6 +52,22 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: P
           );
         })}
       </div>
+      <details className="bo-card bo-new-seller" open={sp.erro !== undefined && sp.erro !== ''}>
+        <summary><strong>{tb(l, 'new_seller')}</strong></summary>
+        <form action={createSeller} className="bo-form">
+          <p className="small muted">{tb(l, 'new_seller_text')}</p>
+          <Back path={path} />
+          <input type="hidden" name="_done" value={`${path}?status=verified`} />
+          <label>{tb(l, 'seller_name')}<input name="name" required minLength={2} maxLength={80} /></label>
+          <label>{tb(l, 'phone')}<input name="phone" type="tel" inputMode="tel" required placeholder="955 12 34 56" /></label>
+          <label>{tb(l, 'email_optional')}<input name="email" type="email" /></label>
+          <label>{tb(l, 'shop_name')}<input name="shop_name" required minLength={2} maxLength={120} /></label>
+          <label>{tb(l, 'neighborhood')}<input name="neighborhood" required maxLength={120} /></label>
+          <label>{tb(l, 'whatsapp')}<input name="whatsapp" type="tel" inputMode="tel" /></label>
+          <label>{tb(l, 'description')}<textarea name="description" rows={3} maxLength={2000} /></label>
+          <button className="btn btn-primary">{tb(l, 'create')}</button>
+        </form>
+      </details>
     </Shell>
   );
 }

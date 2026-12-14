@@ -18,4 +18,7 @@ return [
     'email_taken' => 'Já existe uma conta com este e-mail.',
     'password_wrong' => 'A palavra-passe atual não está correta.',
     'admin_password_self' => 'Um admin muda a sua palavra-passe na sua própria conta.',
+    'owner_only' => 'Só a conta proprietária pode gerir os administradores.',
+    'owner_protected' => 'A conta proprietária e a sua própria conta não podem ser alteradas aqui.',
+    'team_phone_taken' => 'Já existe uma conta com este número.',
 ];
