@@ -97,7 +97,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <Stat label={tb(l, 'on_the_way')} value={d.now.on_the_way} href="/admin/estafetas" />
         <Stat label={tb(l, 'cash_pending')} value={fcfa(d.now.cash_in_hand)} href="/admin/caixa" alert={d.now.cash_in_hand > 0} />
         <Stat label={tb(l, 'pending_shops')} value={d.now.pending_shops} href="/admin/lojas" alert={d.now.pending_shops > 0} />
-        <Stat label={tb(l, 'pending_products')} value={d.now.pending_products} href="/admin/produtos" alert={d.now.pending_products > 0} />
+        <Stat label={tb(l, 'pending_products')} value={d.now.pending_products} href="/admin/produtos?estado=pending_review" alert={d.now.pending_products > 0} />
         <Stat label={tb(l, 'low_reviews')} value={d.now.low_reviews} href="/admin/avaliacoes?notas=baixas" alert={d.now.low_reviews > 0} />
       </div>
 

@@ -15,14 +15,27 @@ use Illuminate\Validation\ValidationException;
 /** Dashboard admin : modération des produits. */
 class ProductController extends Controller
 {
+    /**
+     * Catalogue complet pour l'admin : filtres boutique, statut et recherche par nom.
+     * Sans statut, tout sauf les produits archivés ; la file de modération sort la plus ancienne d'abord.
+     */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate(['status' => ['nullable', Rule::enum(ProductStatus::class)]]);
+        $request->validate([
+            'status' => ['nullable', Rule::enum(ProductStatus::class)],
+            'shop_id' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+        $pending = $request->status === ProductStatus::PendingReview->value;
 
         $products = Product::with(['variants', 'images', 'shop', 'category'])
-            ->when($request->status, fn ($q, $status) => $q->where('status', $status))
-            ->oldest('updated_at')
-            ->paginate(20);
+            ->when($request->status, fn ($q, $status) => $q->where('status', $status), fn ($q) => $q->where('status', '!=', ProductStatus::Archived))
+            ->when($request->shop_id, fn ($q, $shop) => $q->where('shop_id', $shop))
+            ->when($request->q, fn ($q, $text) => $q->where('name', 'like', '%'.addcslashes($text, '%_\\').'%'))
+            ->orderBy('updated_at', $pending ? 'asc' : 'desc')
+            ->orderBy('id')
+            ->paginate($request->integer('per_page', 20));
 
         return ProductResource::collection($products);
     }

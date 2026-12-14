@@ -26,7 +26,7 @@ export default async function AdminEditProductPage({ params, searchParams }: { p
 
   return (
     <Shell user={user} locale={l} area="admin" path={path} title={product.name} flash={flash}>
-      {shopId > 0 && <p><Link href={`/admin/lojas/${shopId}`}>← {tb(l, 'shop_products')}{product.shop?.name ? ` · ${product.shop.name}` : ''}</Link></p>}
+      {shopId > 0 && <p><Link href={`/admin/produtos?loja=${shopId}`}>← {tb(l, 'shop_products')}{product.shop?.name ? ` · ${product.shop.name}` : ''}</Link></p>}
       <p><Badge tone={tone}>{tb(l, label)}</Badge>{product.status_reason && <span className="muted"> {tl(l, 'reason')} {product.status_reason}</span>}</p>
       <ProductPhotos locale={l} product={product} path={path} admin={admin} />
       <ProductForm locale={l} categories={categories} product={product} path={path} admin={admin} />
