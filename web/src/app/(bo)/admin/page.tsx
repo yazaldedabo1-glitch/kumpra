@@ -64,24 +64,31 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   return (
     <Shell user={user} locale={l} area="admin" path="/admin" title={isToday ? tb(l, 'day_title') : dateLabel} flash={query}>
-      <form className="bo-range" method="get" action="/admin">
-        <label>{tb(l, 'range_from')} <input type="date" name="de" defaultValue={d.from} max={today} required /></label>
-        <label>{tb(l, 'range_to')} <input type="date" name="ate" defaultValue={d.to} max={today} required /></label>
-        <button className="btn btn-primary btn-sm" type="submit">{tb(l, 'range_apply')}</button>
-        <span className="bo-range-presets">
-          {presets(today).map((p) => (
-            <Link key={p.key} href={p.href} className={`btn btn-sm ${p.from === d.from && p.to === d.to ? 'btn-primary' : 'btn-outline'}`}>{tb(l, p.key)}</Link>
-          ))}
-        </span>
-      </form>
-      {!range && (
-        <nav className="bo-daynav">
-          <span className="muted">{dateLabel}</span>
-          <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, -1)}`}>{tb(l, 'day_previous')}</Link>
-          {!isToday && <Link className="btn btn-outline btn-sm" href={`/admin?dia=${shift(d.date, 1)}`}>{tb(l, 'day_next')}</Link>}
-          {!isToday && <Link className="btn btn-primary btn-sm" href="/admin">{tb(l, 'day_today')}</Link>}
+      <div className="bo-period">
+        {!range && (
+          <span className="bo-period-day">
+            <Link className="bo-period-arrow" href={`/admin?dia=${shift(d.date, -1)}`} title={tb(l, 'day_previous')} aria-label={tb(l, 'day_previous')}>‹</Link>
+            <span className="bo-period-date">{fmt(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            {isToday
+              ? <span className="bo-period-arrow off" aria-hidden="true">›</span>
+              : <Link className="bo-period-arrow" href={`/admin?dia=${shift(d.date, 1)}`} title={tb(l, 'day_next')} aria-label={tb(l, 'day_next')}>›</Link>}
+          </span>
+        )}
+        <nav className="bo-seg" aria-label={tb(l, 'range_label')}>
+          {presets(today).map((p) => {
+            const on = p.from === d.from && p.to === d.to;
+            return <Link key={p.key} href={p.href} className={on ? 'on' : undefined} aria-current={on ? 'page' : undefined}>{tb(l, p.key)}</Link>;
+          })}
         </nav>
-      )}
+        <details className="bo-period-custom" open={range && !presets(today).some((p) => p.from === d.from && p.to === d.to) ? true : undefined}>
+          <summary>{tb(l, 'range_custom')}</summary>
+          <form method="get" action="/admin">
+            <label>{tb(l, 'range_from')} <input type="date" name="de" defaultValue={d.from} max={today} required /></label>
+            <label>{tb(l, 'range_to')} <input type="date" name="ate" defaultValue={d.to} max={today} required /></label>
+            <button className="btn btn-primary btn-sm" type="submit">{tb(l, 'range_apply')}</button>
+          </form>
+        </details>
+      </div>
 
       <h2>{tb(l, 'to_handle')}</h2>
       <div className="bo-stats">
