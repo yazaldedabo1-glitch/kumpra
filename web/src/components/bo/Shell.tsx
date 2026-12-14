@@ -4,6 +4,7 @@ import { type BoKey, tb } from '@/lib/bo/i18n.ts';
 import type { User } from '@/lib/bo/types.ts';
 import { locales, localeNames } from '@/lib/i18n.ts';
 import { logout, setLocale } from '@/app/(bo)/actions.ts';
+import { ThemePicker } from '@/components/ThemePicker.tsx';
 
 export interface Flash { ok?: string; erro?: string }
 
@@ -53,7 +54,10 @@ export function Shell({ user, locale, area, path, title, flash, children }: {
       </aside>
       <main className="bo-main">
         {demoMode && <p className="bo-demo">{tb(locale, 'demo_banner')}</p>}
-        <h1>{title}</h1>
+        <div className="bo-top">
+          <h1>{title}</h1>
+          <ThemePicker locale={locale} className="on-light bo-noprint" />
+        </div>
         {flash?.erro && <p className="bo-flash err" role="alert">{flash.erro}</p>}
         {flash?.ok && !flash.erro && <p className="bo-flash ok" role="status">{flash.ok === '1' ? tb(locale, 'saved') : flash.ok}</p>}
         {children}

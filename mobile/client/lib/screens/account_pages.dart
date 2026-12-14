@@ -30,12 +30,12 @@ class OrderTile extends StatelessWidget {
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderScreen(reference: o.reference))),
         child: KBox(
           child: Row(children: [
-            const Icon(Icons.receipt_long_outlined, color: K.verde),
+            Icon(Icons.receipt_long_outlined, color: K.verde),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(o.reference, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text('${o.address.neighborhood} · ${o.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money'}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+                Text('${o.address.neighborhood} · ${o.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money'}', style: TextStyle(color: K.cinza, fontSize: 12)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -43,7 +43,7 @@ class OrderTile extends StatelessWidget {
               const SizedBox(height: 4),
               OrderStatusPill(o),
             ]),
-            const Icon(Icons.chevron_right, color: K.cinza),
+            Icon(Icons.chevron_right, color: K.cinza),
           ]),
         ),
       ),
@@ -63,9 +63,9 @@ class OrderStatusPill extends StatelessWidget {
     final key = order.awaitingPayment ? 'awaiting_payment' : order.status;
     final (Color bg, Color fg) = switch (key) {
       'delivered' => (K.verdeClaro, K.verde),
-      'cancelled' || 'returned' => (const Color(0xFFF6DED7), K.terra),
+      'cancelled' || 'returned' => (K.terraClaro, K.terra),
       'awaiting_payment' => (K.cajuClaro, K.cajuEscuro),
-      _ => (const Color(0xFFEDEBE6), const Color(0xFF4A4A4A)),
+      _ => (K.neutral, K.cinza),
     };
     return Container(
       key: Key('order_status_${order.reference}'),
@@ -90,7 +90,7 @@ class OrdersScreen extends StatelessWidget {
         color: K.verde,
         onRefresh: app.loadOrders,
         child: ListView(padding: const EdgeInsets.all(K.screen), children: [
-          if (app.orders.isEmpty) Text(s.t('no_orders'), style: const TextStyle(color: K.cinza)),
+          if (app.orders.isEmpty) Text(s.t('no_orders'), style: TextStyle(color: K.cinza)),
           for (final o in app.orders) OrderTile(o),
         ]),
       ),
@@ -113,7 +113,7 @@ class MyReviewsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_reviews'))),
       body: ListView(padding: const EdgeInsets.all(K.screen), children: [
-        if (lines.isEmpty) Text(s.t('reviews_empty'), style: const TextStyle(color: K.cinza)),
+        if (lines.isEmpty) Text(s.t('reviews_empty'), style: TextStyle(color: K.cinza)),
         for (final l in lines)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -125,14 +125,14 @@ class MyReviewsScreen extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(l.item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(l.order.reference, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                      Text(l.order.reference, style: TextStyle(color: K.cinza, fontSize: 12)),
                     ]),
                   ),
                   if (l.item.reviewRating == null)
-                    Pill(s.t('to_review'), background: K.cajuClaro, color: const Color(0xFF7A5200))
+                    Pill(s.t('to_review'), background: K.cajuClaro, color: K.cajuInk)
                   else
                     Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= l.item.reviewRating! ? Icons.star : Icons.star_border, size: 16, color: K.caju)]),
-                  const Icon(Icons.chevron_right, color: K.cinza),
+                  Icon(Icons.chevron_right, color: K.cinza),
                 ]),
               ),
             ),
@@ -156,7 +156,7 @@ class RecentlyViewedScreen extends StatelessWidget {
         if (list.isNotEmpty) TextButton(onPressed: app.clearRecent, child: Text(s.t('clear_history'), style: const TextStyle(color: Colors.white))),
       ]),
       body: list.isEmpty
-          ? Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(s.t('recent_empty'), textAlign: TextAlign.center, style: const TextStyle(color: K.cinza))))
+          ? Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(s.t('recent_empty'), textAlign: TextAlign.center, style: TextStyle(color: K.cinza))))
           : GridView(
               padding: const EdgeInsets.all(K.screen),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
@@ -233,17 +233,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 16),
         KBox(
           child: Row(children: [
-            const Icon(Icons.phone_android, color: K.cinza),
+            Icon(Icons.phone_android, color: K.cinza),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(displayPhone(app.user?.phone ?? ''), style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(s.t('phone_login_hint'), style: const TextStyle(color: K.cinza, fontSize: 12)),
+                Text(s.t('phone_login_hint'), style: TextStyle(color: K.cinza, fontSize: 12)),
               ]),
             ),
           ]),
         ),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: K.terra))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: K.terra))),
         const SizedBox(height: 20),
         FilledButton(key: const Key('profile_save'), onPressed: _busy ? null : _save, child: Text(s.t('save'))),
       ]),
@@ -275,9 +275,9 @@ class HelpScreen extends StatelessWidget {
         for (final k in ['order', 'pay', 'delivery', 'track', 'sellers'])
           Card(
             elevation: 0,
-            color: Colors.white,
+            color: K.surface,
             margin: const EdgeInsets.only(bottom: 8),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
             child: ExpansionTile(
               shape: const Border(),
               title: Text(s.t('faq_${k}_q'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
@@ -376,7 +376,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('password_page'))),
       body: ListView(padding: const EdgeInsets.all(K.screen), children: [
-        Text(s.t(hasPassword ? 'password_page_note' : 'choose_password'), style: const TextStyle(color: K.cinza)),
+        Text(s.t(hasPassword ? 'password_page_note' : 'choose_password'), style: TextStyle(color: K.cinza)),
         const SizedBox(height: 16),
         if (hasPassword) _field(_current, s.t('current_password'), const Key('password_current')),
         _field(_password, s.t('new_password'), const Key('password_new'), helper: s.t('password_hint')),
@@ -386,7 +386,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: Text(_error!, key: const Key('password_error'), style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
+            child: Text(_error!, key: const Key('password_error'), style: TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
           ),
       ]),
     );

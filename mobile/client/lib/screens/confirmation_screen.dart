@@ -87,7 +87,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
 
     // Fond crème : icônes sombres dans la barre d'état.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: const Color(0x00000000)),
+      value: (K.palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: const Color(0x00000000)),
       child: Scaffold(
         body: SafeArea(
           child: ListView(
@@ -99,7 +99,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: failed ? const Color(0xFFF6DED7) : (order.awaitingPayment ? K.cajuClaro : K.verdeClaro),
+                    color: failed ? K.terraClaro : (order.awaitingPayment ? K.cajuClaro : K.verdeClaro),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -120,7 +120,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
               Text(
                 '${s.t('order_ref')} ${order.reference}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: K.verde, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 15, color: K.verde, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 20),
               KBox(
@@ -133,11 +133,11 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
                       !orange ? s.t('cash') : (order.paymentState == PaymentState.paid ? s.t('paid_online') : 'Orange Money'),
                       style: TextStyle(color: order.paymentState == PaymentState.paid ? K.verde : K.cinza, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
-                    Text('${order.address.neighborhood} · ${order.address.landmark}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+                    Text('${order.address.neighborhood} · ${order.address.landmark}', style: TextStyle(color: K.cinza, fontSize: 12)),
                     if (s.eta(order, DateTime.now()) case final eta?) ...[
                       const SizedBox(height: 6),
                       Row(children: [
-                        const Icon(Icons.schedule, size: 16, color: K.verde),
+                        Icon(Icons.schedule, size: 16, color: K.verde),
                         const SizedBox(width: 6),
                         Expanded(child: Text(eta, key: const Key('confirmation_eta'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                       ]),
@@ -147,7 +147,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
               ),
               const SizedBox(height: 12),
               if (order.awaitingPayment) ...[
-                Text(s.t('pay_om_note'), style: const TextStyle(color: K.cinza)),
+                Text(s.t('pay_om_note'), style: TextStyle(color: K.cinza)),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   key: const Key('pay_orange'),
@@ -163,12 +163,12 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
                   child: _checking ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('pay_check')),
                 ),
               ] else if (orange && !failed)
-                Text(s.t('pay_ok'), style: const TextStyle(color: K.cinza))
+                Text(s.t('pay_ok'), style: TextStyle(color: K.cinza))
               else if (!orange)
                 Text(
                   s.t('order_next').replaceAll('{total}', fcfa(order.total)),
                   key: const Key('order_next'),
-                  style: const TextStyle(color: K.cinza),
+                  style: TextStyle(color: K.cinza),
                 ),
               const SizedBox(height: 24),
               FilledButton(
@@ -204,7 +204,7 @@ class _OrangeSimulator extends StatelessWidget {
         children: [
           Text(s.t('om_sim_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text('Kumpra · ${order.reference}', style: const TextStyle(color: K.cinza)),
+          Text('Kumpra · ${order.reference}', style: TextStyle(color: K.cinza)),
           const SizedBox(height: 10),
           Text(fcfa(order.total), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),

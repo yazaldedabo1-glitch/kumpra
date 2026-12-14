@@ -134,9 +134,9 @@ class _ProductScreenState extends State<ProductScreen> {
                     if (p.rating != null) ...[
                       Stars(value: p.rating!),
                       const SizedBox(width: 4),
-                      Text('${ratingText(p.rating!)} · ${p.ratingCount} ${s.t('reviews')}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+                      Text('${ratingText(p.rating!)} · ${p.ratingCount} ${s.t('reviews')}', style: TextStyle(color: K.cinza, fontSize: 12)),
                     ] else
-                      Text(s.t('no_reviews'), style: const TextStyle(color: K.cinza, fontSize: 12)),
+                      Text(s.t('no_reviews'), style: TextStyle(color: K.cinza, fontSize: 12)),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -148,7 +148,7 @@ class _ProductScreenState extends State<ProductScreen> {
                       const SizedBox(width: 8),
                       Text(
                         fcfa(_variant.compareAtPrice!),
-                        style: const TextStyle(color: K.cinza, decoration: TextDecoration.lineThrough),
+                        style: TextStyle(color: K.cinza, decoration: TextDecoration.lineThrough),
                       ),
                     ],
                   ],
@@ -167,8 +167,8 @@ class _ProductScreenState extends State<ProductScreen> {
                           selected: v.id == _variant.id,
                           onSelected: v.stock > 0 ? (_) => setState(() => _variant = v) : null,
                           showCheckmark: false,
-                          backgroundColor: Colors.white,
-                          selectedColor: Colors.white,
+                          backgroundColor: K.surface,
+                          selectedColor: K.surface,
                           labelStyle: TextStyle(
                             color: v.id == _variant.id ? K.verde : K.noite,
                             fontWeight: v.id == _variant.id ? FontWeight.w700 : FontWeight.w400,
@@ -179,7 +179,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     ],
                   ),
                 const SizedBox(height: 10),
-                Text(p.description, style: const TextStyle(color: K.cinza)),
+                Text(p.description, style: TextStyle(color: K.cinza)),
                 const SizedBox(height: 10),
                 KBox(
                   child: Column(
@@ -190,10 +190,10 @@ class _ProductScreenState extends State<ProductScreen> {
                           Expanded(
                             child: Text(p.shop.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                           ),
-                          const Icon(Icons.check, size: 16, color: K.verde),
+                          Icon(Icons.check, size: 16, color: K.verde),
                           Text(
                             ' ${s.t('verified')}',
-                            style: const TextStyle(color: K.verde, fontWeight: FontWeight.w700),
+                            style: TextStyle(color: K.verde, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -205,7 +205,7 @@ class _ProductScreenState extends State<ProductScreen> {
                             // note de la boutique seulement si elle est connue (la liste de l'API ne la donne pas)
                             if (p.shop.reviews > 0) ...[
                               const TextSpan(text: ' · '),
-                              const WidgetSpan(
+                              WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Icon(Icons.star_rounded, size: 14, color: K.caju),
                               ),
@@ -216,7 +216,7 @@ class _ProductScreenState extends State<ProductScreen> {
                             ],
                           ],
                         ),
-                        style: const TextStyle(color: K.cinza, fontSize: 12),
+                        style: TextStyle(color: K.cinza, fontSize: 12),
                       ),
                     ],
                   ),
@@ -228,7 +228,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.two_wheeler_outlined, size: 18, color: K.verde),
+                          Icon(Icons.two_wheeler_outlined, size: 18, color: K.verde),
                           const SizedBox(width: 6),
                           Expanded(child: Text(s.t('delivery_bissau'))),
                           Text(fcfa(1000), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -243,7 +243,7 @@ class _ProductScreenState extends State<ProductScreen> {
                         return Text(
                           place == null ? s.tf('delivery_note', {'range': range}) : s.tf('delivery_note_at', {'place': place, 'range': range}),
                           key: const Key('delivery_eta'),
-                          style: const TextStyle(color: K.cinza, fontSize: 12),
+                          style: TextStyle(color: K.cinza, fontSize: 12),
                         );
                       }),
                     ],
@@ -256,8 +256,8 @@ class _ProductScreenState extends State<ProductScreen> {
                   future: _reviews,
                   builder: (context, snap) {
                     final list = snap.data ?? const <Review>[];
-                    if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator(color: K.verde, minHeight: 2);
-                    if (list.isEmpty) return Text(s.t('no_reviews'), style: const TextStyle(color: K.cinza));
+                    if (snap.connectionState != ConnectionState.done) return LinearProgressIndicator(color: K.verde, minHeight: 2);
+                    if (list.isEmpty) return Text(s.t('no_reviews'), style: TextStyle(color: K.cinza));
                     return Column(
                       children: [for (final r in list.take(5)) _ReviewTile(review: r, s: s)],
                     );
@@ -324,7 +324,7 @@ class _StockLine extends StatelessWidget {
       Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
       if (fresh) ...[
         const SizedBox(width: 8),
-        Flexible(child: Text('· ${s.t('stock_live')}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.cinza, fontSize: 11))),
+        Flexible(child: Text('· ${s.t('stock_live')}', overflow: TextOverflow.ellipsis, style: TextStyle(color: K.cinza, fontSize: 11))),
       ],
     ]);
   }
@@ -355,7 +355,7 @@ class _ReviewTile extends StatelessWidget {
                 if (d != null)
                   Text(
                     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}',
-                    style: const TextStyle(color: K.cinza, fontSize: 11),
+                    style: TextStyle(color: K.cinza, fontSize: 11),
                   ),
               ],
             ),
@@ -363,9 +363,9 @@ class _ReviewTile extends StatelessWidget {
             const SizedBox(height: 2),
             Row(
               children: [
-                const Icon(Icons.verified_outlined, size: 12, color: K.verde),
+                Icon(Icons.verified_outlined, size: 12, color: K.verde),
                 const SizedBox(width: 3),
-                Text(s.t('verified_buyer'), style: const TextStyle(color: K.verde, fontSize: 11)),
+                Text(s.t('verified_buyer'), style: TextStyle(color: K.verde, fontSize: 11)),
               ],
             ),
           ],

@@ -70,7 +70,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               ),
             );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
+          if (!snap.hasData) return Center(child: CircularProgressIndicator(color: K.verde));
           final list = snap.data!;
           if (list.isEmpty) return const SizedBox.shrink();
           final kept = list.indexWhere((c) => c.id == _selectedId);
@@ -80,7 +80,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             // colonne de gauche
             Container(
               width: 112,
-              color: const Color(0xFFF1ECDF),
+              color: K.neutral,
               child: ListView(key: const Key('category_rail'), children: [
                 for (var i = 0; i < list.length; i++)
                   _RailItem(
@@ -109,15 +109,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final products = _products[c.id] ??= app.repository.products(categoryId: c.id);
     return ListView(key: ValueKey('panel_${c.id}'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(12, 12, 12, K.screen), children: [
       Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
+        color: K.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           key: const Key('category_all'),
           dense: true,
           title: Text(s.t('all_products'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(name, style: const TextStyle(color: K.cinza, fontSize: 12)),
-          trailing: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12)),
+          subtitle: Text(name, style: TextStyle(color: K.cinza, fontSize: 12)),
+          trailing: Text(s.t('see_all'), style: TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12)),
           onTap: () => _open(c),
         ),
       ),
@@ -140,10 +140,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       FutureBuilder<List<Product>>(
         future: products,
         builder: (context, snap) {
-          if (snap.hasError) return Text(s.t('offline_empty'), style: const TextStyle(color: K.cinza));
-          if (!snap.hasData) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: K.verde)));
+          if (snap.hasError) return Text(s.t('offline_empty'), style: TextStyle(color: K.cinza));
+          if (!snap.hasData) return Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: K.verde)));
           final items = snap.data!.take(6).toList();
-          if (items.isEmpty) return Text(s.t('no_results'), style: const TextStyle(color: K.cinza));
+          if (items.isEmpty) return Text(s.t('no_results'), style: TextStyle(color: K.cinza));
           return GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -227,7 +227,7 @@ class _SubTile extends StatelessWidget {
           height: _box,
           child: Container(
             decoration: BoxDecoration(
-              color: highlight ? K.verde : Colors.white,
+              color: highlight ? K.verde : K.surface,
               borderRadius: BorderRadius.circular(K.radiusCard),
               border: Border.all(color: highlight ? K.verde : K.linha),
             ),
@@ -256,7 +256,7 @@ class CategoryProductsScreen extends StatelessWidget {
         future: app.repository.products(categoryId: category.id),
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: K.verde));
+          if (!snap.hasData) return Center(child: CircularProgressIndicator(color: K.verde));
           return GridView(
             padding: const EdgeInsets.all(K.screen),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),

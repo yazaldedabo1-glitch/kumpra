@@ -19,6 +19,7 @@ flutter analyze && flutter test
 ## Commande
 Au moment de confirmer, l'app demande la connexion (numéro prérempli avec le téléphone de livraison, code par WhatsApp ou SMS, nom facultatif). Avec l'API, elle recrée le panier du serveur à partir du panier du téléphone, crée l'adresse (GPS, quartier, repère, téléphone, WhatsApp) une seule fois, puis passe la commande avec un en-tête `Idempotency-Key` : si le réseau coupe, « Confirmer » peut être relancé sans créer de doublon. Avec Orange Money, l'écran de confirmation ouvre la page de paiement d'Orange (simulée sur le serveur tant que le compte marchand n'est pas ouvert), puis vérifie le paiement au retour dans l'app ou avec « Já paguei, verificar ». Sans paiement en 30 minutes, le serveur annule la commande. En démo, le code est 123456.
 - `lib/screens/` : un fichier par écran des maquettes.
+- `lib/theme.dart` : six thèmes au choix (`kThemes` : Clássico, Oceano, Pôr do sol, Hibisco, Violeta, Noite sombre), mêmes identifiants que le site. Bouton palette en haut à droite de l'accueil et de Conta ; le choix est gardé sur le téléphone. Les couleurs se lisent avec `K.verde`, `K.surface`… (jamais `Colors.white` pour un fond de carte).
 - `lib/l10n.dart` : textes `pt` (référence), `kea` (kriol, à faire relire) et `fr`.
 
 ## Préversion web

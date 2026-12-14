@@ -46,7 +46,7 @@ class _OrderScreenState extends State<OrderScreen> {
     final result = await showModalBottomSheet<(int, String)>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: K.surface,
       builder: (_) => _RateSheet(item: item, s: app.s),
     );
     if (result == null) return;
@@ -92,7 +92,7 @@ class _OrderScreenState extends State<OrderScreen> {
               KBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.cancel_outlined, color: K.terra),
+                    Icon(Icons.cancel_outlined, color: K.terra),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -101,9 +101,9 @@ class _OrderScreenState extends State<OrderScreen> {
                           Text(
                             s.t('track_cancelled'),
                             key: const Key('track_cancelled'),
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: K.terra),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: K.terra),
                           ),
-                          if (order.cancellationReason != null) Text(order.cancellationReason!, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                          if (order.cancellationReason != null) Text(order.cancellationReason!, style: TextStyle(color: K.cinza, fontSize: 12)),
                         ],
                       ),
                     ),
@@ -127,7 +127,7 @@ class _OrderScreenState extends State<OrderScreen> {
               const SizedBox(height: 8),
               Text(
                 s.t('st_awaiting_payment'),
-                style: const TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600),
+                style: TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600),
               ),
             ],
             if (order.status == 'delivered' && order.items.isNotEmpty) ...[
@@ -145,7 +145,7 @@ class _OrderScreenState extends State<OrderScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              if (item.label.isNotEmpty) Text(item.label, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                              if (item.label.isNotEmpty) Text(item.label, style: TextStyle(color: K.cinza, fontSize: 12)),
                             ],
                           ),
                         ),
@@ -175,10 +175,10 @@ class _OrderScreenState extends State<OrderScreen> {
                 children: [
                   LineRow(s.t('total'), fcfa(order.total), bold: true),
                   const SizedBox(height: 4),
-                  Text(order.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money', style: const TextStyle(color: K.cinza, fontSize: 12)),
-                  const Divider(color: K.linha, height: 16),
+                  Text(order.method == PaymentMethod.cashOnDelivery ? s.t('cash') : 'Orange Money', style: TextStyle(color: K.cinza, fontSize: 12)),
+                  Divider(color: K.linha, height: 16),
                   Text(order.address.neighborhood, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(order.address.landmark, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                  Text(order.address.landmark, style: TextStyle(color: K.cinza, fontSize: 12)),
                 ],
               ),
             ),
@@ -211,7 +211,7 @@ class _Step extends StatelessWidget {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: done ? K.verde : Colors.white,
+                    color: done ? K.verde : K.surface,
                     shape: BoxShape.circle,
                     border: Border.all(color: done ? K.verde : K.linha, width: 2),
                   ),
@@ -253,18 +253,18 @@ class _CourierCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.t('your_courier'), style: const TextStyle(color: K.cinza, fontSize: 12)),
+          Text(s.t('your_courier'), style: TextStyle(color: K.cinza, fontSize: 12)),
           const SizedBox(height: 2),
           Row(
             children: [
-              const Icon(Icons.two_wheeler, color: K.verde),
+              Icon(Icons.two_wheeler, color: K.verde),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
             ],
           ),
-          Text(displayPhone(phone), style: const TextStyle(color: K.cinza, fontSize: 12)),
+          Text(displayPhone(phone), style: TextStyle(color: K.cinza, fontSize: 12)),
           const SizedBox(height: 8),
           Row(
             children: [

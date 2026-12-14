@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/theme_button.dart';
 import '../widgets/common.dart';
 import '../widgets/promo_carousel.dart';
 import 'categories_screen.dart';
@@ -168,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
       Container(
         key: const Key('best_sellers'),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(K.radiusCard + 4), border: Border.all(color: K.verde, width: 1.5)),
+        decoration: BoxDecoration(color: K.surface, borderRadius: BorderRadius.circular(K.radiusCard + 4), border: Border.all(color: K.verde, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(
@@ -198,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
           const SizedBox(height: 10),
-          if (best.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
+          if (best.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: TextStyle(color: K.cinza)))),
           _grid(context, best),
         ]),
       ),
@@ -251,6 +252,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const Icon(Icons.place_outlined, color: Colors.white, size: 16),
               const SizedBox(width: 2),
               const Text('Bissau', style: TextStyle(color: Colors.white, fontSize: 12)),
+              const SizedBox(width: 4),
+              const ThemeButton(),
             ]),
             const SizedBox(height: 10),
             SizedBox(
@@ -265,12 +268,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: s.t('search'),
-                  prefixIcon: const Icon(Icons.search, color: K.cinza),
+                  prefixIcon: Icon(Icons.search, color: K.cinza),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
                           key: const Key('search_clear'),
-                          icon: const Icon(Icons.close, color: K.cinza),
+                          icon: Icon(Icons.close, color: K.cinza),
                           onPressed: () {
                             _search.clear();
                             _query = '';
@@ -280,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   contentPadding: EdgeInsets.zero,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: const BorderSide(color: K.caju, width: 2)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: K.caju, width: 2)),
                 ),
               ),
             ),
@@ -289,14 +292,14 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       Expanded(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: K.verde))
+            ? Center(child: CircularProgressIndicator(color: K.verde))
             : _failed && _products.isEmpty
             ? Center(
                 key: const Key('home_failed'),
                 child: Padding(
                   padding: const EdgeInsets.all(K.screen),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.wifi_off, size: 40, color: K.cinza),
+                    Icon(Icons.wifi_off, size: 40, color: K.cinza),
                     const SizedBox(height: 12),
                     Text(s.t('offline_empty'), textAlign: TextAlign.center),
                     const SizedBox(height: 12),
@@ -321,13 +324,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   Pill(s.t('verified_sellers'), icon: Icons.check),
-                  Pill(s.t('pay_on_delivery'), background: K.cajuClaro, color: const Color(0xFF7A5200)),
+                  Pill(s.t('pay_on_delivery'), background: K.cajuClaro, color: K.cajuInk),
                 ]),
                 if (app.offline) ...[
                   const SizedBox(height: K.gap),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: K.cajuClaro, borderRadius: BorderRadius.circular(6), border: const Border(left: BorderSide(color: K.cajuEscuro, width: 4))),
+                    decoration: BoxDecoration(color: K.cajuClaro, borderRadius: BorderRadius.circular(6), border: Border(left: BorderSide(color: K.cajuEscuro, width: 4))),
                     child: Text(s.t('offline'), style: const TextStyle(fontSize: 12)),
                   ),
                 ],
@@ -360,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 6),
                   if (_products.isEmpty)
-                    Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
+                    Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: TextStyle(color: K.cinza)))),
                   _grid(context, _products),
                 ],
               ]),
@@ -379,7 +382,7 @@ class _SeeAll extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-        child: Text(AppScope.of(context).s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w700, fontSize: 13)),
+        child: Text(AppScope.of(context).s.t('see_all'), style: TextStyle(color: K.verde, fontWeight: FontWeight.w700, fontSize: 13)),
       );
 }
 
@@ -423,7 +426,7 @@ class _CategoryButton extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(color: selected ? K.verdeClaro : Colors.white, shape: BoxShape.circle, border: Border.all(color: selected ? K.verde : K.linha, width: 2)),
+            decoration: BoxDecoration(color: selected ? K.verdeClaro : K.surface, shape: BoxShape.circle, border: Border.all(color: selected ? K.verde : K.linha, width: 2)),
             child: Icon(icon, color: K.verde),
           ),
           const SizedBox(height: 4),

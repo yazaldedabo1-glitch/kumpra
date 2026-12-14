@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { demoMode, locale } from '@/lib/bo/api.ts';
 import { tb } from '@/lib/bo/i18n.ts';
+import { ThemePicker } from '@/components/ThemePicker.tsx';
 import { passwordLogin, register, requestCode, verifyCode } from '../actions.ts';
 
 type Search = { modo?: string; tel?: string; msg?: string; erro?: string; login?: string };
@@ -15,6 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   );
   return (
     <main className="bo-login">
+      <ThemePicker locale={l} className="bo-login-theme" />
       <div className="bo-login-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.svg" alt="Kumpra" width={140} height={38} />

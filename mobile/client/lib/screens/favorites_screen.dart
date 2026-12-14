@@ -55,12 +55,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 padding: const EdgeInsets.all(K.screen),
                 children: [
                   const SizedBox(height: 40),
-                  const Icon(Icons.favorite_border, size: 48, color: K.cinza),
+                  Icon(Icons.favorite_border, size: 48, color: K.cinza),
                   const SizedBox(height: 12),
                   Text(
                     s.t('favorites_empty'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: K.cinza),
+                    style: TextStyle(color: K.cinza),
                   ),
                 ],
               )
@@ -101,7 +101,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 child: Text(
                   s.t('favorites_sync_note'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: K.cinza, fontSize: 12),
+                  style: TextStyle(color: K.cinza, fontSize: 12),
                 ),
               ),
             ),

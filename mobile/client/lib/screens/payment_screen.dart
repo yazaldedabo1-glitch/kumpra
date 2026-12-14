@@ -56,7 +56,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: selected ? K.verdeClaro : Colors.white,
+                color: selected ? K.verdeClaro : K.surface,
                 borderRadius: BorderRadius.circular(K.radiusCard),
                 border: Border.all(color: selected ? K.verde : K.linha, width: 2),
               ),
@@ -67,9 +67,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
-                      if (badge != null) ...[const SizedBox(width: 6), Pill(badge, background: K.cajuClaro, color: const Color(0xFF7A5200))],
+                      if (badge != null) ...[const SizedBox(width: 6), Pill(badge, background: K.cajuClaro, color: K.cajuInk)],
                     ]),
-                    if (note.isNotEmpty) Text(note, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                    if (note.isNotEmpty) Text(note, style: TextStyle(color: K.cinza, fontSize: 12)),
                   ]),
                 ),
               ]),
@@ -94,15 +94,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
         KBox(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${s.t('deliver_at')}: ${address.neighborhood}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(address.landmark, style: const TextStyle(color: K.cinza, fontSize: 12)),
-            Text(displayPhone(address.phone), style: const TextStyle(color: K.cinza, fontSize: 12)),
+            Text(address.landmark, style: TextStyle(color: K.cinza, fontSize: 12)),
+            Text(displayPhone(address.phone), style: TextStyle(color: K.cinza, fontSize: 12)),
             const SizedBox(height: 6),
             Text(
               s.tf('arrives_estimate', {'range': durationRange(app.zones.forNeighborhood(address.neighborhood).min, app.zones.forNeighborhood(address.neighborhood).max)}),
               key: const Key('checkout_eta'),
               style: const TextStyle(fontSize: 13),
             ),
-            const Divider(color: K.linha, height: 16),
+            Divider(color: K.linha, height: 16),
             LineRow(s.t('products'), fcfa(app.subtotal)),
             const SizedBox(height: 4),
             LineRow(s.t('delivery'), fcfa(app.deliveryFee)),
@@ -111,7 +111,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ]),
         ),
         const SizedBox(height: 8),
-        Text(s.t('confirmation_note'), style: const TextStyle(color: K.cinza, fontSize: 12)),
+        Text(s.t('confirmation_note'), style: TextStyle(color: K.cinza, fontSize: 12)),
       ]),
       bottomNavigationBar: BottomBar(children: [
         FilledButton(
