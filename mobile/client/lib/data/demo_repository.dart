@@ -113,6 +113,12 @@ class DemoRepository implements Repository {
         .toList();
   }
 
+  /// Ventes fictives pour « Mais vendidos ».
+  static const _sold = {1: 42, 2: 35, 5: 28, 9: 25, 7: 22, 4: 18, 3: 15, 8: 12, 6: 9, 10: 7};
+
+  @override
+  Future<List<Product>> bestSellers() async => [..._products]..sort((a, b) => (_sold[b.id] ?? 0).compareTo(_sold[a.id] ?? 0));
+
   /// Favoris du compte de démonstration (en mémoire).
   final List<int> _favorites = [];
 
