@@ -13,4 +13,10 @@ return [
     'forbidden' => 'Bu ka tene asesu a es parti.',
     'close_not_customer' => 'So konta di kliente ki pudi fitxadu na aplikason. Fala ku ekipa di Kumpra.',
     'close_open_orders' => 'Bu tene pididus ku na bai. Fitxa konta dipus di intrega o di kanselamentu.',
+    'login_failed' => 'Numeru/e-mail o palavra-pasi ka sta sertu.',
+    'login_throttled' => 'Bu tenta mutu bias. Tenta utru bias dentru di :minutes min.',
+    'phone_taken' => 'Dja ten konta ku es numeru. Entra ku palavra-pasi o ku un kodigu.',
+    'email_taken' => 'Dja ten konta ku es e-mail.',
+    'password_wrong' => 'Palavra-pasi atual ka sta sertu.',
+    'admin_password_self' => 'Admin ta muda si palavra-pasi na si propi konta.',
 ];

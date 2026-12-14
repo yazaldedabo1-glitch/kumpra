@@ -139,6 +139,7 @@ class DemoRepository implements Repository {
   }
 
   static const demoCode = '123456';
+  static const demoPassword = 'kumpra123';
 
   final Map<String, PlacedOrder> _placed = {};
 
@@ -160,10 +161,38 @@ class DemoRepository implements Repository {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     if (code != demoCode) throw ApiFailure('invalid_code');
     _session = 'demo';
-    return _user = ClientUser(phone: normalizePhone(phone) ?? phone, name: name);
+    return _user = ClientUser(phone: normalizePhone(phone) ?? phone, name: name, hasPassword: false);
   }
 
   ClientUser? _user;
+
+  /// Mot de passe de démonstration : kumpra123 (ou celui choisi pendant la session).
+  String _password = demoPassword;
+
+  @override
+  Future<ClientUser> login(String login, String password) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (password != _password) throw ApiFailure('login_failed');
+    _session = 'demo';
+    final phone = login.contains('@') ? '+245955123456' : (normalizePhone(login) ?? login);
+    return _user = ClientUser(phone: phone, name: _user?.name, email: login.contains('@') ? login.trim().toLowerCase() : _user?.email);
+  }
+
+  @override
+  Future<ClientUser> register({required String name, required String phone, String? email, required String password}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    _password = password;
+    _session = 'demo';
+    return _user = ClientUser(phone: phone, name: name.trim(), email: email == null || email.trim().isEmpty ? null : email.trim());
+  }
+
+  @override
+  Future<void> setPassword({String? current, required String password}) async {
+    if (_session == null) throw ApiFailure('unauthenticated', status: 401);
+    if ((_user?.hasPassword ?? true) && current != _password) throw ApiFailure('password_wrong');
+    _password = password;
+    _user = _user?.copyWith(hasPassword: true);
+  }
 
   @override
   Future<ClientUser> updateProfile({String? name, String? email}) async {

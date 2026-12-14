@@ -6,7 +6,7 @@ export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'out_for_deliv
 export type ItemStatus = 'pending' | 'confirmed' | 'ready' | 'delivered' | 'cancelled';
 export type DeliveryStatus = 'pending' | 'assigned' | 'picked_up' | 'delivered' | 'failed';
 
-export interface User { id: number; phone: string; name: string | null; role: Role; locale: string }
+export interface User { id: number; phone: string; name: string | null; email?: string | null; role: Role; locale: string; has_password?: boolean }
 
 export interface Shop {
   id: number; name: string; slug: string; description: string | null; phone: string | null; whatsapp: string | null;

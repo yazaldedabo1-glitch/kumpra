@@ -15,7 +15,7 @@ const dict = {
   enter: d('Entrar', 'Entra', 'Se connecter'),
   other_number: d('Usar outro número', 'Usa otru numeru', 'Utiliser un autre numéro'),
   logout: d('Sair', 'Sai', 'Se déconnecter'),
-  demo_login: d('Demonstração: use 955 000 101 (vendedor) ou 955 000 001 (admin), código 123456.', 'Demonstrason: usa 955 000 101 (bendedor) o 955 000 001 (admin), kodigu 123456.', 'Démonstration : 955 000 101 (vendeur) ou 955 000 001 (admin), code 123456.'),
+  demo_login: d('Demonstração: 955 000 101 (vendedor) ou 955 000 001 (admin), palavra-passe kumpra123 (ou código 123456).', 'Demonstrason: 955 000 101 (bendedor) o 955 000 001 (admin), palavra-pasi kumpra123 (o kodigu 123456).', 'Démonstration : 955 000 101 (vendeur) ou 955 000 001 (admin), mot de passe kumpra123 (ou code 123456).'),
   role_denied: d('Esta conta não tem acesso a esta área.', 'Es konta ka tene asesu na es parti.', 'Ce compte n’a pas accès à cet espace.'),
   demo_banner: d('Modo demonstração: os dados são fictícios e não são guardados.', 'Modu demonstrason: dadus i di mentira i e ka ta guardadu.', 'Mode démonstration : données fictives, non enregistrées.'),
 
@@ -320,6 +320,26 @@ const dict = {
   products_count: d('{n} produto(s)', '{n} produtu', '{n} produit(s)'),
   previous: d('Anterior', 'Antis', 'Précédent'),
   next: d('Seguinte', 'Siguinti', 'Suivant'),
+  // connexion par mot de passe
+  login_id: d('Telemóvel ou e-mail', 'Telefoni o e-mail', 'Téléphone ou e-mail'),
+  password: d('Palavra-passe', 'Palavra-pasi', 'Mot de passe'),
+  password_confirm: d('Repetir a palavra-passe', 'Ripiti palavra-pasi', 'Confirmer le mot de passe'),
+  password_hint: d('Pelo menos 8 caracteres.', 'Pelumenus 8 letra o numeru.', 'Au moins 8 caractères.'),
+  current_password: d('Palavra-passe atual', 'Palavra-pasi atual', 'Mot de passe actuel'),
+  new_password: d('Nova palavra-passe', 'Palavra-pasi nobu', 'Nouveau mot de passe'),
+  login_with_code: d('Entrar com um código SMS', 'Entra ku un kodigu SMS', 'Se connecter avec un code SMS'),
+  login_with_password: d('Entrar com palavra-passe', 'Entra ku palavra-pasi', 'Se connecter avec un mot de passe'),
+  create_account: d('Criar conta', 'Kria konta', 'Créer un compte'),
+  create_account_text: d('Para vendedores: crie a conta, depois a sua loja.', 'Pa bendedoris: kria konta, dipus bu loja.', 'Pour les vendeurs : créez le compte, puis votre boutique.'),
+  have_account: d('Já tenho conta', 'N tene dja konta', 'J’ai déjà un compte'),
+  email_optional: d('E-mail (opcional)', 'E-mail (si bu misti)', 'E-mail (facultatif)'),
+  your_name: d('O seu nome', 'Bu nomi', 'Votre nom'),
+  password_nav: d('Palavra-passe', 'Palavra-pasi', 'Mot de passe'),
+  password_page: d('A minha palavra-passe', 'Nha palavra-pasi', 'Mon mot de passe'),
+  password_page_text: d('Use o seu número ou e-mail com esta palavra-passe para entrar, sem esperar por um SMS. Os outros aparelhos ligados são desligados.', 'Usa bu numeru o e-mail ku es palavra-pasi pa entra, sin spera SMS. Otus aparelhu ta disligadu.', 'Utilisez votre numéro ou e-mail avec ce mot de passe pour vous connecter, sans attendre de SMS. Les autres appareils connectés sont déconnectés.'),
+  choose_password: d('Escolha uma palavra-passe para entrar sem SMS.', 'Skodji un palavra-pasi pa entra sin SMS.', 'Choisissez un mot de passe pour vous connecter sans SMS.'),
+  temp_password: d('Nova palavra-passe provisória', 'Palavra-pasi provizoriu', 'Nouveau mot de passe provisoire'),
+  temp_password_for: d('Palavra-passe provisória de {who}: {password}. Transmita-a à pessoa (só aparece agora); ela pode mudá-la depois na sua conta.', 'Palavra-pasi provizoriu di {who}: {password}. Manda-l pa pesoa (i ta parsi so gosi); i pudi muda-l dipus na si konta.', 'Mot de passe provisoire de {who} : {password}. Transmettez-le à la personne (il n’apparaît qu’une fois) ; elle pourra le changer ensuite dans son compte.'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

@@ -47,6 +47,13 @@ class CashScreen extends StatelessWidget {
             if (app.courier != null)
               Text('${app.courier!.name} · ${displayPhone(app.courier!.phone)}', textAlign: TextAlign.center, style: const TextStyle(color: K.cinza)),
             const SizedBox(height: 8),
+            if (app.courier != null)
+              TextButton.icon(
+                key: const Key('change_password'),
+                onPressed: () => showDialog<void>(context: context, builder: (_) => AppScope(state: app, child: const PasswordDialog())),
+                icon: const Icon(Icons.lock_outline),
+                label: Text(s.t('change_password')),
+              ),
             OutlinedButton.icon(
               key: const Key('logout'),
               // des livraisons pas encore envoyées seraient perdues : on attend le réseau
@@ -72,6 +79,87 @@ class CashScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Changer le mot de passe donné par l'équipe.
+class PasswordDialog extends StatefulWidget {
+  const PasswordDialog({super.key});
+
+  @override
+  State<PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<PasswordDialog> {
+  final _current = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final app = AppScope.of(context);
+    final s = app.s;
+    if (_password.text.length < 8) return setState(() => _error = s.t('password_short'));
+    if (_password.text != _confirm.text) return setState(() => _error = s.t('password_mismatch'));
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await app.setPassword(current: _current.text, password: _password.text);
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(s.t('password_changed'))));
+    } catch (e) {
+      if (mounted) setState(() => _error = s.error(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, Key key) => TextField(
+        key: key,
+        controller: c,
+        obscureText: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(labelText: label),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return AlertDialog(
+      title: Text(s.t('change_password')),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _field(_current, s.t('current_password'), const Key('password_current')),
+          const SizedBox(height: 8),
+          _field(_password, s.t('new_password'), const Key('password_new')),
+          const SizedBox(height: 8),
+          _field(_confirm, s.t('password_confirm'), const Key('password_confirm')),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!, key: const Key('password_error'), style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
+            ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(s.t('cancel'))),
+        FilledButton(key: const Key('password_save'), onPressed: _busy ? null : _save, child: Text(s.t('save_action'))),
+      ],
     );
   }
 }

@@ -117,13 +117,16 @@ void main() {
     await tester.tap(find.textContaining('Confirmar encomenda'));
     await tester.pumpAndSettle();
 
-    // le numéro de livraison est prérempli
+    // le numéro de livraison est prérempli ; ici, connexion par code SMS (secours)
+    expect(find.text('955 12 34 56'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login_use_code')));
+    await tester.pumpAndSettle();
     expect(find.text('955 12 34 56'), findsOneWidget);
     await tester.tap(find.text('Receber código'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('login_code')), '123456');
     await tester.enterText(find.byKey(const Key('login_name')), 'Aissatu');
-    await tester.tap(find.text('Entrar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
     await tester.pumpAndSettle();
 
     expect(state.user?.name, 'Aissatu');

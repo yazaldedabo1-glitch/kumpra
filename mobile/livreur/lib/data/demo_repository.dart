@@ -10,6 +10,8 @@ class DemoRepository implements CourierRepository {
 
   static const demoPhone = '955 000 201';
   static const demoCode = '123456';
+  static const demoPassword = 'kumpra123';
+  String _password = demoPassword;
 
   final Duration latency;
   late List<Delivery> _rows;
@@ -28,6 +30,20 @@ class DemoRepository implements CourierRepository {
     await _wait();
     if (code != demoCode) throw ApiFailure('invalid_code');
     return Courier(name: 'Braima Djaló', phone: normalizePhone(phone) ?? phone, token: 'demo');
+  }
+
+  @override
+  Future<Courier> login(String login, String password) async {
+    await _wait();
+    if (password != _password) throw ApiFailure('login_failed');
+    return Courier(name: 'Braima Djaló', phone: normalizePhone(login) ?? '+245955000201', token: 'demo');
+  }
+
+  @override
+  Future<void> setPassword({String? current, required String password}) async {
+    await _wait();
+    if (current != _password) throw ApiFailure('password_wrong');
+    _password = password;
   }
 
   @override

@@ -304,3 +304,91 @@ class PrivacyScreen extends StatelessWidget {
     );
   }
 }
+
+/// Choisir (compte créé par code SMS) ou changer le mot de passe.
+class PasswordScreen extends StatefulWidget {
+  const PasswordScreen({super.key});
+
+  @override
+  State<PasswordScreen> createState() => _PasswordScreenState();
+}
+
+class _PasswordScreenState extends State<PasswordScreen> {
+  final _current = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _show = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(bool hasPassword) async {
+    final app = AppScope.of(context);
+    if (_password.text.length < 8) return setState(() => _error = app.s.t('password_short'));
+    if (_password.text != _confirm.text) return setState(() => _error = app.s.t('password_mismatch'));
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await app.setPassword(current: hasPassword ? _current.text : null, password: _password.text);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.s.t('saved')), behavior: SnackBarBehavior.floating));
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) setState(() => _error = app.s.error(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, Key key, {String? helper}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          key: key,
+          controller: c,
+          obscureText: !_show,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: helper,
+            suffixIcon: IconButton(
+              icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              onPressed: () => setState(() => _show = !_show),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final hasPassword = app.user?.hasPassword ?? true;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('password_page'))),
+      body: ListView(padding: const EdgeInsets.all(K.screen), children: [
+        Text(s.t(hasPassword ? 'password_page_note' : 'choose_password'), style: const TextStyle(color: K.cinza)),
+        const SizedBox(height: 16),
+        if (hasPassword) _field(_current, s.t('current_password'), const Key('password_current')),
+        _field(_password, s.t('new_password'), const Key('password_new'), helper: s.t('password_hint')),
+        _field(_confirm, s.t('password_confirm'), const Key('password_confirm')),
+        const SizedBox(height: 4),
+        FilledButton(key: const Key('password_save'), onPressed: _busy ? null : () => _save(hasPassword), child: Text(s.t('save'))),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(_error!, key: const Key('password_error'), style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
+          ),
+      ]),
+    );
+  }
+}

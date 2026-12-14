@@ -11,6 +11,18 @@ const apiUrl = apiBaseUrl(process.env.API_URL);
 export const demoMode = apiUrl === '';
 export const TOKEN_COOKIE = 'kumpra_token';
 export const LOCALE_COOKIE = 'kumpra_locale';
+/** Mot de passe provisoire donné par l'admin : montré une fois, jamais dans l'adresse. */
+export const TEMP_PASSWORD_COOKIE = 'kumpra_tmp_pw';
+
+/** Lit le mot de passe provisoire qui vient d'être créé (cookie de 2 min, page admin seulement). */
+export async function tempPassword(): Promise<{ who: string; password: string } | null> {
+  try {
+    const raw = (await cookies()).get(TEMP_PASSWORD_COOKIE)?.value;
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }

@@ -13,6 +13,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -74,6 +77,99 @@ class AuthController extends Controller
             'is_new' => $isNew,
             'user' => new UserResource($user->fresh()),
         ], $isNew ? 201 : 200);
+    }
+
+    /**
+     * Connexion par mot de passe, avec le numéro de téléphone ou l'e-mail (sans SMS).
+     * Même réponse que verifyCode. Message d'erreur unique pour ne pas révéler si le compte existe.
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'login' => ['required', 'string', 'max:120'],
+            'password' => ['required', 'string', 'max:200'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $login = trim($data['login']);
+        $isEmail = str_contains($login, '@');
+        $key = 'login:'.sha1(Str::lower($login));
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['login' => __('auth.login_throttled', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)])]);
+        }
+
+        $phone = $isEmail ? null : PhoneNumber::normalize($login);
+        $user = $isEmail
+            ? User::where('email', Str::lower($login))->first()
+            : ($phone ? User::where('phone', $phone)->first() : null);
+
+        if (! $user || ! $user->password || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($key, 15 * 60);
+            throw ValidationException::withMessages(['login' => __('auth.login_failed')]);
+        }
+        if (! $user->is_active) {
+            throw ValidationException::withMessages(['login' => __('auth.account_disabled')]);
+        }
+        RateLimiter::clear($key);
+
+        return $this->tokenResponse($user, $data['device_name'] ?? null, false);
+    }
+
+    /** Création d'un compte client avec mot de passe (numéro obligatoire, e-mail facultatif). */
+    public function register(Request $request): JsonResponse
+    {
+        $phone = $this->validatedPhone($request);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'email' => ['nullable', 'email', 'max:120'],
+            'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $email = isset($data['email']) ? Str::lower(trim($data['email'])) : null;
+        // un numéro ou un e-mail déjà connu ne peut pas être repris ici (compte d'un autre, ou créé par l'admin)
+        if (User::where('phone', $phone)->exists()) {
+            throw ValidationException::withMessages(['phone' => __('auth.phone_taken')]);
+        }
+        if ($email && User::where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => __('auth.email_taken')]);
+        }
+
+        $user = User::create([
+            'phone' => $phone,
+            'email' => $email,
+            'name' => $data['name'],
+            'password' => $data['password'],
+            'locale' => app()->getLocale(),
+        ]);
+
+        return $this->tokenResponse($user->fresh(), $data['device_name'] ?? null, true);
+    }
+
+    /** Choisir ou changer son mot de passe ; l'ancien est demandé s'il existe. Les autres appareils sont déconnectés. */
+    public function updatePassword(Request $request): Response
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'current_password' => [$user->password ? 'required' : 'nullable', 'string', 'max:200'],
+            'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
+        ]);
+        if ($user->password && ! Hash::check($data['current_password'] ?? '', $user->password)) {
+            throw ValidationException::withMessages(['current_password' => __('auth.password_wrong')]);
+        }
+        $user->update(['password' => $data['password']]);
+        $current = $user->currentAccessToken();
+        $user->tokens()->when($current?->id, fn ($q, $id) => $q->where('id', '!=', $id))->delete();
+
+        return response()->noContent();
+    }
+
+    private function tokenResponse(User $user, ?string $device, bool $isNew): JsonResponse
+    {
+        $token = $user->createToken(
+            $device ?? 'mobile',
+            expiresAt: now()->addDays(config('kumpra.auth.token_idle_days')),
+        )->plainTextToken;
+
+        return response()->json(['token' => $token, 'is_new' => $isNew, 'user' => new UserResource($user)], $isNew ? 201 : 200);
     }
 
     public function me(Request $request): UserResource

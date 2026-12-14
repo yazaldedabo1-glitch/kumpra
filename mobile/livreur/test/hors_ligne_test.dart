@@ -102,6 +102,8 @@ void main() {
     final store = MemoryStore();
     final state = AppState(OfflineRepository(DemoRepository(latency: Duration.zero), store), store: store, demo: true);
     await tester.pumpWidget(CourierApp(state: state));
+    await tester.tap(find.byKey(const Key('toggle_login_mode')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('phone')), DemoRepository.demoPhone);
     await tester.tap(find.text('Receber código'));
     await tester.pumpAndSettle();

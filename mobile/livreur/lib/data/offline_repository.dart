@@ -203,6 +203,12 @@ class OfflineRepository implements CourierRepository {
   Future<Courier> verifyCode(String phone, String code) => _online(() => inner.verifyCode(phone, code));
 
   @override
+  Future<Courier> login(String login, String password) => _online(() => inner.login(login, password));
+
+  @override
+  Future<void> setPassword({String? current, required String password}) => _online(() => inner.setPassword(current: current, password: password));
+
+  @override
   void resume(Courier courier) => inner.resume(courier);
 
   @override
