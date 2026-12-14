@@ -73,6 +73,18 @@ class OfflineRepository implements Repository {
       );
 
   @override
+  Future<List<Product>> bestSellers() => _read(
+        inner.bestSellers,
+        (list) => _saveCatalog({..._catalog(), 'best': [for (final p in list) productToJson(p)]}),
+        () {
+          final raw = _catalog()['best'] as List?;
+          if (raw == null) return null;
+          final shops = <int, Shop>{};
+          return [for (final p in raw) productFromJson(Map<String, dynamic>.from(p as Map), shops)];
+        },
+      );
+
+  @override
   Future<List<Product>> products({int? categoryId, String? query}) {
     final q = query?.trim() ?? '';
     final key = 'c${categoryId ?? 0}';

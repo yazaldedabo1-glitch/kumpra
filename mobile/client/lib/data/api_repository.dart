@@ -105,6 +105,12 @@ class ApiRepository implements Repository {
     return [for (final p in data) _product(p as Map)];
   }
 
+  @override
+  Future<List<Product>> bestSellers() async {
+    final data = (await _send('GET', '/products?sort=best_selling&per_page=50'))['data'] as List;
+    return [for (final p in data) _product(p as Map)];
+  }
+
   Product _product(Map p) => Product(
         id: p['id'],
         slug: p['slug'],

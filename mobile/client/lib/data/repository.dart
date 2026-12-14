@@ -10,6 +10,9 @@ abstract class Repository {
   Future<List<PromoBanner>> banners();
   Future<List<Product>> products({int? categoryId, String? query});
 
+  /// Les plus vendus (tous rayons, 50 au plus) : l'accueil les regroupe par catégorie, en un seul appel.
+  Future<List<Product>> bestSellers();
+
   /// Fiche d'un produit relue au serveur (stock à jour).
   Future<Product> product(String slug);
 

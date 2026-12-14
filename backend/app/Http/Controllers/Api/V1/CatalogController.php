@@ -41,7 +41,7 @@ class CatalogController extends Controller
             'min_price' => ['nullable', 'integer', 'min:0'],
             'max_price' => ['nullable', 'integer', 'min:0'],
             'in_stock' => ['nullable', 'boolean'],
-            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc'])],
+            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'best_selling'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
@@ -73,7 +73,11 @@ class CatalogController extends Controller
 
         $minPrice = '(select min(price) from product_variants where product_variants.product_id = products.id and product_variants.deleted_at is null)';
 
+        // articles vendus (commandes non annulées ni retournées), pour « Mais vendidos »
+        $sold = "(select coalesce(sum(order_items.quantity), 0) from order_items join product_variants on product_variants.id = order_items.product_variant_id where product_variants.product_id = products.id and order_items.status not in ('cancelled', 'returned'))";
+
         match ($filters['sort'] ?? 'newest') {
+            'best_selling' => $query->selectRaw("{$sold} as sold_count")->orderByDesc('sold_count')->latest('published_at')->latest('id'),
             'price_asc' => $query->orderByRaw("{$minPrice} asc"),
             'price_desc' => $query->orderByRaw("{$minPrice} desc"),
             default => $query->latest('published_at')->latest('id'),

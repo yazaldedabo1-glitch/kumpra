@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/repository.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -27,8 +28,10 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Category> _categories = [];
   List<Product> _products = [];
   List<PromoBanner> _banners = [];
-  int? _categoryId;
   String _query = '';
+
+  /// Filtre du bloc « Mais vendidos » (null : Todos).
+  int? _bestCategory;
   final _search = TextEditingController();
 
   @override
@@ -51,7 +54,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final repo = AppScope.of(context).repository;
     _loadBanners(repo);
     try {
-      final results = await Future.wait([repo.categories(), repo.products(categoryId: _categoryId, query: _query)]);
+      // accueil : un seul appel pour les plus vendus, regroupés ensuite par catégorie ; recherche : résultats
+      final results = await Future.wait([repo.categories(), _query.isEmpty ? repo.bestSellers() : repo.products(query: _query)]);
       if (!mounted) return;
       setState(() {
         _categories = results[0] as List<Category>;
@@ -114,6 +118,117 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(AppScope.of(context).s.t('promo_unavailable')), behavior: SnackBarBehavior.floating));
+  }
+
+  /// Catégorie principale d'un produit (un produit peut être rangé dans une sous-catégorie).
+  Category? _topOf(int id) => _categories.where((c) => c.id == id || c.children.any((x) => x.id == id)).firstOrNull;
+
+  void _openProduct(Product p) {
+    final top = _topOf(p.categoryId);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ProductScreen(product: p, categoryName: top?.name(AppScope.of(context).locale) ?? '', categoryKey: top?.icon ?? ''),
+    ));
+  }
+
+  Widget _card(Product p, {double? width}) {
+    final app = AppScope.of(context);
+    final card = ProductCard(
+      product: p,
+      favorite: app.isFavorite(p),
+      onFavorite: () => toggleFavoriteWithNotice(context, p),
+      outOfStockLabel: app.s.t('out_of_stock'),
+      categoryKey: _topOf(p.categoryId)?.icon ?? '',
+      onTap: () => _openProduct(p),
+    );
+    return width == null ? card : SizedBox(width: width, child: card);
+  }
+
+  Widget _grid(BuildContext context, List<Product> products) => GridView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero, // sinon la grille ajoute la hauteur de la barre d'état (vide sous le titre)
+        physics: const NeverScrollableScrollPhysics(),
+        // Hauteur fixe ajustée au contenu de la carte (au lieu d'un ratio qui laisse du vide).
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
+        children: [for (final p in products) _card(p)],
+      );
+
+  /// Accueil : bloc « Mais vendidos » filtrable, puis une rangée qui défile par catégorie.
+  List<Widget> _sections(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final byCategory = <int, List<Product>>{};
+    for (final p in _products) {
+      final top = _topOf(p.categoryId);
+      if (top != null) byCategory.putIfAbsent(top.id, () => []).add(p);
+    }
+    final withProducts = _categories.where((c) => byCategory.containsKey(c.id)).toList();
+    final best = (_bestCategory == null ? _products : byCategory[_bestCategory] ?? const <Product>[]).take(4).toList();
+
+    return [
+      Container(
+        key: const Key('best_sellers'),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(K.radiusCard + 4), border: Border.all(color: K.verde, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Text(s.t('best_sellers'), key: const Key('list_title'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            _SeeAll(onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _BestSellersScreen(products: _products, card: (p) => _card(p))))),
+          ]),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: ListView(key: const Key('best_chips'), scrollDirection: Axis.horizontal, children: [
+              for (final c in <Category?>[null, ...withProducts])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(c == null ? s.t('all') : c.name(app.locale)),
+                    selected: _bestCategory == c?.id,
+                    onSelected: (_) => setState(() => _bestCategory = c?.id),
+                    showCheckmark: false,
+                    selectedColor: K.verde,
+                    labelStyle: TextStyle(color: _bestCategory == c?.id ? Colors.white : K.noite, fontWeight: FontWeight.w600, fontSize: 13),
+                    side: BorderSide(color: _bestCategory == c?.id ? K.verde : K.linha),
+                    shape: const StadiumBorder(),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          if (best.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
+          _grid(context, best),
+        ]),
+      ),
+      for (final c in withProducts) ...[
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(
+            child: Text(_rowTitle(s, c, app.locale), key: Key('row_${c.slug}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+          _SeeAll(onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: c)))),
+        ]),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: ProductCard.height(context),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: byCategory[c.id]!.take(10).length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => _card(byCategory[c.id]![i], width: 156),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// Titre d'une rangée selon l'icône de la catégorie ; sinon « {nome} em destaque ».
+  String _rowTitle(S s, Category c, String locale) {
+    final key = 'row_${c.icon}';
+    final title = s.t(key);
+    return title == key ? s.tf('row_default', {'name': c.name(locale)}) : title;
   }
 
   String _categoryKey(int id) => _categories.where((c) => c.id == id).firstOrNull?.icon ?? '';
@@ -228,65 +343,64 @@ class _HomeScreenState extends State<HomeScreen> {
                         _CategoryButton(
                           label: c.name(app.locale),
                           icon: categoryIcon(c.icon),
-                          selected: _categoryId == c.id,
-                          onTap: () {
-                            _categoryId = _categoryId == c.id ? null : c.id;
-                            _load();
-                          },
+                          selected: false,
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoryProductsScreen(category: c))),
                         ),
                     ],
                   ),
                 ),
                 const SizedBox(height: K.gap),
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      _query.isEmpty ? s.t('best_sellers') : s.t('results_for').replaceAll('{q}', _query),
-                      key: const Key('list_title'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
+                if (_query.isEmpty) ..._sections(context) else ...[
+                  Text(
+                    s.t('results_for').replaceAll('{q}', _query),
+                    key: const Key('list_title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
-                  if (_query.isEmpty)
-                    TextButton(
-                      onPressed: widget.onOpenCategories,
-                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                      child: Text(s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w600, fontSize: 12)),
-                    ),
-                ]),
-                const SizedBox(height: 6),
-                if (_products.isEmpty)
-                  Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
-                GridView(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero, // sinon la grille ajoute la hauteur de la barre d'état (vide sous le titre)
-                  physics: const NeverScrollableScrollPhysics(),
-                  // Hauteur fixe ajustée au contenu de la carte (au lieu d'un ratio qui laisse du vide).
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    mainAxisExtent: ProductCard.height(context),
-                  ),
-                  children: [
-                    for (final p in _products)
-                      ProductCard(
-                        product: p,
-                        favorite: app.isFavorite(p),
-                        onFavorite: () => toggleFavoriteWithNotice(context, p),
-                        outOfStockLabel: s.t('out_of_stock'),
-                        categoryKey: _categoryKey(p.categoryId),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => ProductScreen(product: p, categoryName: _categories.where((c) => c.id == p.categoryId).firstOrNull?.name(app.locale) ?? '', categoryKey: _categoryKey(p.categoryId)),
-                        )),
-                      ),
-                  ],
-                ),
+                  const SizedBox(height: 6),
+                  if (_products.isEmpty)
+                    Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: const TextStyle(color: K.cinza)))),
+                  _grid(context, _products),
+                ],
               ]),
               ),
       ),
     ]);
+  }
+}
+
+class _SeeAll extends StatelessWidget {
+  const _SeeAll({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        child: Text(AppScope.of(context).s.t('see_all'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w700, fontSize: 13)),
+      );
+}
+
+/// « Ver tudo » des plus vendus : la liste complète déjà chargée (rien à retélécharger).
+class _BestSellersScreen extends StatelessWidget {
+  const _BestSellersScreen({required this.products, required this.card});
+
+  final List<Product> products;
+  final Widget Function(Product) card;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context).s;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('best_sellers'))),
+      body: GridView(
+        padding: const EdgeInsets.all(K.screen),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
+        children: [for (final p in products) card(p)],
+      ),
+    );
   }
 }
 

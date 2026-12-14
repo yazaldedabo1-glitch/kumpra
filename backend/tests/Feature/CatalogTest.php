@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ProductStatus;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Shop;
@@ -221,6 +223,30 @@ class CatalogTest extends TestCase
 
         $this->product(['category_id' => $rice['id']]);
         $this->getJson('/api/v1/admin/categories')->assertJsonFragment(['slug' => 'arroz-e-cereais', 'products_count' => 1]);
+    }
+
+    public function test_best_selling_sort_counts_sold_items_except_cancelled(): void
+    {
+        $quiet = $this->product(['name' => 'Pouco vendido']);
+        $star = $this->product(['name' => 'Muito vendido']);
+        $cancelled = $this->product(['name' => 'Anulado']);
+        $sell = function (Product $p, int $qty, string $status = 'delivered') {
+            $order = Order::factory()->create();
+            OrderItem::create(['order_id' => $order->id, 'shop_id' => $p->shop_id, 'product_variant_id' => $p->variants()->first()->id, 'product_name' => $p->name,
+                'unit_price' => 1000, 'quantity' => $qty, 'line_total' => 1000 * $qty, 'status' => $status]);
+        };
+        $sell($star, 3);
+        $sell($star, 2, 'pending');
+        $sell($quiet, 1);
+        $sell($cancelled, 9, 'cancelled');
+
+        $this->getJson('/api/v1/products?sort=best_selling')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Muito vendido')
+            ->assertJsonPath('data.0.sold_count', 5)
+            ->assertJsonPath('data.1.name', 'Pouco vendido')
+            ->assertJsonPath('data.2.sold_count', 0)
+            ->assertJsonStructure(['data' => [['rating' => ['average', 'count']]]]);
     }
 
     public function test_search_matches_category_names_and_hides_suspended_shops(): void

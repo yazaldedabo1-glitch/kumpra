@@ -17,6 +17,7 @@ class ProductResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'sold_count' => $this->when(isset($this->sold_count), fn () => (int) $this->sold_count),
             'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,

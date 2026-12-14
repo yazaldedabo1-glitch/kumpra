@@ -135,7 +135,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(KumpraApp(state: AppState(DemoRepository())));
     await tester.pumpAndSettle();
-    final titleBottom = tester.getBottomLeft(find.byKey(const Key('list_title'))).dy;
+    // les puces de filtre sont entre le titre et la grille
+    final titleBottom = tester.getBottomLeft(find.byKey(const Key('best_chips'))).dy;
     final firstCard = tester.getTopLeft(find.byType(ProductCard).first).dy;
     expect(firstCard - titleBottom, lessThan(24));
   });

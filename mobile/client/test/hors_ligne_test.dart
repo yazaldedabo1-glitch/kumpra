@@ -6,6 +6,7 @@ import 'package:kumpra_client/data/offline_repository.dart';
 import 'package:kumpra_client/main.dart';
 import 'package:kumpra_client/models.dart';
 import 'package:kumpra_client/state/app_state.dart';
+import 'package:kumpra_client/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Serveur de démo qu'on peut « débrancher ».
@@ -19,6 +20,9 @@ class _Flaky extends DemoRepository {
 
   @override
   Future<List<Product>> products({int? categoryId, String? query}) => _net(() => super.products(categoryId: categoryId, query: query));
+
+  @override
+  Future<List<Product>> bestSellers() => _net(super.bestSellers);
 
   @override
   Future<List<Review>> reviews(String productSlug) => _net(() => super.reviews(productSlug));
@@ -87,7 +91,7 @@ void main() {
     server.down = false;
     await tester.tap(find.text('Tentar de novo'));
     await tester.pumpAndSettle();
-    expect(find.text('Creme corporal karité'), findsWidgets);
+    expect(find.byType(ProductCard), findsWidgets);
     expect(state.offline, isFalse);
 
     // « Simular sem rede » : bandeau, produits toujours là (copie du téléphone)
