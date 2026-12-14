@@ -114,11 +114,38 @@ export async function changePassword(f: FormData) {
  * Admin : mot de passe provisoire pour un livreur ou un vendeur. Il n'est jamais mis dans l'adresse :
  * un cookie de courte durée le montre une fois sur la page, à transmettre à la personne.
  */
+/** Mot de passe provisoire montré une seule fois à l'admin (cookie court, jamais dans l'adresse). */
+async function showTempPassword(who: string, password: string) {
+  (await cookies()).set(TEMP_PASSWORD_COOKIE, JSON.stringify({ who, password }), { httpOnly: true, secure: await secureCookie(), sameSite: 'strict', path: '/admin', maxAge: 120 });
+}
+
 export async function resetUserPassword(f: FormData) {
-  let password = '';
   await run(f, async () => {
-    password = (await api<{ password: string }>('POST', `/admin/users/${Number(str(f, 'user_id'))}/password`)).password;
-    (await cookies()).set(TEMP_PASSWORD_COOKIE, JSON.stringify({ who: str(f, 'who'), password }), { httpOnly: true, secure: await secureCookie(), sameSite: 'strict', path: '/admin', maxAge: 120 });
+    const { password } = await api<{ password: string }>('POST', `/admin/users/${Number(str(f, 'user_id'))}/password`);
+    await showTempPassword(str(f, 'who'), password);
+  });
+}
+
+/** Propriétaire : nouvel admin avec un mot de passe provisoire. */
+export async function createAdmin(f: FormData) {
+  await run(f, async () => {
+    const { password } = await api<{ password: string }>('POST', '/admin/team', { name: str(f, 'name'), phone: str(f, 'phone'), email: str(f, 'email') || null });
+    await showTempPassword(str(f, 'name'), password);
+  });
+}
+
+export async function setAdminActive(f: FormData) {
+  await run(f, () => api('POST', `/admin/team/${Number(str(f, 'user_id'))}/${str(f, 'active') === '1' ? 'activate' : 'deactivate'}`));
+}
+
+/** Compte vendeur + boutique validée, pour un vendeur qui ne peut pas s'inscrire seul. */
+export async function createSeller(f: FormData) {
+  await run(f, async () => {
+    const { password } = await api<{ password: string }>('POST', '/admin/sellers', {
+      name: str(f, 'name'), phone: str(f, 'phone'), email: str(f, 'email') || null, shop_name: str(f, 'shop_name'),
+      neighborhood: str(f, 'neighborhood'), whatsapp: str(f, 'whatsapp') || null, description: str(f, 'description') || null,
+    });
+    await showTempPassword(str(f, 'name'), password);
   });
 }
 

@@ -12,8 +12,10 @@ use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductControlle
 use App\Http\Controllers\Api\V1\Admin\ProductImageController as AdminProductImageController;
 use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Api\V1\Admin\SellerAccountController as AdminSellerAccountController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\Admin\ShopProductController as AdminShopProductController;
+use App\Http\Controllers\Api\V1\Admin\TeamController as AdminTeamController;
 use App\Http\Controllers\Api\V1\Admin\UserPasswordController as AdminUserPasswordController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
@@ -146,6 +148,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/couriers/{courier}', [AdminCourierController::class, 'show']);
             Route::post('/couriers', [AdminOrderController::class, 'storeCourier']);
             Route::post('/users/{user}/password', AdminUserPasswordController::class)->middleware('throttle:20,1');
+            Route::get('/team', [AdminTeamController::class, 'index']);
+            Route::post('/team', [AdminTeamController::class, 'store'])->middleware('throttle:20,1');
+            Route::post('/team/{user}/deactivate', [AdminTeamController::class, 'deactivate']);
+            Route::post('/team/{user}/activate', [AdminTeamController::class, 'activate']);
+            Route::post('/sellers', [AdminSellerAccountController::class, 'store'])->middleware('throttle:20,1');
             Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
             Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
             Route::get('/payouts/balances', [AdminPayoutController::class, 'balances']);

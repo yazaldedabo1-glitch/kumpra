@@ -19,4 +19,7 @@ return [
     'email_taken' => 'Dja ten konta ku es e-mail.',
     'password_wrong' => 'Palavra-pasi atual ka sta sertu.',
     'admin_password_self' => 'Admin ta muda si palavra-pasi na si propi konta.',
+    'owner_only' => 'So konta di donu ki pudi jiri administradoris.',
+    'owner_protected' => 'Konta di donu ku bu propi konta ka pudi muda li.',
+    'team_phone_taken' => 'Ja ten un konta ku es numeru.',
 ];

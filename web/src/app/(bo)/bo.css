@@ -218,3 +218,8 @@ input[type=file] { padding: 8px; }
 .bo-out { color: var(--terra); font-weight: 700; }
 .bo-login-links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 14px; }
 .bo-temp-pw { font-family: ui-monospace, monospace; font-size: 15px; }
+
+/* création d'un compte vendeur par l'équipe */
+.bo-new-seller { margin-top: 16px; }
+.bo-new-seller summary { cursor: pointer; }
+.bo-new-seller .bo-form { margin-top: 12px; max-width: 520px; }

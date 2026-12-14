@@ -33,7 +33,7 @@ const slugify = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const catOrder = (a: AdminCategory, b: AdminCategory) => a.position - b.position || a.id - b.id;
 
 const users: User[] = [
-  { id: 1, phone: '+245955000001', name: 'Admin Kumpra', role: 'admin', locale: 'pt' },
+  { id: 1, phone: '+245955000001', name: 'Admin Kumpra', role: 'admin', locale: 'pt', is_owner: true, is_active: true },
   { id: 2, phone: '+245955000101', name: 'Djassi Mendes', role: 'seller', locale: 'pt' },
   { id: 3, phone: '+245955000202', name: 'Aminata Sanhá', role: 'customer', locale: 'pt' },
   { id: 4, phone: '+245955000303', name: 'Braima Djaló', role: 'customer', locale: 'kea' },
@@ -339,10 +339,33 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     demoPasswords.set(u.id, String(body.password));
     return null;
   }
+  if (route === '/admin/team' && method === 'GET') return { data: users.filter((u) => u.role === 'admin') };
+  if ((route === '/admin/team' || route === '/admin/sellers') && method === 'POST') {
+    const me = need();
+    if (route === '/admin/team' && !me.is_owner) fail(403, 'Só a conta proprietária pode gerir os administradores.');
+    const phone = `+245${String(body.phone ?? '').replace(/\D/g, '').slice(-9)}`;
+    if (!body.name || phone.length !== 13) fail(422, 'Nome e telemóvel são obrigatórios.', 'phone');
+    if (users.some((u) => u.phone === phone)) fail(422, 'Já existe uma conta com este número.', 'phone');
+    const password = 'prov' + Math.random().toString(36).slice(2, 8);
+    const u: User = { id: nextId++, phone, name: String(body.name), email: (body.email as string) ?? null, role: route === '/admin/team' ? 'admin' : 'seller', locale: 'pt', is_owner: false, is_active: true };
+    users.push(u); demoPasswords.set(u.id, password);
+    if (route === '/admin/team') return { data: u, password };
+    if (!body.shop_name || !body.neighborhood) fail(422, 'Nome da loja e bairro são obrigatórios.', 'shop_name');
+    const shop: Shop = { id: nextId++, name: String(body.shop_name), slug: slugify(String(body.shop_name)), description: (body.description as string) ?? null, phone, whatsapp: (body.whatsapp as string) ?? null, neighborhood: String(body.neighborhood), status: 'verified', status_reason: null, verified_at: now(), created_at: now() };
+    shops.push(shop); shopOwner[shop.id] = u.id;
+    return { data: shop, password };
+  }
+  if ((r = m(/^\/admin\/team\/(\d+)\/(activate|deactivate)$/)) && method === 'POST') {
+    if (!need().is_owner) fail(403, 'Só a conta proprietária pode gerir os administradores.');
+    const u = users.find((x) => x.id === Number(r![1]) && x.role === 'admin') ?? fail(404, 'Administrador não encontrado.');
+    if (u.is_owner || u.id === need().id) fail(403, 'A conta proprietária não pode ser alterada.');
+    u.is_active = r[2] === 'activate';
+    return { data: u };
+  }
   if ((r = m(/^\/admin\/users\/(\d+)\/password$/)) && method === 'POST') {
-    need('admin');
+    const me = need('admin');
     const u = users.find((x) => x.id === Number(r![1])) ?? fail(404, 'Conta não encontrada.');
-    if (u.role === 'admin') fail(403, 'Um admin muda a sua palavra-passe na sua própria conta.');
+    if (u.role === 'admin' && (u.is_owner || u.id === me.id || !me.is_owner)) fail(403, 'Um admin muda a sua palavra-passe na sua própria conta.');
     const password = Math.random().toString(36).slice(2, 12).padEnd(10, '7');
     demoPasswords.set(u.id, password);
     return { password };

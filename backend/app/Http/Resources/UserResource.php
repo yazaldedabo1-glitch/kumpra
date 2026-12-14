@@ -17,6 +17,9 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            // propriétaire : le compte principal, qui gère les autres admins
+            'is_owner' => (bool) $this->is_owner,
+            'is_active' => (bool) ($this->is_active ?? true),
             'locale' => $this->locale,
             'notify_favorites' => (bool) ($this->notify_favorites ?? true),
             'phone_verified_at' => $this->phone_verified_at,
