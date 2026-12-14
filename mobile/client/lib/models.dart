@@ -197,11 +197,17 @@ class Review {
 
 /// Client connecté (jeton Sanctum).
 class ClientUser {
-  const ClientUser({required this.phone, this.name, this.email});
+  const ClientUser({required this.phone, this.name, this.email, this.notifyFavorites = true});
 
   final String phone;
   final String? name;
   final String? email;
+
+  /// Alertes push quand un favori baisse de prix (activées par défaut).
+  final bool notifyFavorites;
+
+  ClientUser copyWith({String? name, String? email, bool? notifyFavorites}) =>
+      ClientUser(phone: phone, name: name ?? this.name, email: email ?? this.email, notifyFavorites: notifyFavorites ?? this.notifyFavorites);
 }
 
 /// Erreur lisible : code connu (traduit par l'app) ou message déjà traduit par le serveur.

@@ -67,7 +67,11 @@ class Notifier
             throw new RuntimeException('aucun téléphone enregistré');
         }
 
-        $data = array_filter(['key' => $key, 'reference' => isset($params['reference']) ? (string) $params['reference'] : null]);
+        $data = array_filter([
+            'key' => $key,
+            'reference' => isset($params['reference']) ? (string) $params['reference'] : null,
+            'product' => isset($params['product']) ? (string) $params['product'] : null, // slug : l'app ouvre la fiche
+        ]);
         $delivered = 0;
         foreach ($tokens as $device) {
             try {

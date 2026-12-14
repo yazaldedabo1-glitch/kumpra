@@ -89,6 +89,7 @@ class AuthController extends Controller
             'name' => ['sometimes', 'nullable', 'string', 'min:2', 'max:80'],
             'email' => ['sometimes', 'nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($user->id)],
             'locale' => ['sometimes', Rule::in(['pt', 'kea', 'fr'])],
+            'notify_favorites' => ['sometimes', 'boolean'],
         ]);
         $user->update($data);
 

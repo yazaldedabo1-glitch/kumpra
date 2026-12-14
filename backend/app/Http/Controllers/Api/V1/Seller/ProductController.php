@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\Shop;
+use App\Services\FavoriteAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -103,6 +104,10 @@ class ProductController extends Controller
                 $this->syncVariants($product, $data['variants']);
             }
         });
+
+        if (isset($data['variants'])) {
+            app(FavoriteAlerts::class)->priceChanged($product); // baisse de prix : clients qui l'ont en favori
+        }
 
         return new ProductResource($product->fresh(['variants', 'images', 'category']));
     }

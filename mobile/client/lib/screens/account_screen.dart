@@ -113,6 +113,22 @@ class AccountScreen extends StatelessWidget {
             onTap: () => _push(context, const DeliveryScreen(editOnly: true)),
           ),
           if (user != null) _Tile(icon: Icons.manage_accounts_outlined, label: s.t('account_details'), onTap: () => _push(context, const ProfileScreen())),
+          if (user != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: K.screen),
+              child: SwitchListTile(
+                key: const Key('favorite_alerts'),
+                value: user.notifyFavorites,
+                onChanged: (on) => app.setFavoriteAlerts(on).catchError((Object e) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.error(e))));
+                }),
+                secondary: const Icon(Icons.notifications_active_outlined, color: K.noite),
+                title: Text(s.t('favorite_alerts'), style: const TextStyle(fontSize: 15)),
+                subtitle: Text(s.t('favorite_alerts_hint'), style: const TextStyle(fontSize: 12.5, color: K.cinza)),
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: K.verde,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, 4),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

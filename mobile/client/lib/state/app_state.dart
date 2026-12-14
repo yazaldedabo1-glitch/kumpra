@@ -36,6 +36,9 @@ class AppState extends ChangeNotifier {
   /// Commande à ouvrir : le client a touché une notification. L'écran d'accueil l'ouvre puis la remet à null.
   String? openOrder;
 
+  /// Fiche produit à ouvrir (notification de baisse de prix touchée).
+  String? openProduct;
+
   /// Texte de la dernière notification reçue app ouverte (affiché en bandeau), remis à null après affichage.
   String? pushNotice;
 
@@ -48,6 +51,11 @@ class AppState extends ChangeNotifier {
       loadOrders(); // le statut a changé : on recharge (loadOrders prévient l'écran)
     });
     push.opened.listen((m) {
+      if (m.product != null) {
+        openProduct = m.product;
+        notifyListeners();
+        return;
+      }
       if (m.reference == null) return;
       openOrder = m.reference;
       notifyListeners();
@@ -140,7 +148,7 @@ class AppState extends ChangeNotifier {
       if (u != null) {
         final j = Map<String, dynamic>.from(jsonDecode(u) as Map);
         repository.resumeSession(j['token'] as String);
-        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?, email: j['email'] as String?);
+        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?, email: j['email'] as String?, notifyFavorites: j['notify_favorites'] as bool? ?? true);
       }
     } catch (_) {}
   }
@@ -166,7 +174,7 @@ class AppState extends ChangeNotifier {
     store.write('favorites', jsonEncode([for (final p in favorites) productToJson(p)]));
     store.write('recent', jsonEncode([for (final p in recent) productToJson(p)]));
     final token = repository.sessionToken;
-    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email}));
+    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email, 'notify_favorites': user!.notifyFavorites}));
   }
   bool get signedIn => user != null;
 
@@ -197,6 +205,22 @@ class AppState extends ChangeNotifier {
   void clearRecent() {
     recent.clear();
     notifyListeners();
+  }
+
+  /// Coupe ou remet les alertes de prix : affiché tout de suite, annulé si le serveur refuse.
+  Future<void> setFavoriteAlerts(bool on) async {
+    final before = user;
+    if (before == null) return;
+    user = before.copyWith(notifyFavorites: on);
+    notifyListeners();
+    try {
+      user = await repository.setFavoriteAlerts(on);
+    } catch (_) {
+      user = before;
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
   }
 
   Future<void> updateProfile({String? name, String? email}) async {

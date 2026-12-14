@@ -1,10 +1,11 @@
 import 'dart:async';
 
-/// Notification reçue : [reference] est la commande concernée (si le message en parle).
+/// Notification reçue : [reference] est la commande concernée, [product] le slug d'un produit (baisse de prix d'un favori).
 class PushMessage {
-  const PushMessage({this.reference, this.body});
+  const PushMessage({this.reference, this.product, this.body});
 
   final String? reference;
+  final String? product;
   final String? body;
 }
 

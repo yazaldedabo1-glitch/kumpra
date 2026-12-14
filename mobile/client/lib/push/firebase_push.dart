@@ -28,7 +28,7 @@ class FirebasePush implements PushService {
     }
   }
 
-  static PushMessage _message(RemoteMessage m) => PushMessage(reference: m.data['reference'] as String?, body: m.notification?.body);
+  static PushMessage _message(RemoteMessage m) => PushMessage(reference: m.data['reference'] as String?, product: m.data['product'] as String?, body: m.notification?.body);
 
   @override
   Future<String?> token() async {

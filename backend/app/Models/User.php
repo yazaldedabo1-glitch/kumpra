@@ -15,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['phone', 'phone_verified_at', 'name', 'email', 'password', 'role', 'locale', 'is_active'])]
+#[Fillable(['phone', 'phone_verified_at', 'name', 'email', 'password', 'role', 'locale', 'notify_favorites', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'notify_favorites' => 'boolean',
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
