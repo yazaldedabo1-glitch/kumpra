@@ -4,7 +4,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { ApiError, LOCALE_COOKIE, TOKEN_COOKIE, api } from '@/lib/bo/api.ts';
+import { ApiError, LOCALE_COOKIE, TEMP_PASSWORD_COOKIE, TOKEN_COOKIE, api } from '@/lib/bo/api.ts';
 import type { User } from '@/lib/bo/types.ts';
 import { parseVariants } from '@/lib/bo/forms.ts';
 
@@ -41,10 +41,10 @@ export async function requestCode(f: FormData) {
   try {
     res = await api('POST', '/auth/otp/request', { phone }, { auth: false });
   } catch (e) {
-    if (e instanceof ApiError) redirect(withMsg('/entrar', 'erro', e.firstMessage));
+    if (e instanceof ApiError) redirect(withMsg('/entrar?modo=codigo', 'erro', e.firstMessage));
     throw e;
   }
-  redirect(`/entrar?tel=${encodeURIComponent(res.phone)}&msg=${encodeURIComponent(res.message)}`);
+  redirect(`/entrar?modo=codigo&tel=${encodeURIComponent(res.phone)}&msg=${encodeURIComponent(res.message)}`);
 }
 
 export async function verifyCode(f: FormData) {
@@ -53,11 +53,63 @@ export async function verifyCode(f: FormData) {
   try {
     res = await api('POST', '/auth/otp/verify', { phone, code: str(f, 'code'), device_name: 'Kumpra web' }, { auth: false });
   } catch (e) {
-    if (e instanceof ApiError) redirect(`/entrar?tel=${encodeURIComponent(phone)}&erro=${encodeURIComponent(e.firstMessage)}`);
+    if (e instanceof ApiError) redirect(`/entrar?modo=codigo&tel=${encodeURIComponent(phone)}&erro=${encodeURIComponent(e.firstMessage)}`);
     throw e;
   }
+  await signedIn(res);
+}
+
+/** Garde le jeton de connexion puis ouvre l'espace du rôle (admin, vendeur). */
+async function signedIn(res: { token: string; user: User }) {
   (await cookies()).set(TOKEN_COOKIE, res.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
   redirect(res.user.role === 'admin' ? '/admin' : '/vendedor');
+}
+
+/** Connexion par numéro ou e-mail + mot de passe (sans SMS). */
+export async function passwordLogin(f: FormData) {
+  let res: { token: string; user: User };
+  try {
+    res = await api('POST', '/auth/login', { login: str(f, 'login'), password: String(f.get('password') ?? ''), device_name: 'Kumpra web' }, { auth: false });
+  } catch (e) {
+    if (e instanceof ApiError) redirect(withMsg(`/entrar?login=${encodeURIComponent(str(f, 'login'))}`, 'erro', e.firstMessage));
+    throw e;
+  }
+  await signedIn(res);
+}
+
+/** Création de compte (vendeur ou client) avec mot de passe ; la boutique se crée ensuite dans l'espace vendeur. */
+export async function register(f: FormData) {
+  let res: { token: string; user: User };
+  try {
+    res = await api('POST', '/auth/register', {
+      name: str(f, 'name'), phone: str(f, 'phone'), email: str(f, 'email') || null,
+      password: String(f.get('password') ?? ''), password_confirmation: String(f.get('password_confirmation') ?? ''), device_name: 'Kumpra web',
+    }, { auth: false });
+  } catch (e) {
+    if (e instanceof ApiError) redirect(withMsg('/entrar?modo=criar', 'erro', e.firstMessage));
+    throw e;
+  }
+  await signedIn(res);
+}
+
+/** Choisir ou changer son mot de passe (l'ancien est demandé s'il existe). */
+export async function changePassword(f: FormData) {
+  await run(f, () => api('PUT', '/me/password', {
+    current_password: String(f.get('current_password') ?? '') || undefined,
+    password: String(f.get('password') ?? ''), password_confirmation: String(f.get('password_confirmation') ?? ''),
+  }));
+}
+
+/**
+ * Admin : mot de passe provisoire pour un livreur ou un vendeur. Il n'est jamais mis dans l'adresse :
+ * un cookie de courte durée le montre une fois sur la page, à transmettre à la personne.
+ */
+export async function resetUserPassword(f: FormData) {
+  let password = '';
+  await run(f, async () => {
+    password = (await api<{ password: string }>('POST', `/admin/users/${Number(str(f, 'user_id'))}/password`)).password;
+    (await cookies()).set(TEMP_PASSWORD_COOKIE, JSON.stringify({ who: str(f, 'who'), password }), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/admin', maxAge: 120 });
+  });
 }
 
 export async function logout() {

@@ -192,6 +192,32 @@ class ApiRepository implements Repository {
   }
 
   @override
+  Future<ClientUser> login(String login, String password) async {
+    final data = await _send('POST', '/auth/login', body: {'login': login.trim(), 'password': password, 'device_name': 'app-cliente'});
+    _token = data['token'] as String;
+    return _clientUser(data['user'] as Map);
+  }
+
+  @override
+  Future<ClientUser> register({required String name, required String phone, String? email, required String password}) async {
+    final data = await _send('POST', '/auth/register', body: {
+      'name': name.trim(),
+      'phone': phone,
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      'password': password,
+      'password_confirmation': password,
+      'device_name': 'app-cliente',
+    });
+    _token = data['token'] as String;
+    return _clientUser(data['user'] as Map);
+  }
+
+  @override
+  Future<void> setPassword({String? current, required String password}) async {
+    await _send('PUT', '/me/password', body: {'current_password': ?current, 'password': password, 'password_confirmation': password});
+  }
+
+  @override
   Future<ClientUser> updateProfile({String? name, String? email}) async {
     final user = (await _send('PATCH', '/me', body: {'name': name, 'email': email}))['data'] as Map;
     return _clientUser(user);
@@ -206,6 +232,7 @@ class ApiRepository implements Repository {
         name: user['name'] as String?,
         email: user['email'] as String?,
         notifyFavorites: user['notify_favorites'] as bool? ?? true,
+        hasPassword: user['has_password'] as bool? ?? true,
       );
 
   @override

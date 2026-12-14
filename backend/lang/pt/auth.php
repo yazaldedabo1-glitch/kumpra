@@ -12,4 +12,10 @@ return [
     'forbidden' => 'Não tem acesso a esta área.',
     'close_not_customer' => 'Só as contas de cliente podem ser fechadas na aplicação. Contacte a equipa Kumpra.',
     'close_open_orders' => 'Tem encomendas em curso. Feche a conta depois da entrega ou do cancelamento.',
+    'login_failed' => 'O número/e-mail ou a palavra-passe não estão corretos.',
+    'login_throttled' => 'Demasiadas tentativas. Tente de novo dentro de :minutes min.',
+    'phone_taken' => 'Já existe uma conta com este número. Entre com a palavra-passe ou com um código.',
+    'email_taken' => 'Já existe uma conta com este e-mail.',
+    'password_wrong' => 'A palavra-passe atual não está correta.',
+    'admin_password_self' => 'Um admin muda a sua palavra-passe na sua própria conta.',
 ];

@@ -202,3 +202,5 @@ input[type=file] { padding: 8px; }
 .bo-thumb { width: 52px; }
 .bo-thumb img, .bo-thumb span { display: block; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--areia); border: 1px solid var(--linha); }
 .bo-out { color: var(--terra); font-weight: 700; }
+.bo-login-links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 14px; }
+.bo-temp-pw { font-family: ui-monospace, monospace; font-size: 15px; }

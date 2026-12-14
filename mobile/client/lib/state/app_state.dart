@@ -163,7 +163,7 @@ class AppState extends ChangeNotifier {
       if (u != null) {
         final j = Map<String, dynamic>.from(jsonDecode(u) as Map);
         repository.resumeSession(j['token'] as String);
-        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?, email: j['email'] as String?, notifyFavorites: j['notify_favorites'] as bool? ?? true);
+        user = ClientUser(phone: j['phone'] as String, name: j['name'] as String?, email: j['email'] as String?, notifyFavorites: j['notify_favorites'] as bool? ?? true, hasPassword: j['has_password'] as bool? ?? true);
       }
     } catch (_) {}
   }
@@ -189,16 +189,30 @@ class AppState extends ChangeNotifier {
     store.write('favorites', jsonEncode([for (final p in favorites) productToJson(p)]));
     store.write('recent', jsonEncode([for (final p in recent) productToJson(p)]));
     final token = repository.sessionToken;
-    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email, 'notify_favorites': user!.notifyFavorites}));
+    store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email, 'notify_favorites': user!.notifyFavorites, 'has_password': user!.hasPassword}));
   }
   bool get signedIn => user != null;
 
-  Future<void> signIn(String phone, String code, {String? name}) async {
-    user = await repository.verifyCode(phone, code, name: name);
+  Future<void> signIn(String phone, String code, {String? name}) => _signedIn(repository.verifyCode(phone, code, name: name));
+
+  /// Connexion par téléphone ou e-mail + mot de passe.
+  Future<void> signInWithPassword(String login, String password) => _signedIn(repository.login(login, password));
+
+  Future<void> register({required String name, required String phone, String? email, required String password}) =>
+      _signedIn(repository.register(name: name, phone: phone, email: email, password: password));
+
+  Future<void> _signedIn(Future<ClientUser> signingIn) async {
+    user = await signingIn;
     notifyListeners();
     unawaited(registerDevice());
     unawaited(syncFavorites());
     await loadOrders();
+  }
+
+  Future<void> setPassword({String? current, required String password}) async {
+    await repository.setPassword(current: current, password: password);
+    user = user?.copyWith(hasPassword: true);
+    notifyListeners();
   }
 
   Future<void> signOut() async {

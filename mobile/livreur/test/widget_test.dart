@@ -18,6 +18,8 @@ void tallPhone(WidgetTester tester) {
 Future<void> signIn(WidgetTester tester, AppState state) async {
   tallPhone(tester);
   await tester.pumpWidget(CourierApp(state: state));
+  await tester.tap(find.byKey(const Key('toggle_login_mode')));
+  await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('phone')), DemoRepository.demoPhone);
   await tester.tap(find.text('Receber código'));
   await tester.pumpAndSettle();
@@ -70,6 +72,8 @@ void main() {
 
   testWidgets('refuse un mauvais code', (tester) async {
     await tester.pumpWidget(CourierApp(state: demoState()));
+    await tester.tap(find.byKey(const Key('toggle_login_mode')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('phone')), '955000201');
     await tester.tap(find.text('Receber código'));
     await tester.pumpAndSettle();
@@ -78,6 +82,33 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
     expect(find.text('Código errado.'), findsOneWidget);
+  });
+
+  testWidgets('connexion par mot de passe (par défaut), refus d\'un mauvais mot de passe', (tester) async {
+    tallPhone(tester);
+    final state = demoState();
+    await tester.pumpWidget(CourierApp(state: state));
+    await tester.enterText(find.byKey(const Key('login_id')), DemoRepository.demoPhone);
+    await tester.enterText(find.byKey(const Key('password')), 'errada123');
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Número, e-mail ou palavra-passe errados.'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+
+    await tester.enterText(find.byKey(const Key('password')), DemoRepository.demoPassword);
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+    expect(state.signedIn, isTrue);
+    expect(state.courier!.phone, '+245955000201');
+  });
+
+  test('changer le mot de passe : l\'ancien est exigé', () async {
+    final state = demoState();
+    await state.signInWithPassword('+245955000201', DemoRepository.demoPassword);
+    await expectLater(state.setPassword(current: 'errada', password: 'novasenha1'), throwsA(isA<ApiFailure>()));
+    await state.setPassword(current: DemoRepository.demoPassword, password: 'novasenha1');
+    await expectLater(state.repository.login('955000201', DemoRepository.demoPassword), throwsA(isA<ApiFailure>()));
+    expect(await state.repository.login('955000201', 'novasenha1'), isA<Courier>());
   });
 
   testWidgets('connexion puis liste des courses du jour', (tester) async {

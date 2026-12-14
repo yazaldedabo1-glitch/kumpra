@@ -1,20 +1,21 @@
 import Link from 'next/link';
-import { api, locale, requireUser } from '@/lib/bo/api.ts';
-import { tb } from '@/lib/bo/i18n.ts';
+import { api, locale, requireUser, tempPassword } from '@/lib/bo/api.ts';
+import { tb, tf } from '@/lib/bo/i18n.ts';
 import type { Courier } from '@/lib/bo/types.ts';
 import { fcfa } from '@/lib/format.ts';
 import { Back, type Flash, Shell } from '@/components/bo/Shell.tsx';
 import { shortDate } from '@/components/bo/status.ts';
-import { createCourier } from '../../actions.ts';
+import { createCourier, resetUserPassword } from '../../actions.ts';
 
 /** Admin : livreurs, les plus chargés d'abord, avec leurs zones du moment et le cash qu'ils portent. */
 export default async function CouriersPage({ searchParams }: { searchParams: Promise<Flash> }) {
   const user = await requireUser(['admin']);
   const [l, flash] = [await locale(), await searchParams];
-  const couriers = await api<Courier[]>('GET', '/admin/couriers');
+  const [couriers, temp] = await Promise.all([api<Courier[]>('GET', '/admin/couriers'), tempPassword()]);
   const path = '/admin/estafetas';
   return (
     <Shell user={user} locale={l} area="admin" path={path} title={tb(l, 'couriers')} flash={flash}>
+      {temp && flash.ok && <p className="bo-flash ok bo-temp-pw" role="status">{tf(l, 'temp_password_for', temp)}</p>}
       <div className="bo-scroll">
         <table className="bo-table">
           <thead><tr>
@@ -31,7 +32,11 @@ export default async function CouriersPage({ searchParams }: { searchParams: Pro
                 <td className="num">{c.delivered_today ?? 0}</td>
                 <td className="num">{fcfa(c.cash_in_hand)}</td>
                 <td className="small">{shortDate(c.last_activity_at, l)}</td>
-                <td><Link href={`${path}/${c.id}`}>{tb(l, 'details')}</Link></td>
+                <td className="bo-inline">
+                  <Link href={`${path}/${c.id}`}>{tb(l, 'details')}</Link>
+                  <form action={resetUserPassword}><Back path={path} /><input type="hidden" name="user_id" value={c.id} /><input type="hidden" name="who" value={c.name ?? c.phone} />
+                    <button className="bo-chip">{tb(l, 'new_password')}</button></form>
+                </td>
               </tr>
             ))}
           </tbody>

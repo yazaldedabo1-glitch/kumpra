@@ -57,7 +57,23 @@ class ApiRepository implements CourierRepository {
 
   @override
   Future<Courier> verifyCode(String phone, String code) async {
-    final data = await _send('POST', '/auth/otp/verify', {'phone': phone, 'code': code, 'device_name': 'app-livreur'});
+    return _signedIn(await _send('POST', '/auth/otp/verify', {'phone': phone, 'code': code, 'device_name': 'app-livreur'}));
+  }
+
+  @override
+  Future<Courier> login(String login, String password) async =>
+      _signedIn(await _send('POST', '/auth/login', {'login': login.trim(), 'password': password, 'device_name': 'app-livreur'}));
+
+  @override
+  Future<void> setPassword({String? current, required String password}) async {
+    await _send('PUT', '/me/password', {
+      if (current != null && current.isNotEmpty) 'current_password': current,
+      'password': password,
+      'password_confirmation': password,
+    });
+  }
+
+  Future<Courier> _signedIn(dynamic data) async {
     final user = Map<String, dynamic>.from(data['user'] as Map);
     if (user['role'] != 'courier') {
       _token = data['token'] as String;

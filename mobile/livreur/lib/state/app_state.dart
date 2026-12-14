@@ -121,8 +121,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signIn(String phone, String code) async {
-    courier = await repository.verifyCode(phone, code);
+  Future<void> signIn(String phone, String code) => _signedIn(repository.verifyCode(phone, code));
+
+  /// Connexion par téléphone ou e-mail + mot de passe.
+  Future<void> signInWithPassword(String login, String password) => _signedIn(repository.login(login, password));
+
+  Future<void> setPassword({String? current, required String password}) => repository.setPassword(current: current, password: password);
+
+  Future<void> _signedIn(Future<Courier> signingIn) async {
+    courier = await signingIn;
     await store.write('session', jsonEncode(courier!.toJson()));
     unawaited(registerDevice());
     await refresh();

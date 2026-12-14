@@ -7,6 +7,8 @@ export class DemoApiError extends Error {
 }
 
 const now = () => new Date().toISOString();
+/** Mots de passe changés pendant la démonstration (sinon kumpra123). */
+const demoPasswords = new Map<number, string>();
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 const categories = [
@@ -308,7 +310,44 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     sessions.set(t, u.id);
     return { token: t, is_new: false, user: u };
   }
-  if (method === 'GET' && route === '/me') return { data: need() };
+  if (method === 'POST' && route === '/auth/login') {
+    // démonstration : tous les comptes ont le mot de passe kumpra123 (ou celui choisi pendant la visite)
+    const login = String(body.login ?? '').trim().toLowerCase();
+    const phone = `+245${login.replace(/\D/g, '').slice(-9)}`;
+    const u = users.find((x) => x.phone === phone || (login.includes('@') && x.email?.toLowerCase() === login));
+    if (!u || String(body.password ?? '') !== (demoPasswords.get(u.id) ?? 'kumpra123')) fail(422, 'O número/e-mail ou a palavra-passe não estão corretos.', 'login');
+    const t = `demo|${u.id}|${Math.random().toString(36).slice(2)}`;
+    sessions.set(t, u.id);
+    return { token: t, is_new: false, user: { ...u, has_password: true } };
+  }
+  if (method === 'POST' && route === '/auth/register') {
+    const phone = `+245${String(body.phone ?? '').replace(/\D/g, '').slice(-9)}`;
+    if (!/^\+2459\d{8}$/.test(phone)) fail(422, 'Número de telemóvel inválido.', 'phone');
+    if (users.some((x) => x.phone === phone)) fail(422, 'Já existe uma conta com este número.', 'phone');
+    if (String(body.password ?? '').length < 8 || body.password !== body.password_confirmation) fail(422, 'A palavra-passe deve ter pelo menos 8 caracteres e ser igual nos dois campos.', 'password');
+    const u: User = { id: nextId++, phone, name: String(body.name ?? ''), email: (body.email as string) || null, role: 'customer', locale: 'pt' };
+    users.push(u);
+    demoPasswords.set(u.id, String(body.password));
+    const t = `demo|${u.id}|${Math.random().toString(36).slice(2)}`;
+    sessions.set(t, u.id);
+    return { token: t, is_new: true, user: { ...u, has_password: true } };
+  }
+  if (method === 'PUT' && route === '/me/password') {
+    const u = need();
+    if (String(body.password ?? '').length < 8 || body.password !== body.password_confirmation) fail(422, 'A palavra-passe deve ter pelo menos 8 caracteres e ser igual nos dois campos.', 'password');
+    if (String(body.current_password ?? '') !== (demoPasswords.get(u.id) ?? 'kumpra123')) fail(422, 'A palavra-passe atual não está correta.', 'current_password');
+    demoPasswords.set(u.id, String(body.password));
+    return null;
+  }
+  if ((r = m(/^\/admin\/users\/(\d+)\/password$/)) && method === 'POST') {
+    need('admin');
+    const u = users.find((x) => x.id === Number(r![1])) ?? fail(404, 'Conta não encontrada.');
+    if (u.role === 'admin') fail(403, 'Um admin muda a sua palavra-passe na sua própria conta.');
+    const password = Math.random().toString(36).slice(2, 12).padEnd(10, '7');
+    demoPasswords.set(u.id, password);
+    return { password };
+  }
+  if (method === 'GET' && route === '/me') return { data: { ...need(), has_password: true } };
   if (method === 'POST' && route === '/auth/logout') { if (token) sessions.delete(token); return null; }
 
   if (route === '/categories' && method === 'GET') {

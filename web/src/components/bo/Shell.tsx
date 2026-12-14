@@ -36,12 +36,16 @@ export function Shell({ user, locale, area, path, title, flash, children }: {
               <button key={l} name="locale" value={l} className={l === locale ? 'active' : undefined}>{localeNames[l]}</button>
             ))}
           </form>
+          <Link href="/conta/palavra-passe" className="bo-link">{tb(locale, 'password_nav')}</Link>
           <form action={logout}><button className="bo-link">{tb(locale, 'logout')}</button></form>
         </div>
       </aside>
       <main className="bo-main">
         {demoMode && <p className="bo-demo">{tb(locale, 'demo_banner')}</p>}
         <h1>{title}</h1>
+        {user.has_password === false && path !== '/conta/palavra-passe' && (
+          <p className="bo-flash info"><Link href="/conta/palavra-passe">{tb(locale, 'choose_password')}</Link></p>
+        )}
         {flash?.erro && <p className="bo-flash err" role="alert">{flash.erro}</p>}
         {flash?.ok && !flash.erro && <p className="bo-flash ok" role="status">{flash.ok === '1' ? tb(locale, 'saved') : flash.ok}</p>}
         {children}

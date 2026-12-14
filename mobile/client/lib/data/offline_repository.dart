@@ -220,6 +220,16 @@ class OfflineRepository implements Repository {
   Future<void> registerDevice(String token) => inner.registerDevice(token);
 
   @override
+  Future<ClientUser> login(String login, String password) => inner.login(login, password);
+
+  @override
+  Future<ClientUser> register({required String name, required String phone, String? email, required String password}) =>
+      inner.register(name: name, phone: phone, email: email, password: password);
+
+  @override
+  Future<void> setPassword({String? current, required String password}) => inner.setPassword(current: current, password: password);
+
+  @override
   Future<ClientUser> updateProfile({String? name, String? email}) => inner.updateProfile(name: name, email: email);
 
   @override

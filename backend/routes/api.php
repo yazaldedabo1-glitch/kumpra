@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Api\V1\Admin\ShopProductController as AdminShopProductController;
+use App\Http\Controllers\Api\V1\Admin\UserPasswordController as AdminUserPasswordController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\CartController;
@@ -55,12 +56,15 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->middleware('throttle:auth')->group(function () {
         Route::post('/otp/request', [AuthController::class, 'requestCode']);
         Route::post('/otp/verify', [AuthController::class, 'verifyCode']);
+        Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/register', [AuthController::class, 'register']);
     });
 
     Route::middleware(['auth:sanctum', 'token.extend'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::patch('/me', [AuthController::class, 'update']);
         Route::delete('/me', [AuthController::class, 'destroy']);
+        Route::put('/me/password', [AuthController::class, 'updatePassword'])->middleware('throttle:10,1');
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
         Route::apiResource('addresses', AddressController::class)->except('show');
@@ -141,6 +145,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/couriers', [AdminCourierController::class, 'index']);
             Route::get('/couriers/{courier}', [AdminCourierController::class, 'show']);
             Route::post('/couriers', [AdminOrderController::class, 'storeCourier']);
+            Route::post('/users/{user}/password', AdminUserPasswordController::class)->middleware('throttle:20,1');
             Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
             Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
             Route::get('/payouts/balances', [AdminPayoutController::class, 'balances']);

@@ -37,6 +37,15 @@ abstract class Repository {
   /// Vérifie le code ; [name] sert à la création du compte.
   Future<ClientUser> verifyCode(String phone, String code, {String? name});
 
+  /// Connexion par téléphone ou e-mail + mot de passe (sans SMS).
+  Future<ClientUser> login(String login, String password);
+
+  /// Création de compte avec mot de passe ; [phone] déjà normalisé (+245…).
+  Future<ClientUser> register({required String name, required String phone, String? email, required String password});
+
+  /// Choisit ou change le mot de passe ; [current] exigé s'il en existe déjà un.
+  Future<void> setPassword({String? current, required String password});
+
   /// [deviceToken] : le serveur arrête d'envoyer des notifications à ce téléphone.
   Future<void> logout({String? deviceToken});
 

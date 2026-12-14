@@ -20,6 +20,8 @@ class UserResource extends JsonResource
             'locale' => $this->locale,
             'notify_favorites' => (bool) ($this->notify_favorites ?? true),
             'phone_verified_at' => $this->phone_verified_at,
+            // sans mot de passe (compte créé par code SMS ou par l'admin) : l'app propose d'en choisir un
+            'has_password' => $this->password !== null,
             'created_at' => $this->created_at,
         ];
     }

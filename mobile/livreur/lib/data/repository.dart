@@ -8,6 +8,12 @@ abstract class CourierRepository {
   /// Vérifie le code ; refuse un compte qui n'est pas livreur.
   Future<Courier> verifyCode(String phone, String code);
 
+  /// Connexion par téléphone ou e-mail + mot de passe ; refuse un compte qui n'est pas livreur.
+  Future<Courier> login(String login, String password);
+
+  /// Change le mot de passe ([current] vide si le compte n'en a pas encore).
+  Future<void> setPassword({String? current, required String password});
+
   /// Reprend la session (jeton déjà connu).
   void resume(Courier courier);
 

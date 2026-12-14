@@ -114,6 +114,14 @@ class AccountScreen extends StatelessWidget {
           ),
           if (user != null) _Tile(icon: Icons.manage_accounts_outlined, label: s.t('account_details'), onTap: () => _push(context, const ProfileScreen())),
           if (user != null)
+            _Tile(
+              key: const Key('account_password'),
+              icon: Icons.lock_outline,
+              label: s.t('password_page'),
+              subtitle: user.hasPassword ? null : s.t('choose_password'),
+              onTap: () => _push(context, const PasswordScreen()),
+            ),
+          if (user != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: K.screen),
               child: SwitchListTile(

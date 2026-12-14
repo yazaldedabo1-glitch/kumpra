@@ -8,7 +8,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Connexion : numéro de téléphone, puis code reçu par WhatsApp ou SMS.
+/// Connexion : téléphone ou e-mail + mot de passe (par défaut), ou code reçu par WhatsApp ou SMS.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -19,6 +19,10 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _phone = TextEditingController();
   final _code = TextEditingController();
+  final _login = TextEditingController();
+  final _password = TextEditingController();
+  bool _withCode = false;
+  bool _showPassword = false;
   String? _sentTo;
   String _channel = 'sms';
   bool _busy = false;
@@ -28,6 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _phone.dispose();
     _code.dispose();
+    _login.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -60,6 +66,25 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     });
   }
+
+  void _passwordLogin() {
+    final app = AppScope.of(context);
+    final raw = _login.text.trim();
+    final login = raw.contains('@') ? raw.toLowerCase() : normalizePhone(raw);
+    if (login == null) {
+      setState(() => _error = app.s.t('invalid_phone'));
+      return;
+    }
+    _run(() => app.signInWithPassword(login, _password.text));
+  }
+
+  void _toggleMode() => setState(() {
+        _withCode = !_withCode;
+        _error = null;
+        _sentTo = null;
+        _password.clear();
+        _code.clear();
+      });
 
   void _verify() => _run(() => AppScope.of(context).signIn(_sentTo!, _code.text.trim()));
 
@@ -106,9 +131,37 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(s.t('login_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
-                    Text(s.t('login_note'), style: const TextStyle(color: K.cinza)),
+                    Text(s.t(_withCode ? 'login_note' : 'login_password_note'), style: const TextStyle(color: K.cinza)),
                     const SizedBox(height: 20),
-                    if (_sentTo == null) ...[
+                    if (!_withCode) ...[
+                      TextField(
+                        key: const Key('login_id'),
+                        controller: _login,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        autofillHints: const [AutofillHints.username],
+                        decoration: InputDecoration(labelText: s.t('login_id'), hintText: '955 12 34 56'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const Key('password'),
+                        controller: _password,
+                        obscureText: !_showPassword,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: InputDecoration(
+                          labelText: s.t('password'),
+                          suffixIcon: IconButton(
+                            icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                            onPressed: () => setState(() => _showPassword = !_showPassword),
+                          ),
+                        ),
+                        onSubmitted: (_) => _passwordLogin(),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(key: const Key('login_submit'), onPressed: _busy ? null : _passwordLogin, child: Text(s.t('enter'))),
+                    ] else if (_sentTo == null) ...[
                       TextField(
                         key: const Key('phone'),
                         controller: _phone,
@@ -145,6 +198,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(s.t('change_number')),
                       ),
                     ],
+                    TextButton(
+                      key: const Key('toggle_login_mode'),
+                      onPressed: _busy ? null : _toggleMode,
+                      child: Text(s.t(_withCode ? 'login_with_password' : 'login_with_code')),
+                    ),
                     if (_busy)
                       const Padding(
                         padding: EdgeInsets.only(top: 16),
@@ -164,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: K.cajuClaro, borderRadius: BorderRadius.circular(K.radiusField)),
-                        child: Text('${s.t('demo_hint')} (${DemoRepository.demoPhone})', style: const TextStyle(fontSize: 13)),
+                        child: Text('${s.t(_withCode ? 'demo_hint' : 'demo_password')} (${DemoRepository.demoPhone})', style: const TextStyle(fontSize: 13)),
                       ),
                     ],
                     const SizedBox(height: 20),
