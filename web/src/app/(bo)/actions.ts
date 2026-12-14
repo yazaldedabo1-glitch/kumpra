@@ -1,12 +1,22 @@
 'use server';
 // Actions serveur de l'espace vendeur et de l'admin : chaque formulaire appelle l'API
 // puis revient sur la page avec un message (?ok=… ou ?erro=…).
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ApiError, LOCALE_COOKIE, TEMP_PASSWORD_COOKIE, TOKEN_COOKIE, api } from '@/lib/bo/api.ts';
 import type { User } from '@/lib/bo/types.ts';
 import { parseVariants } from '@/lib/bo/forms.ts';
+
+// Cookie « Secure » seulement si la page est servie en https : sinon (site encore en http,
+// certificat pas encore émis) le navigateur l'ignore et la connexion ramène sur /entrar.
+async function secureCookie(): Promise<boolean> {
+  const h = await headers();
+  const proto = h.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  if (proto) return proto === 'https';
+  const origin = h.get('origin') ?? h.get('referer') ?? '';
+  return origin.startsWith('https://');
+}
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 // Chemin interne uniquement (pas de redirection vers un autre site) ; garde les filtres, retire l'ancien message.
@@ -61,7 +71,7 @@ export async function verifyCode(f: FormData) {
 
 /** Garde le jeton de connexion puis ouvre l'espace du rôle (admin, vendeur). */
 async function signedIn(res: { token: string; user: User }) {
-  (await cookies()).set(TOKEN_COOKIE, res.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+  (await cookies()).set(TOKEN_COOKIE, res.token, { httpOnly: true, secure: await secureCookie(), sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
   redirect(res.user.role === 'admin' ? '/admin' : '/vendedor');
 }
 
@@ -108,7 +118,7 @@ export async function resetUserPassword(f: FormData) {
   let password = '';
   await run(f, async () => {
     password = (await api<{ password: string }>('POST', `/admin/users/${Number(str(f, 'user_id'))}/password`)).password;
-    (await cookies()).set(TEMP_PASSWORD_COOKIE, JSON.stringify({ who: str(f, 'who'), password }), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/admin', maxAge: 120 });
+    (await cookies()).set(TEMP_PASSWORD_COOKIE, JSON.stringify({ who: str(f, 'who'), password }), { httpOnly: true, secure: await secureCookie(), sameSite: 'strict', path: '/admin', maxAge: 120 });
   });
 }
 
