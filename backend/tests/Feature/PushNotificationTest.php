@@ -150,7 +150,9 @@ class PushNotificationTest extends TestCase
         Http::assertSent(fn (Request $request) => $request->url() === 'https://fcm.googleapis.com/v1/projects/kumpra-test/messages:send'
             && $request->hasHeader('Authorization', 'Bearer ya29.test')
             && $request['message']['token'] === 'fcm-1'
-            && $request['message']['data'] === ['reference' => 'KP-ABC234']);
+            && $request['message']['data'] === ['reference' => 'KP-ABC234']
+            && $request['message']['android']['notification']['icon'] === 'ic_stat_kumpra'
+            && $request['message']['android']['notification']['color'] === '#0F6B4F');
 
         $this->expectException(InvalidPushToken::class);
         $sender->send('fcm-gone', 'Kumpra', 'Teste');

@@ -31,7 +31,8 @@ class FcmPushSender implements PushSender
                 'notification' => ['title' => $title, 'body' => $body],
                 'data' => array_map('strval', $data),
                 // priorité haute : la notification arrive même si le téléphone économise la batterie
-                'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'kumpra_orders']],
+                // icône (sac « k » blanc) et couleur Kumpra, comme le logo dans les notifications Facebook
+                'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'kumpra_orders', 'icon' => 'ic_stat_kumpra', 'color' => '#0F6B4F']],
             ]]);
 
         $status = $response->json('error.details.0.errorCode') ?? $response->json('error.status');
