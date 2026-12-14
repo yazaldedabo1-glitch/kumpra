@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Contracts\PushSender;
 use App\Contracts\SmsSender;
+use App\Models\Banner;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Shop;
@@ -193,5 +194,45 @@ class FavoritePriceAlertsTest extends TestCase
         // produit d'une autre boutique : refusé
         $other = Product::factory()->for(Shop::factory()->verified()->create())->create();
         $this->postJson("/api/v1/seller/products/{$other->id}/promotion", ['percent' => 10])->assertNotFound();
+    }
+
+    public function test_seller_promotion_appears_in_home_carousel(): void
+    {
+        $shop = Shop::factory()->verified()->create(['name' => 'Loja Djassi']);
+        $product = Product::factory()->for($shop)->create(['name' => 'Tecno Spark 20']);
+        ProductVariant::factory()->for($product)->create(['price' => 80000, 'compare_at_price' => null, 'stock' => 4]);
+        Banner::create(['title' => 'Black Friday', 'position' => 0]);
+
+        Sanctum::actingAs($shop->owner);
+        $this->postJson("/api/v1/seller/products/{$product->id}/promotion", ['percent' => 15])->assertOk();
+
+        $this->getJson('/api/v1/banners', ['Accept-Language' => 'pt'])->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.title', 'Black Friday') // les bannières de l'équipe d'abord
+            ->assertJsonPath('data.1.source', 'seller')
+            ->assertJsonPath('data.1.title', '−15 % · Tecno Spark 20')
+            ->assertJsonPath('data.1.subtitle', '68 000 FCFA em vez de 80 000 · Loja Djassi')
+            ->assertJsonPath('data.1.link_type', 'product')
+            ->assertJsonPath('data.1.link_value', $product->slug);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/banners', ['Accept-Language' => 'fr'])
+            ->assertJsonPath('data.1.subtitle', '68 000 FCFA au lieu de 80 000 · Loja Djassi');
+
+        // l'admin coupe la bannière : une nouvelle promo ne la rallume pas
+        Banner::where('product_id', $product->id)->update(['is_active' => false]);
+        Sanctum::actingAs($shop->owner);
+        $this->postJson("/api/v1/seller/products/{$product->id}/promotion", ['percent' => 20])->assertOk();
+        $this->assertFalse(Banner::where('product_id', $product->id)->first()->is_active);
+        Banner::where('product_id', $product->id)->update(['is_active' => true]);
+
+        // produit retiré de la vente : plus dans le carrousel
+        $product->update(['status' => 'draft']);
+        $this->getJson('/api/v1/banners')->assertJsonCount(1, 'data');
+        $product->update(['status' => 'active']);
+
+        // fin de la promo : bannière supprimée
+        $this->deleteJson("/api/v1/seller/products/{$product->id}/promotion")->assertOk();
+        $this->getJson('/api/v1/banners')->assertJsonCount(1, 'data');
+        $this->assertSame(0, Banner::whereNotNull('product_id')->count());
     }
 }

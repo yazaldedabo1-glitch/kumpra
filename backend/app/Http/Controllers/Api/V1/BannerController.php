@@ -12,6 +12,6 @@ class BannerController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
-        return BannerResource::collection(Banner::live()->orderBy('position')->latest('id')->limit(10)->get());
+        return BannerResource::collection(Banner::live()->with(['product.variants', 'product.images', 'product.shop'])->orderBy('position')->latest('id')->limit(10)->get());
     }
 }

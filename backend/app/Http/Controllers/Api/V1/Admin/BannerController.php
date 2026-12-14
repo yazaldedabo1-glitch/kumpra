@@ -22,7 +22,7 @@ class BannerController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
-        return BannerResource::collection(Banner::orderBy('position')->latest('id')->get());
+        return BannerResource::collection(Banner::with(['product.variants', 'product.images', 'product.shop'])->orderBy('position')->latest('id')->get());
     }
 
     public function store(Request $request): JsonResponse
