@@ -104,6 +104,8 @@ export type BannerLink = 'none' | 'category' | 'product' | 'search';
 export interface Banner {
   id: number; title: string; subtitle: string | null; cta: string | null; color: string; image_url: string | null;
   link_type: BannerLink; link_value: string | null; position: number; is_active: boolean; starts_at: string | null; ends_at: string | null;
+  /** « seller » : créée automatiquement par la promotion d'un vendeur (texte et photo tirés du produit) */
+  source?: 'admin' | 'seller'; product_id?: number | null;
 }
 
 export interface Page<T> { data: T[]; meta?: { current_page: number; last_page: number; total: number } }

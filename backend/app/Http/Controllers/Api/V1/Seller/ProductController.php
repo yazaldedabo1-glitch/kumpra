@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Seller;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
+use App\Models\Banner;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Services\FavoriteAlerts;
@@ -147,6 +148,21 @@ class ProductController extends Controller
         });
         $notified = $alerts->priceChanged($product);
 
+        // la promotion passe dans le carrousel de l'accueil (une semaine) ; une bannière coupée par l'admin le reste
+        $banner = Banner::firstOrNew(['product_id' => $product->id]);
+        $banner->fill([
+            'title' => mb_substr($product->name, 0, 80), // texte pour l'admin ; l'app reçoit un texte composé
+            'discount_percent' => $data['percent'],
+            'color' => '#B5523B',
+            'link_type' => 'product',
+            'link_value' => $product->slug,
+            'position' => 100, // après les bannières de l'équipe Kumpra
+            'starts_at' => now(),
+            'ends_at' => now()->addDays(7),
+        ]);
+        $banner->is_active ??= true;
+        $banner->save();
+
         return (new ProductResource($product->fresh(['variants', 'images', 'category'])->loadCount('favoritedBy as favorites_count')))
             ->additional(['message' => __('catalog.promotion_applied', ['count' => $notified]), 'notified' => $notified])
             ->response();
@@ -160,6 +176,7 @@ class ProductController extends Controller
             $variant->update(['price' => $variant->compare_at_price, 'compare_at_price' => null]);
         }
         $alerts->priceChanged($product); // le prix de référence des favoris suit la hausse
+        Banner::where('product_id', $product->id)->delete(); // retirée du carrousel
 
         return (new ProductResource($product->fresh(['variants', 'images', 'category'])->loadCount('favoritedBy as favorites_count')))
             ->additional(['message' => __('catalog.promotion_removed')])

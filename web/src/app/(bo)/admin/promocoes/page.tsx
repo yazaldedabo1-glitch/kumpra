@@ -46,6 +46,7 @@ export default async function AdminPromotionsPage({ searchParams }: { searchPara
   return (
     <Shell user={user} locale={l} area="admin" path={PATH} title={tb(l, 'promo_title')} flash={sp}>
       <p className="small muted">{tb(l, 'promo_hint')}</p>
+      <p className="small muted">{tb(l, 'promo_seller_hint')}</p>
       {banners.length === 0 && <p className="muted">{tb(l, 'promo_none')}</p>}
       <div className="bo-promo-list">
         {banners.map((b) => {
@@ -54,11 +55,11 @@ export default async function AdminPromotionsPage({ searchParams }: { searchPara
             <article key={b.id} className="bo-card" style={b.is_active ? undefined : { opacity: 0.65 }}>
               <Preview b={b} />
               <p className="row small">
-                <span><span className={`bo-badge ${color}`}>{tb(l, label)}</span> {linkName(b)}</span>
+                <span><span className={`bo-badge ${color}`}>{tb(l, label)}</span>{b.source === 'seller' && <> <span className="bo-badge yellow">{tb(l, 'promo_from_seller')}</span></>} {linkName(b)}</span>
                 <span className="muted">#{b.position}{b.starts_at || b.ends_at ? ` · ${day(b.starts_at) || '…'} → ${day(b.ends_at) || '…'}` : ''}</span>
               </p>
               <div className="bo-inline">
-                <Link className="btn btn-outline btn-sm" href={`${PATH}?editar=${b.id}#form`}>{tb(l, 'edit')}</Link>
+                {b.source !== 'seller' && <Link className="btn btn-outline btn-sm" href={`${PATH}?editar=${b.id}#form`}>{tb(l, 'edit')}</Link>}
                 <form action={toggleBanner}>
                   <Back path={PATH} />
                   <input type="hidden" name="id" value={b.id} />
