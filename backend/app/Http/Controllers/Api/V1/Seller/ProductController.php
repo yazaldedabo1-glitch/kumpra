@@ -84,10 +84,16 @@ class ProductController extends Controller
                 && $product->isDirty(self::REVIEWED_FIELDS)
                 && in_array($product->status, [ProductStatus::Active, ProductStatus::Rejected], true);
 
-            if (array_key_exists('draft', $data)) {
-                $product->status = $data['draft'] ? ProductStatus::Draft : $this->submittedStatus();
+            // le formulaire web envoie toujours « draft » : « false » ne republie qu'un brouillon, un produit refusé
+            // ou en attente ; un produit en ligne dont seuls le prix ou le stock changent reste en ligne
+            $draft = $data['draft'] ?? null;
+            $waiting = [ProductStatus::Draft, ProductStatus::Rejected, ProductStatus::PendingReview];
+            if ($draft === true) {
+                $product->status = ProductStatus::Draft;
             } elseif ($needsReview || ($product->status === ProductStatus::Rejected && ! $this->byAdmin())) {
                 $product->status = ProductStatus::PendingReview;
+            } elseif ($draft === false && in_array($product->status, $waiting, true)) {
+                $product->status = $this->submittedStatus();
             }
 
             if ($product->status !== ProductStatus::Rejected) {

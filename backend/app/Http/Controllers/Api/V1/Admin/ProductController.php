@@ -6,6 +6,7 @@ use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Services\FavoriteAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,7 @@ class ProductController extends Controller
             'rejection_reason' => null,
             'published_at' => $product->published_at ?? now(),
         ]);
+        app(FavoriteAlerts::class)->priceChanged($product); // prix baissé pendant la modération : alerte à la mise en ligne
 
         return new ProductResource($product->load(['variants', 'shop', 'category']));
     }

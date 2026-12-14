@@ -93,6 +93,46 @@ class FavoritePriceAlertsTest extends TestCase
         $this->assertCount(2, $this->pushed);
     }
 
+    public function test_web_form_price_change_keeps_product_online_and_alerts(): void
+    {
+        $product = Product::factory()->for(Shop::factory()->verified()->create())->create(['name' => 'Tecno Spark 20']);
+        $variant = ProductVariant::factory()->for($product)->create(['price' => 70000, 'stock' => 4]);
+        $fan = User::factory()->create();
+        $fan->deviceTokens()->create(['token' => 'fcm-fan']);
+        Sanctum::actingAs($fan);
+        $this->postJson('/api/v1/favorites', ['product_id' => $product->id])->assertNoContent();
+
+        // le formulaire web renvoie nom, catégorie et draft=false avec le nouveau prix
+        Sanctum::actingAs($product->shop->owner);
+        $this->patchJson("/api/v1/seller/products/{$product->id}", [
+            'name' => 'Tecno Spark 20', 'category_id' => $product->category_id, 'draft' => false,
+            'variants' => [['id' => $variant->id, 'price' => 62000, 'stock' => 4]],
+        ])->assertOk()->assertJsonPath('data.status', 'active');
+        $this->assertCount(1, $this->pushed);
+    }
+
+    public function test_alert_is_sent_when_admin_approves_a_cheaper_product(): void
+    {
+        $product = Product::factory()->for(Shop::factory()->verified()->create())->create();
+        $variant = ProductVariant::factory()->for($product)->create(['price' => 70000, 'stock' => 4]);
+        $fan = User::factory()->create();
+        $fan->deviceTokens()->create(['token' => 'fcm-fan']);
+        Sanctum::actingAs($fan);
+        $this->postJson('/api/v1/favorites', ['product_id' => $product->id])->assertNoContent();
+
+        // renommé (donc en modération) et moins cher : rien tant qu'il est masqué, l'alerte part à l'approbation
+        Sanctum::actingAs($product->shop->owner);
+        $this->patchJson("/api/v1/seller/products/{$product->id}", [
+            'name' => 'Nouveau nom', 'variants' => [['id' => $variant->id, 'price' => 62000, 'stock' => 4]],
+        ])->assertOk()->assertJsonPath('data.status', 'pending_review');
+        $this->assertSame([], $this->pushed);
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $this->postJson("/api/v1/admin/products/{$product->id}/approve")->assertOk();
+        $this->assertCount(1, $this->pushed);
+        $this->assertStringContainsString('62 000', $this->pushed[0]['body']);
+    }
+
     public function test_hidden_product_sends_no_alert(): void
     {
         $product = Product::factory()->for(Shop::factory()->verified()->create())->create();
