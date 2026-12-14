@@ -17,6 +17,8 @@ class ProductResource extends JsonResource
 
         return [
             'id' => $this->id,
+            // espace vendeur : nombre de clients qui l'ont en favori (jamais qui)
+            'favorites_count' => $this->when(! $public && isset($this->favorites_count), fn () => (int) $this->favorites_count),
             'sold_count' => $this->when(isset($this->sold_count), fn () => (int) $this->sold_count),
             'slug' => $this->slug,
             'name' => $this->name,

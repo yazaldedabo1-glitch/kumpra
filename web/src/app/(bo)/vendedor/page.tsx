@@ -49,6 +49,7 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
         <Stat label={tb(l, 'orders')} value={orders.data.length} href="/vendedor/encomendas" />
         <Stat label={tb(l, 'products')} value={products.data.filter((p) => p.status !== 'archived').length} href="/vendedor/produtos" />
         <Stat label={tb(l, 'earned')} value={fcfa(earned)} href="/vendedor/receitas" />
+        <Stat label={tb(l, 'fav_total')} value={products.data.reduce((s, p) => s + (p.favorites_count ?? 0), 0)} href="/vendedor/favoritos" />
       </div>
       <p><Link className="btn btn-primary" href="/vendedor/produtos/novo">{tb(l, 'new_product')}</Link></p>
     </Shell>

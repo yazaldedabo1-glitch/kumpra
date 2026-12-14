@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Espace vendeur : gestion des produits de sa boutique (boutique vérifiée uniquement). */
 class ProductController extends Controller
@@ -24,13 +25,20 @@ class ProductController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate(['status' => ['nullable', Rule::enum(ProductStatus::class)]]);
+        $request->validate([
+            'status' => ['nullable', Rule::enum(ProductStatus::class)],
+            'favorited' => ['nullable', 'boolean'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
 
         $products = $this->shop($request)->products()
             ->with(['variants', 'images', 'category'])
+            ->withCount('favoritedBy as favorites_count')
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
+            // « Em favoritos » : produits gardés par des clients, les plus suivis d'abord
+            ->when($request->boolean('favorited'), fn ($q) => $q->has('favoritedBy')->orderByDesc('favorites_count'))
             ->latest('id')
-            ->paginate(20);
+            ->paginate($request->integer('per_page', 20));
 
         return ProductResource::collection($products);
     }
@@ -39,7 +47,7 @@ class ProductController extends Controller
     {
         $this->authorizeProduct($request, $product);
 
-        return new ProductResource($product->load(['variants', 'images', 'category']));
+        return new ProductResource($product->load(['variants', 'images', 'category'])->loadCount('favoritedBy as favorites_count'));
     }
 
     /** Nouveau produit : envoyé en modération, sauf s'il est enregistré comme brouillon. */
@@ -116,6 +124,46 @@ class ProductController extends Controller
         }
 
         return new ProductResource($product->fresh(['variants', 'images', 'category']));
+    }
+
+    /**
+     * Promotion rapide : toutes les variantes baissent de « percent » %, l'ancien prix devient le prix barré.
+     * Les clients qui ont le produit en favori sont prévenus (alerte de prix).
+     */
+    public function promote(Request $request, Product $product, FavoriteAlerts $alerts): JsonResponse
+    {
+        $this->authorizeProduct($request, $product);
+        $data = $request->validate(['percent' => ['required', 'integer', 'min:5', 'max:70']]);
+
+        DB::transaction(function () use ($product, $data) {
+            foreach ($product->variants()->get() as $variant) {
+                $base = $variant->compare_at_price ?? $variant->price; // une nouvelle promo part du prix normal
+                $price = max(1, (int) (round($base * (100 - $data['percent']) / 100 / 50) * 50)); // arrondi à 50 FCFA
+                if ($price >= $base) {
+                    throw ValidationException::withMessages(['percent' => __('catalog.promotion_too_small')]);
+                }
+                $variant->update(['price' => $price, 'compare_at_price' => $base]);
+            }
+        });
+        $notified = $alerts->priceChanged($product);
+
+        return (new ProductResource($product->fresh(['variants', 'images', 'category'])->loadCount('favoritedBy as favorites_count')))
+            ->additional(['message' => __('catalog.promotion_applied', ['count' => $notified]), 'notified' => $notified])
+            ->response();
+    }
+
+    /** Fin de la promotion : chaque variante revient à son prix barré. */
+    public function unpromote(Request $request, Product $product, FavoriteAlerts $alerts): JsonResponse
+    {
+        $this->authorizeProduct($request, $product);
+        foreach ($product->variants()->whereNotNull('compare_at_price')->get() as $variant) {
+            $variant->update(['price' => $variant->compare_at_price, 'compare_at_price' => null]);
+        }
+        $alerts->priceChanged($product); // le prix de référence des favoris suit la hausse
+
+        return (new ProductResource($product->fresh(['variants', 'images', 'category'])->loadCount('favoritedBy as favorites_count')))
+            ->additional(['message' => __('catalog.promotion_removed')])
+            ->response();
     }
 
     /** Retire le produit de la vente (archivé, conservé pour l'historique des commandes). */

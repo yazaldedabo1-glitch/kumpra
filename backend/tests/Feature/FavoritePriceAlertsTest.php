@@ -146,4 +146,52 @@ class FavoritePriceAlertsTest extends TestCase
         $this->changePrice($product, $variant, 4000);
         $this->assertSame([], $this->pushed);
     }
+
+    public function test_seller_sees_favorite_counts_and_runs_a_promotion(): void
+    {
+        $shop = Shop::factory()->verified()->create();
+        $popular = Product::factory()->for($shop)->create(['name' => 'Tecno Spark 20']);
+        $variant = ProductVariant::factory()->for($popular)->create(['price' => 80000, 'compare_at_price' => null, 'stock' => 4]);
+        $quiet = Product::factory()->for($shop)->create();
+        ProductVariant::factory()->for($quiet)->create(['price' => 5000, 'stock' => 4]);
+
+        foreach (range(1, 3) as $i) {
+            $fan = User::factory()->create();
+            $fan->deviceTokens()->create(['token' => "fcm-{$i}"]);
+            Sanctum::actingAs($fan);
+            $this->postJson('/api/v1/favorites', ['product_id' => $popular->id])->assertNoContent();
+        }
+
+        Sanctum::actingAs($shop->owner);
+        $this->getJson('/api/v1/seller/products')->assertOk()->assertJsonPath('data.1.favorites_count', 3)->assertJsonPath('data.0.favorites_count', 0);
+        $this->getJson('/api/v1/seller/products?favorited=1')->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $popular->id)
+            ->assertJsonMissingPath('data.0.favorited_by');
+        $this->assertArrayNotHasKey('favorites_count', $this->getJson("/api/v1/products/{$popular->slug}")->json('data'));
+
+        // -10 % : 72 000 avec 80 000 barré, les 3 clients prévenus, le produit reste en ligne
+        $this->postJson("/api/v1/seller/products/{$popular->id}/promotion", ['percent' => 10])->assertOk()
+            ->assertJsonPath('notified', 3)
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.variants.0.price', 72000)
+            ->assertJsonPath('data.variants.0.compare_at_price', 80000);
+        $this->assertCount(3, $this->pushed);
+
+        // nouvelle promo : calculée depuis le prix normal (80 000), pas depuis 72 000
+        $this->postJson("/api/v1/seller/products/{$popular->id}/promotion", ['percent' => 20])->assertOk()
+            ->assertJsonPath('data.variants.0.price', 64000)->assertJsonPath('data.variants.0.compare_at_price', 80000);
+        $this->assertCount(6, $this->pushed);
+
+        // fin de la promo : retour à 80 000, aucune alerte
+        $this->deleteJson("/api/v1/seller/products/{$popular->id}/promotion")->assertOk()
+            ->assertJsonPath('data.variants.0.price', 80000)->assertJsonPath('data.variants.0.compare_at_price', null);
+        $this->assertCount(6, $this->pushed);
+        $this->assertSame(80000, $variant->fresh()->price);
+
+        $this->postJson("/api/v1/seller/products/{$popular->id}/promotion", ['percent' => 90])->assertUnprocessable();
+
+        // produit d'une autre boutique : refusé
+        $other = Product::factory()->for(Shop::factory()->verified()->create())->create();
+        $this->postJson("/api/v1/seller/products/{$other->id}/promotion", ['percent' => 10])->assertNotFound();
+    }
 }

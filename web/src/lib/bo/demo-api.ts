@@ -231,6 +231,9 @@ const findOrder = (ref: string) => orders.find((o) => o.reference === ref) ?? fa
 function fail(status: number, message: string, field?: string): never {
   throw new DemoApiError(status, message, field ? { [field]: [message] } : {});
 }
+// démo : nombre de clients qui ont chaque produit en favori
+const favoriteCounts: Record<number, number> = { 1: 14, 2: 9, 3: 4, 6: 6 };
+const withFavs = (p: SellerProduct) => ({ ...p, favorites_count: favoriteCounts[p.id] ?? 0 });
 const page = <T>(data: T[]) => ({ data, meta: { current_page: 1, last_page: 1, total: data.length } });
 
 function productFromBody(body: Record<string, unknown>, base: Partial<SellerProduct & { shop_id: number }>) {
@@ -347,7 +350,9 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   }
   if (route === '/seller/products' && method === 'GET') {
     const shop = myShop();
-    return page(products.filter((p) => p.shop_id === shop.id && (!params.get('status') || p.status === params.get('status'))).reverse());
+    let mine = products.filter((p) => p.shop_id === shop.id && (!params.get('status') || p.status === params.get('status'))).reverse().map(withFavs);
+    if (params.get('favorited') === '1') mine = mine.filter((p) => p.favorites_count > 0).sort((a, b) => b.favorites_count - a.favorites_count);
+    return page(mine);
   }
   if (route === '/seller/products' && method === 'POST') {
     const shop = myShop();
@@ -362,6 +367,23 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     if (method === 'GET') return { data: products[i] };
     if (method === 'PUT' || method === 'PATCH') { products[i] = productFromBody(body, products[i]); return { data: products[i] }; }
     if (method === 'DELETE') { products[i].status = 'archived'; return null; }
+  }
+  if ((r = m(/^\/seller\/products\/(\d+)\/promotion$/))) {
+    const shop = myShop();
+    const p = products.find((x) => x.id === Number(r![1]) && x.shop_id === shop.id) ?? fail(404, 'Produto não encontrado.');
+    if (method === 'POST') {
+      const percent = Number(body.percent);
+      if (!(percent >= 5 && percent <= 70)) fail(422, 'Desconto entre 5 e 70 %.', 'percent');
+      p.variants = p.variants.map((v) => {
+        const base = v.compare_at_price ?? v.price;
+        return { ...v, price: Math.max(1, Math.round((base * (100 - percent)) / 100 / 50) * 50), compare_at_price: base };
+      });
+    } else if (method === 'DELETE') {
+      p.variants = p.variants.map((v) => ({ ...v, price: v.compare_at_price ?? v.price, compare_at_price: null }));
+    }
+    p.price_from = Math.min(...p.variants.map((v) => v.price));
+    const fans = p.status === 'active' ? favoriteCounts[p.id] ?? 0 : 0;
+    return { data: withFavs(p), message: method === 'POST' ? `Promoção aplicada: ${fans} cliente(s) avisado(s).` : 'Promoção retirada.' };
   }
   if ((r = m(/^\/seller\/products\/(\d+)\/images$/)) && method === 'POST') {
     const shop = myShop();
