@@ -1,4 +1,5 @@
-import { api, locale, requireUser } from '@/lib/bo/api.ts';
+import { api, locale } from '@/lib/bo/api.ts';
+import { requireSeller } from '@/lib/bo/seller.ts';
 import { tb } from '@/lib/bo/i18n.ts';
 import { attributesLabel } from '@/lib/bo/forms.ts';
 import type { Page, SellerOrder } from '@/lib/bo/types.ts';
@@ -8,7 +9,7 @@ import { itemStatus, orderStatus, shortDate } from '@/components/bo/status.ts';
 import { sellerOrderAction } from '../../actions.ts';
 
 export default async function SellerOrdersPage({ searchParams }: { searchParams: Promise<Flash> }) {
-  const user = await requireUser();
+  const { user } = await requireSeller();
   const [l, flash] = [await locale(), await searchParams];
   const { data } = await api<Page<SellerOrder>>('GET', '/seller/orders');
   const path = '/vendedor/encomendas';

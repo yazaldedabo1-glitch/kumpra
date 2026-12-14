@@ -66,7 +66,8 @@ class OrderController extends Controller
     private function shop(Request $request): Shop
     {
         $shop = $request->user()->shops()->first();
-        abort_unless($shop?->isVerified(), 403, __('catalog.shop_not_verified'));
+        abort_if($shop === null, 403, __('catalog.no_shop'));
+        abort_unless($shop->isVerified(), 403, __('catalog.shop_not_verified'));
 
         return $shop;
     }

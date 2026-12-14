@@ -1,4 +1,5 @@
-import { api, locale, requireUser } from '@/lib/bo/api.ts';
+import { api, locale } from '@/lib/bo/api.ts';
+import { requireSeller } from '@/lib/bo/seller.ts';
 import { tb } from '@/lib/bo/i18n.ts';
 import type { Page, SellerOrder, SellerPayouts } from '@/lib/bo/types.ts';
 import { fcfa } from '@/lib/format.ts';
@@ -6,7 +7,7 @@ import { Badge, type Flash, Shell, Stat } from '@/components/bo/Shell.tsx';
 import { orderStatus, shortDate } from '@/components/bo/status.ts';
 
 export default async function RevenuePage({ searchParams }: { searchParams: Promise<Flash> }) {
-  const user = await requireUser();
+  const { user } = await requireSeller();
   const [l, flash] = [await locale(), await searchParams];
   const [{ data }, { data: pay }] = await Promise.all([
     api<Page<SellerOrder>>('GET', '/seller/orders'),

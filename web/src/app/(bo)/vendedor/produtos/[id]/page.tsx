@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { ApiError, api, locale, requireUser } from '@/lib/bo/api.ts';
+import { ApiError, api, locale } from '@/lib/bo/api.ts';
+import { requireSeller } from '@/lib/bo/seller.ts';
 import { tb, tl } from '@/lib/bo/i18n.ts';
 import type { Category, SellerProduct } from '@/lib/bo/types.ts';
 import { Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
@@ -8,7 +9,7 @@ import { productStatus } from '@/components/bo/status.ts';
 import { archiveProduct } from '../../../actions.ts';
 
 export default async function EditProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Flash> }) {
-  const user = await requireUser();
+  const { user } = await requireSeller();
   const [l, flash, { id }] = [await locale(), await searchParams, await params];
   let product: SellerProduct;
   try {
