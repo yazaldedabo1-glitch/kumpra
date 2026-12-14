@@ -23,9 +23,9 @@ class CartScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.shopping_cart_outlined, size: 56, color: K.cinza),
+              Icon(Icons.shopping_cart_outlined, size: 56, color: K.cinza),
               const SizedBox(height: 12),
-              Text(s.t('cart_empty'), style: const TextStyle(color: K.cinza)),
+              Text(s.t('cart_empty'), style: TextStyle(color: K.cinza)),
               const SizedBox(height: 16),
               FilledButton(onPressed: onBrowse, child: Text(s.t('see_products'))),
             ]),
@@ -42,7 +42,7 @@ class CartScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text(entry.key.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                const Icon(Icons.check, color: K.verde, size: 18),
+                Icon(Icons.check, color: K.verde, size: 18),
               ]),
               for (final line in entry.value) ...[
                 const SizedBox(height: 10),
@@ -68,7 +68,7 @@ class CartScreen extends StatelessWidget {
           const SizedBox(height: K.gap),
         ],
         if (app.shopCount > 1) ...[
-          Text('${app.shopCount} ${s.t('multi_seller_note')}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+          Text('${app.shopCount} ${s.t('multi_seller_note')}', style: TextStyle(color: K.cinza, fontSize: 12)),
           const SizedBox(height: K.gap),
         ],
         KBox(
@@ -76,7 +76,7 @@ class CartScreen extends StatelessWidget {
             LineRow(s.t('products'), fcfa(app.subtotal)),
             const SizedBox(height: 6),
             LineRow(s.t('delivery'), fcfa(app.deliveryFee)),
-            const Divider(color: K.linha, height: 16),
+            Divider(color: K.linha, height: 16),
             LineRow(s.t('total'), fcfa(app.total), bold: true),
           ]),
         ),
@@ -105,7 +105,7 @@ class _QtyButton extends StatelessWidget {
       child: Container(
         width: 32,
         height: 32,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: K.linha, width: 2), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: K.surface, border: Border.all(color: K.linha, width: 2), borderRadius: BorderRadius.circular(8)),
         child: Icon(icon, size: 16, color: onTap == null ? K.linha : K.noite),
       ),
     );

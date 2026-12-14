@@ -30,8 +30,8 @@ class PhotoPlaceholder extends StatelessWidget {
         painter: _StripesPainter(),
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: const Color(0xFFB5AC97), size: 28),
-            if (label != null) Text(label!, style: const TextStyle(color: Color(0xFF8F8775), fontSize: 11)),
+            Icon(icon, color: K.placeholderInk, size: 28),
+            if (label != null) Text(label!, style: TextStyle(color: K.cinza, fontSize: 11)),
           ]),
         ),
       ),
@@ -42,9 +42,9 @@ class PhotoPlaceholder extends StatelessWidget {
 class _StripesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFEEE8DA));
+    canvas.drawRect(Offset.zero & size, Paint()..color = K.placeholder);
     final stripe = Paint()
-      ..color = const Color(0xFFE6DFCE)
+      ..color = K.placeholder2
       ..strokeWidth = 10;
     for (double x = -size.height; x < size.width; x += 28) {
       canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), stripe);
@@ -52,7 +52,7 @@ class _StripesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true; // couleurs du thème
 }
 
 /// Icône d'une catégorie : clé choisie par l'admin, ou slug des catégories de départ.
@@ -75,12 +75,14 @@ IconData categoryIcon(String key) => switch (key) {
     };
 
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.icon, this.background = K.verdeClaro, this.color = K.verde});
+  const Pill(this.text, {super.key, this.icon, Color? background, Color? color}) : _background = background, _color = color;
 
   final String text;
   final IconData? icon;
-  final Color background;
-  final Color color;
+  final Color? _background;
+  final Color? _color;
+  Color get background => _background ?? K.verdeClaro;
+  Color get color => _color ?? K.verde;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +107,7 @@ class KBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: K.linha), borderRadius: BorderRadius.circular(K.radiusCard)),
+      decoration: BoxDecoration(color: K.surface, border: Border.all(color: K.linha), borderRadius: BorderRadius.circular(K.radiusCard)),
       child: child,
     );
   }
@@ -135,7 +137,7 @@ class BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, 12),
-      decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: K.linha))),
+      decoration: BoxDecoration(color: K.surface, border: Border(top: BorderSide(color: K.linha))),
       child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, children: [for (final c in children) Padding(padding: const EdgeInsets.only(bottom: 8), child: c)])),
     );
   }
@@ -184,8 +186,8 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final variant = product.variants.first;
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
+      color: K.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -221,12 +223,12 @@ class ProductCard extends StatelessWidget {
                 child: Text(fcfa(product.priceFrom), maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
               if (variant.compareAtPrice != null)
-                Text(fcfa(variant.compareAtPrice!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: K.cinza, decoration: TextDecoration.lineThrough)),
+                Text(fcfa(variant.compareAtPrice!), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: K.cinza, decoration: TextDecoration.lineThrough)),
               const SizedBox(height: 2),
               Row(children: [
-                const Icon(Icons.check, size: 12, color: K.verde),
+                Icon(Icons.check, size: 12, color: K.verde),
                 const SizedBox(width: 2),
-                Expanded(child: Text('${product.shop.name} · ${product.shop.neighborhood}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: K.cinza))),
+                Expanded(child: Text('${product.shop.name} · ${product.shop.neighborhood}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: K.cinza))),
               ]),
             ]),
           ),

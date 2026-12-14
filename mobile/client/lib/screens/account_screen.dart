@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/app_state.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import '../widgets/theme_button.dart';
 import '../models.dart';
 import 'account_pages.dart';
 import 'delivery_screen.dart';
@@ -54,34 +55,34 @@ class AccountScreen extends StatelessWidget {
     final toReview = app.orders.where((o) => o.status == 'delivered').expand((o) => o.items).where((i) => i.reviewRating == null).length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('account'))),
+      appBar: AppBar(title: Text(s.t('account')), actions: const [ThemeButton()]),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           // bienvenue
           Container(
-            color: Colors.white,
+            color: K.surface,
             padding: const EdgeInsets.fromLTRB(K.screen, 18, K.screen, 18),
             child: user != null
                 ? Row(children: [
                     CircleAvatar(
                       radius: 24,
                       backgroundColor: K.verdeClaro,
-                      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w800, fontSize: 20)),
+                      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: TextStyle(color: K.verde, fontWeight: FontWeight.w800, fontSize: 20)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(name.isEmpty ? s.t('hello') : s.tf('hello_name', {'name': name.split(' ').first}), key: const Key('account_hello'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                        Text(displayPhone(user.phone), style: const TextStyle(color: K.cinza)),
-                        if (user.email?.isNotEmpty ?? false) Text(user.email!, style: const TextStyle(color: K.cajuEscuro, fontSize: 13)),
+                        Text(displayPhone(user.phone), style: TextStyle(color: K.cinza)),
+                        if (user.email?.isNotEmpty ?? false) Text(user.email!, style: TextStyle(color: K.cajuEscuro, fontSize: 13)),
                       ]),
                     ),
                   ])
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.t('hello'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text(s.t('welcome_guest'), style: const TextStyle(color: K.cinza)),
+                    Text(s.t('welcome_guest'), style: TextStyle(color: K.cinza)),
                     const SizedBox(height: 12),
                     FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
@@ -130,9 +131,9 @@ class AccountScreen extends StatelessWidget {
                 onChanged: (on) => app.setFavoriteAlerts(on).catchError((Object e) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.error(e))));
                 }),
-                secondary: const Icon(Icons.notifications_active_outlined, color: K.noite),
+                secondary: Icon(Icons.notifications_active_outlined, color: K.noite),
                 title: Text(s.t('favorite_alerts'), style: const TextStyle(fontSize: 15)),
-                subtitle: Text(s.t('favorite_alerts_hint'), style: const TextStyle(fontSize: 12.5, color: K.cinza)),
+                subtitle: Text(s.t('favorite_alerts_hint'), style: TextStyle(fontSize: 12.5, color: K.cinza)),
                 contentPadding: EdgeInsets.zero,
                 activeThumbColor: K.verde,
               ),
@@ -140,7 +141,7 @@ class AccountScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, 4),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.translate, color: K.noite)),
+              Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.translate, color: K.noite)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -205,20 +206,21 @@ class _Section extends StatelessWidget {
         margin: const EdgeInsets.only(top: 16),
         padding: const EdgeInsets.fromLTRB(K.screen, 10, K.screen, 6),
         width: double.infinity,
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: K.linha))),
-        child: Text(title.toUpperCase(), style: const TextStyle(color: K.cinza, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6)),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: K.linha))),
+        child: Text(title.toUpperCase(), style: TextStyle(color: K.cinza, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6)),
       );
 }
 
 /// Ligne d'entrée du compte : icône, libellé, compteur éventuel, flèche.
 class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.icon, required this.label, required this.onTap, this.subtitle, this.count = 0, this.color = K.noite});
+  const _Tile({super.key, required this.icon, required this.label, required this.onTap, this.subtitle, this.count = 0, Color? color}) : _color = color;
 
   final IconData icon;
   final String label;
   final String? subtitle;
   final int count;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? K.noite;
   final VoidCallback onTap;
 
   @override
@@ -227,15 +229,15 @@ class _Tile extends StatelessWidget {
       onTap: onTap,
       leading: Icon(icon, color: color),
       title: Text(label, style: TextStyle(color: color, fontSize: 15)),
-      subtitle: subtitle == null ? null : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.cinza, fontSize: 12)),
+      subtitle: subtitle == null ? null : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: K.cinza, fontSize: 12)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         if (count > 0)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: K.verdeClaro, borderRadius: BorderRadius.circular(999)),
-            child: Text('$count', style: const TextStyle(color: K.verde, fontSize: 12, fontWeight: FontWeight.w700)),
+            child: Text('$count', style: TextStyle(color: K.verde, fontSize: 12, fontWeight: FontWeight.w700)),
           ),
-        const Icon(Icons.chevron_right, color: K.cinza),
+        Icon(Icons.chevron_right, color: K.cinza),
       ]),
     );
   }

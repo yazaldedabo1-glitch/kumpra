@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { htmlLang, isLocale, locales, t } from '@/lib/i18n.ts';
 import { siteUrl } from '@/lib/site.ts';
+import { themeBootScript } from '@/lib/themes.ts';
 import '../globals.css';
 
 export const dynamicParams = false;
@@ -28,7 +29,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <html lang={htmlLang[locale]}>
+    <html lang={htmlLang[locale]} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body>{children}</body>
     </html>
   );

@@ -43,15 +43,42 @@ Future<void> main() async {
   state.loadZones();
 }
 
-class KumpraApp extends StatelessWidget {
+class KumpraApp extends StatefulWidget {
   const KumpraApp({super.key, required this.state});
 
   final AppState state;
 
   @override
+  State<KumpraApp> createState() => _KumpraAppState();
+}
+
+class _KumpraAppState extends State<KumpraApp> {
+  late String _theme;
+
+  @override
+  void initState() {
+    super.initState();
+    _theme = widget.state.theme;
+    widget.state.addListener(_onState);
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onState);
+    super.dispose();
+  }
+
+  /// Thème changé : nouveau ThemeData, et tout l'arbre redessiné avec les couleurs de K.
+  void _onState() {
+    if (widget.state.theme == _theme) return;
+    setState(() => _theme = widget.state.theme);
+    rebuildAll(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AppScope(
-      state: state,
+      state: widget.state,
       child: MaterialApp(
         title: 'Kumpra',
         debugShowCheckedModeBanner: false,
@@ -163,15 +190,15 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _tab,
         onDestinationSelected: _go,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        backgroundColor: Colors.white,
+        backgroundColor: K.surface,
         indicatorColor: K.verdeClaro,
         height: 64,
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home, color: K.verde), label: s.t('home')),
-          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view, color: K.verde), label: s.t('categories')),
+          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: K.verde), label: s.t('home')),
+          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view, color: K.verde), label: s.t('categories')),
           NavigationDestination(
-            icon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.noite, child: const Icon(Icons.shopping_cart_outlined)),
-            selectedIcon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.noite, child: const Icon(Icons.shopping_cart, color: K.verde)),
+            icon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.onAccent, child: const Icon(Icons.shopping_cart_outlined)),
+            selectedIcon: Badge(isLabelVisible: app.cartCount > 0, label: Text('${app.cartCount}'), backgroundColor: K.caju, textColor: K.onAccent, child: Icon(Icons.shopping_cart, color: K.verde)),
             label: s.t('cart'),
           ),
           NavigationDestination(
@@ -180,13 +207,13 @@ class _HomeShellState extends State<HomeShell> {
               isLabelVisible: app.favorites.isNotEmpty,
               label: Text('${app.favorites.length}'),
               backgroundColor: K.caju,
-              textColor: K.noite,
+              textColor: K.onAccent,
               child: const Icon(Icons.favorite_border),
             ),
-            selectedIcon: const Icon(Icons.favorite, color: K.verde),
+            selectedIcon: Icon(Icons.favorite, color: K.verde),
             label: s.t('favorites'),
           ),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person, color: K.verde), label: s.t('account')),
+          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: Icon(Icons.person, color: K.verde), label: s.t('account')),
         ],
       ),
     );

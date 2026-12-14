@@ -128,7 +128,7 @@ class _BannerCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
-                  child: Text(banner.cta!, style: const TextStyle(color: K.noite, fontSize: 12, fontWeight: FontWeight.w700)),
+                  child: Text(banner.cta!, style: TextStyle(color: K.noite, fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
               ],
             ]),

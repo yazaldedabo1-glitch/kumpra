@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
   List<Widget> _passwordMode(S s) => [
-        Text(s.t('login_password_note'), style: const TextStyle(color: K.cinza)),
+        Text(s.t('login_password_note'), style: TextStyle(color: K.cinza)),
         const SizedBox(height: 18),
         TextField(
           key: const Key('login_id'),
@@ -169,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ];
 
   List<Widget> _createMode(S s) => [
-        Text(s.t('create_account_note'), style: const TextStyle(color: K.cinza)),
+        Text(s.t('create_account_note'), style: TextStyle(color: K.cinza)),
         const SizedBox(height: 18),
         TextField(
           key: const Key('register_name'),
@@ -199,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ];
 
   List<Widget> _codeMode(S s) => [
-        Text(s.t('login_note'), style: const TextStyle(color: K.cinza)),
+        Text(s.t('login_note'), style: TextStyle(color: K.cinza)),
         const SizedBox(height: 18),
         if (_sentTo == null) ...[
           _phoneField(s, onSubmitted: _sendCode),
@@ -266,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: Text(_error!, key: const Key('login_error'), style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
+              child: Text(_error!, key: const Key('login_error'), style: TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
             ),
           if (demoNote != null) ...[
             const SizedBox(height: 20),

@@ -11,6 +11,7 @@ import '../data/repository.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../push/push_service.dart';
+import '../theme.dart';
 
 /// État de l'app : langue, panier (multi-vendeurs), adresse, commandes, réseau.
 class AppState extends ChangeNotifier {
@@ -84,6 +85,9 @@ class AppState extends ChangeNotifier {
   final Locator locator;
 
   String locale = 'pt';
+
+  /// Thème choisi avec le bouton palette (voir kThemes dans theme.dart).
+  String get theme => K.palette.id;
   bool offline = false;
   final List<CartLine> cart = [];
   DeliveryAddress? address;
@@ -121,6 +125,7 @@ class AppState extends ChangeNotifier {
   /// Relit ce qui a été gardé sur le téléphone ; une donnée illisible est simplement ignorée.
   void _restore() {
     locale = store.read('locale') ?? locale;
+    K.use(store.read('theme'));
     try {
       final a = store.read('address');
       if (a != null) address = addressFromJson(Map<String, dynamic>.from(jsonDecode(a) as Map));
@@ -182,6 +187,7 @@ class AppState extends ChangeNotifier {
 
   void _persist() {
     store.write('locale', locale);
+    store.write('theme', theme);
     store.write('address', address == null ? null : jsonEncode(addressToJson(address!)));
     store.write('cart', jsonEncode([
       for (final l in cart) {'product': productToJson(l.product), 'variant_id': l.variant.id, 'quantity': l.quantity},
@@ -355,6 +361,11 @@ class AppState extends ChangeNotifier {
       changed = true;
     }
     if (changed && notify) notifyListeners();
+  }
+
+  void setTheme(String id) {
+    K.use(id);
+    notifyListeners();
   }
 
   void setLocale(String value) {

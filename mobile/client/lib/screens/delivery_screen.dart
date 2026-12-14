@@ -126,7 +126,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                           Positioned(
                             left: _pin.dx * box.maxWidth - 16,
                             top: _pin.dy * box.maxHeight - 34,
-                            child: const Icon(Icons.location_on, color: K.terra, size: 34),
+                            child: Icon(Icons.location_on, color: K.terra, size: 34),
                           ),
                           Positioned(
                             left: 8,
@@ -157,7 +157,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                 child: Text(
                   s.t(_gpsError!),
                   key: const Key('gps_error'),
-                  style: const TextStyle(color: K.terra, fontSize: 13),
+                  style: TextStyle(color: K.terra, fontSize: 13),
                 ),
               ),
           ],
@@ -171,13 +171,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(children: [
-              const Icon(Icons.schedule, size: 16, color: K.verde),
+              Icon(Icons.schedule, size: 16, color: K.verde),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   s.tf('delivery_eta_hint', {'range': durationRange(app.zones.forNeighborhood(_neighborhood).min, app.zones.forNeighborhood(_neighborhood).max)}),
                   key: const Key('neighborhood_eta'),
-                  style: const TextStyle(color: K.cinza, fontSize: 13),
+                  style: TextStyle(color: K.cinza, fontSize: 13),
                 ),
               ),
             ]),
@@ -256,7 +256,7 @@ class _GpsCard extends StatelessWidget {
       key: const Key('gps_card'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: outside ? const Color(0xFFF6DED7) : K.verdeClaro,
+        color: outside ? K.terraClaro : K.verdeClaro,
         borderRadius: BorderRadius.circular(K.radiusCard),
         border: Border.all(color: outside ? K.terra : K.verde),
       ),
@@ -275,7 +275,7 @@ class _GpsCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${s.t('gps_accuracy').replaceAll('{m}', '${fix.accuracy.round()}')} · ${fix.latitude.toStringAsFixed(5)}, ${fix.longitude.toStringAsFixed(5)}',
-            style: const TextStyle(color: K.cinza, fontSize: 12),
+            style: TextStyle(color: K.cinza, fontSize: 12),
           ),
           if (outside)
             Padding(
@@ -283,7 +283,7 @@ class _GpsCard extends StatelessWidget {
               child: Text(
                 s.t('gps_outside'),
                 key: const Key('gps_outside'),
-                style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600),
+                style: TextStyle(color: K.terra, fontWeight: FontWeight.w600),
               ),
             )
           else if (weak)
@@ -291,7 +291,7 @@ class _GpsCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 s.t('gps_weak'),
-                style: const TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600),
+                style: TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600),
               ),
             ),
           const SizedBox(height: 6),

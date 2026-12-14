@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { type Locale, locales, localeNames, t } from '@/lib/i18n.ts';
 import type { Category } from '@/lib/catalog.ts';
 import { Icon } from './Icon.tsx';
+import { ThemePicker } from './ThemePicker.tsx';
 
 export function Header({ locale, categories, path = '' }: { locale: Locale; categories: Category[]; path?: string }) {
   return (
@@ -19,6 +20,7 @@ export function Header({ locale, categories, path = '' }: { locale: Locale; cate
             </Link>
           ))}
         </nav>
+        <ThemePicker locale={locale} />
       </div>
       <nav className="wrap cats" aria-label={t(locale, 'categories')}>
         {categories.map((c) => (
