@@ -18,6 +18,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'locale' => $this->locale,
+            'notify_favorites' => (bool) ($this->notify_favorites ?? true),
             'phone_verified_at' => $this->phone_verified_at,
             'created_at' => $this->created_at,
         ];

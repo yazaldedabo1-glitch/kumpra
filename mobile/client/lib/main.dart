@@ -13,6 +13,7 @@ import 'screens/categories_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/order_screen.dart';
+import 'screens/product_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
@@ -110,6 +111,12 @@ class _HomeShellState extends State<HomeShell> {
   /// Notification touchée : ouvrir la commande ; reçue app ouverte : bandeau en bas.
   void _onPush() {
     final app = _app!;
+    final slug = app.openProduct;
+    if (slug != null) {
+      app.openProduct = null;
+      _openProduct(slug);
+      return;
+    }
     final reference = app.openOrder;
     final notice = app.pushNotice;
     if (reference == null && notice == null) return;
@@ -123,6 +130,18 @@ class _HomeShellState extends State<HomeShell> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice!), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 4)));
       }
     });
+  }
+
+  /// Baisse de prix d'un favori : la fiche, relue au serveur pour le nouveau prix.
+  Future<void> _openProduct(String slug) async {
+    final app = _app!;
+    try {
+      final product = await app.repository.product(slug);
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: product, categoryName: '', categoryKey: '')));
+    } catch (_) {
+      // produit retiré ou hors ligne : rien à ouvrir
+    }
   }
 
   @override

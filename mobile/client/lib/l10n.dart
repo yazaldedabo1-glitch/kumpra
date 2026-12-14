@@ -136,6 +136,12 @@ class S {
       'kea': 'Kumpra ta guarda so ke ku nesesariu pa intrega bu ingomendas: numeru di telefoni, nomi, e-mail si bu da el, lugar di intrega (bairu, pontu di referensia, GPS) ku istoriku di ingomendas.\n\nEs dadus ta sirbi pa kria konta, purpara i intrega ingomendas, avizau di estadu di intrega i rispondi bu purguntas. Loja ku estafeta ta odja so ke ku e mista pa bu ingomenda.\n\nBu dadus ka ta bindidu. Favoritus ku produtus odjadu ultimamenti ta fika tambi na bu telefoni.\n\nBu pudi kurrigi nomi ku e-mail na Dadus di konta, i fitxa konta na kualker ora na Fitxa konta.',
       'fr': 'Kumpra ne garde que le nécessaire pour livrer vos commandes : numéro de téléphone, nom, e-mail si vous l\'indiquez, adresse de livraison (quartier, point de repère, position GPS) et historique des commandes.\n\nCes données servent à créer le compte, préparer et livrer les commandes, vous prévenir de l\'état de la livraison et répondre à vos questions. La boutique et le livreur ne voient que ce dont ils ont besoin pour votre commande.\n\nVos données ne sont pas vendues. Les favoris et les produits consultés récemment restent aussi sur votre téléphone.\n\nVous pouvez corriger le nom et l\'e-mail dans Gestion du compte, et fermer le compte à tout moment avec Fermer le compte.',
     },
+    'favorite_alerts': {'pt': 'Alertas de preço dos favoritos', 'kea': 'Avisu di presu di favoritu', 'fr': 'Alertes prix des favoris'},
+    'favorite_alerts_hint': {
+      'pt': 'Avisamos-te quando um favorito baixa de preço ou entra em promoção.',
+      'kea': 'No ta avisa-u ora ku un favoritu baxa presu o entra na promoson.',
+      'fr': 'On vous prévient quand un favori baisse de prix ou passe en promotion.',
+    },
     'all': {'pt': 'Todos', 'kea': 'Tudu', 'fr': 'Tous'},
     'row_phone': {'pt': 'Telemóveis para ti', 'kea': 'Telefoni pa bo', 'fr': 'Téléphones pour vous'},
     'row_moda': {'pt': 'Descobre a moda', 'kea': 'Diskubri moda', 'fr': 'Découvrez la mode'},

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Services\FavoriteAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -26,14 +27,17 @@ class FavoriteController extends Controller
     }
 
     /** Ajout idempotent (un appui répété ou un envoi rejoué ne crée pas de doublon). */
-    public function store(Request $request): Response
+    public function store(Request $request, FavoriteAlerts $alerts): Response
     {
         $data = $request->validate([
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')],
         ]);
         abort_unless(Product::visible()->whereKey($data['product_id'])->exists(), 404);
 
-        $request->user()->favoriteProducts()->syncWithoutDetaching([$data['product_id']]);
+        $attached = $request->user()->favoriteProducts()->syncWithoutDetaching([$data['product_id']])['attached'];
+        if ($attached !== []) {
+            $alerts->remember($request->user(), Product::find($data['product_id'])); // prix de référence des alertes
+        }
 
         return response()->noContent();
     }

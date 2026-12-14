@@ -213,6 +213,9 @@ class OfflineRepository implements Repository {
   Future<ClientUser> updateProfile({String? name, String? email}) => inner.updateProfile(name: name, email: email);
 
   @override
+  Future<ClientUser> setFavoriteAlerts(bool on) => inner.setFavoriteAlerts(on);
+
+  @override
   Future<void> deleteAccount() async {
     await inner.deleteAccount();
     store.write(ordersKey, null);

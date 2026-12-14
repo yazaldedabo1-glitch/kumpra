@@ -43,6 +43,9 @@ abstract class Repository {
   /// Nom et e-mail du compte (le téléphone reste l'identifiant de connexion).
   Future<ClientUser> updateProfile({String? name, String? email});
 
+  /// Alertes de baisse de prix sur les favoris (notifications push).
+  Future<ClientUser> setFavoriteAlerts(bool on);
+
   /// Ferme le compte : données personnelles effacées sur le serveur, session terminée.
   Future<void> deleteAccount();
 

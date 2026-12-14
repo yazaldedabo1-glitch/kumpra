@@ -165,7 +165,13 @@ class DemoRepository implements Repository {
   @override
   Future<ClientUser> updateProfile({String? name, String? email}) async {
     if (_session == null) throw ApiFailure('unauthenticated', status: 401);
-    return _user = ClientUser(phone: _user?.phone ?? '+245955123456', name: name, email: email);
+    return _user = ClientUser(phone: _user?.phone ?? '+245955123456', name: name, email: email, notifyFavorites: _user?.notifyFavorites ?? true);
+  }
+
+  @override
+  Future<ClientUser> setFavoriteAlerts(bool on) async {
+    if (_session == null) throw ApiFailure('unauthenticated', status: 401);
+    return _user = (_user ?? const ClientUser(phone: '+245955123456')).copyWith(notifyFavorites: on);
   }
 
   @override
