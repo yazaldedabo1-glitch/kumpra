@@ -152,3 +152,11 @@ input[type=file] { padding: 8px; }
 .bo-icon-pick span { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--linha); display: grid; place-items: center; color: var(--verde-escuro); background: #fff; }
 .bo-icon-pick input:checked + span { border-color: var(--verde); background: var(--verde-claro); }
 .bo-icon-pick input:focus-visible + span { outline: 2px solid var(--caju); }
+/* vendeur : produits en favori des clients */
+.bo-fav-head { display: flex; align-items: center; gap: 12px; }
+.bo-fav-head img, .bo-fav-img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #F1ECDF; flex: none; }
+.bo-fav-name { display: grid; flex: 1; min-width: 0; }
+.bo-fav-count { font-weight: 700; color: var(--terra, #B5523B); white-space: nowrap; font-size: 1.1rem; }
+.bo-fav-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.bo-fav-form label { display: grid; gap: 4px; }
+.bo-fav .bo-inline { align-items: flex-end; }

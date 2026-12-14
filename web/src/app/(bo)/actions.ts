@@ -20,7 +20,7 @@ const safePath = (to: string) => {
 const back = (f: FormData) => safePath(str(f, '_back')) || '/vendedor';
 const withMsg = (path: string, key: 'ok' | 'erro', msg: string) => `${path}${path.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}`;
 
-async function run(f: FormData, call: () => Promise<unknown>, okMsg = '1') {
+async function run(f: FormData, call: () => Promise<unknown>, okMsg = '1', okFrom?: () => string) {
   const path = back(f);
   try {
     await call();
@@ -31,7 +31,7 @@ async function run(f: FormData, call: () => Promise<unknown>, okMsg = '1') {
   // _done : page où revenir après un succès (sinon la page du formulaire)
   const done = safePath(str(f, '_done')) || path;
   revalidatePath(done.split('?')[0]);
-  redirect(withMsg(done, 'ok', okMsg));
+  redirect(withMsg(done, 'ok', okFrom ? okFrom() : okMsg));
 }
 
 // --- connexion ---
@@ -148,6 +148,19 @@ export async function uploadImage(f: FormData) {
 
 export async function archiveProduct(f: FormData) {
   await run(f, () => api('DELETE', `/seller/products/${str(f, 'id')}`));
+}
+
+/** Promotion rapide (-x %) : le message de l'API dit combien de clients ont été prévenus. */
+export async function promoteProduct(f: FormData) {
+  let message = '1';
+  await run(f, async () => {
+    const res = await api<{ message?: string }>('POST', `/seller/products/${Number(str(f, 'id'))}/promotion`, { percent: Number(str(f, 'percent')) });
+    message = res.message ?? '1';
+  }, undefined, () => message);
+}
+
+export async function endPromotion(f: FormData) {
+  await run(f, () => api('DELETE', `/seller/products/${Number(str(f, 'id'))}/promotion`));
 }
 
 export async function sellerOrderAction(f: FormData) {

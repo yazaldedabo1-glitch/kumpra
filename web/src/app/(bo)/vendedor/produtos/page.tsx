@@ -17,7 +17,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <p><Link className="btn btn-primary" href="/vendedor/produtos/novo">{tb(l, 'new_product')}</Link></p>
       {visible.length === 0 ? <p className="muted">{tb(l, 'no_products')}</p> : (
         <table className="bo-table">
-          <thead><tr><th>{tb(l, 'name')}</th><th>{tb(l, 'category')}</th><th>{tb(l, 'price')}</th><th>{tb(l, 'stock')}</th><th /></tr></thead>
+          <thead><tr><th>{tb(l, 'name')}</th><th>{tb(l, 'category')}</th><th>{tb(l, 'price')}</th><th>{tb(l, 'stock')}</th><th>{tb(l, 'fav_column')}</th><th /></tr></thead>
           <tbody>
             {visible.map((p) => {
               const [label, tone] = productStatus[p.status];
@@ -28,6 +28,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   <td>{p.category?.name}</td>
                   <td>{p.price_from !== null ? fcfa(p.price_from) : '—'}</td>
                   <td>{stock > 0 ? stock : <Badge tone="red">{tb(l, 'out_of_stock')}</Badge>}</td>
+                  <td>{(p.favorites_count ?? 0) > 0 ? <Link href="/vendedor/favoritos">♥ {p.favorites_count}</Link> : <span className="muted">0</span>}</td>
                   <td><Link href={`/vendedor/produtos/${p.id}`}>{tb(l, 'edit')}</Link></td>
                 </tr>
               );

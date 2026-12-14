@@ -281,6 +281,18 @@ const dict = {
   cat_add_sub: d('+ Subcategoria', '+ Subkategoria', '+ Sous-catégorie'),
   cat_delete_hint: d('Só se pode apagar uma categoria vazia. Senão, desative-a: desaparece da aplicação e do site.', 'So kategoria baziu ki pudi padjadu. Sinon, desativa el: i ta disparsi di aplikason ku site.', 'On ne peut supprimer qu’une catégorie vide. Sinon, désactivez-la : elle disparaît de l’app et du site.'),
   cat_save: d('Guardar a categoria', 'Guarda kategoria', 'Enregistrer la catégorie'),
+  // favoris des clients et promotions rapides (vendeur)
+  fav_nav: d('Em favoritos', 'Na favoritu', 'En favoris'),
+  fav_intro: d('Produtos que os clientes guardaram nos favoritos. Uma promoção avisa-os logo no telemóvel.', 'Produtus ku klientis guarda na favoritu. Un promoson ta avisa-s logu na telefoni.', 'Produits que les clients ont mis en favori. Une promotion les prévient aussitôt sur leur téléphone.'),
+  fav_none: d('Ainda nenhum produto nos favoritos dos clientes.', 'Inda nenhun produtu na favoritu di klientis.', 'Aucun produit dans les favoris des clients pour l’instant.'),
+  fav_count: d('{n} cliente(s) com este produto nos favoritos', '{n} kliente ku es produtu na favoritu', '{n} client(s) ont ce produit en favori'),
+  fav_total: d('Em favoritos', 'Na favoritu', 'En favoris'),
+  fav_discount: d('Desconto', 'Diskontu', 'Remise'),
+  fav_apply: d('Fazer promoção', 'Fasi promoson', 'Faire une promotion'),
+  fav_apply_hint: d('O preço baixa em todas as variantes e o preço antigo aparece riscado. {n} cliente(s) recebem um alerta.', 'Presu ta baxa na tudu variantis, presu antigu ta parsi riskadu. {n} kliente ta risibi avisu.', 'Le prix baisse sur toutes les variantes, l’ancien prix apparaît barré. {n} client(s) reçoivent une alerte.'),
+  fav_on_promo: d('Em promoção', 'Na promoson', 'En promotion'),
+  fav_end: d('Terminar a promoção', 'Kaba promoson', 'Terminer la promotion'),
+  fav_column: d('Favoritos', 'Favoritu', 'Favoris'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

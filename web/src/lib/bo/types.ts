@@ -21,6 +21,8 @@ export interface SellerProduct {
   price_from: number | null; in_stock: boolean; category: { id: number; slug: string; name: string } | null;
   shop?: { id: number; name: string; neighborhood: string | null };
   images: { id: number; url: string; thumb_url: string }[]; variants: ApiVariant[];
+  /** nombre de clients qui l'ont en favori (jamais qui) */
+  favorites_count?: number;
 }
 
 export interface SellerOrderItem { id: number; product_name: string; variant_attributes: Record<string, string> | null; unit_price: number; quantity: number; line_total: number; status: ItemStatus }

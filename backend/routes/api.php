@@ -85,6 +85,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/shop', [SellerShopController::class, 'store']);
             Route::patch('/shop', [SellerShopController::class, 'update']);
             Route::apiResource('products', SellerProductController::class);
+            Route::post('/products/{product}/promotion', [SellerProductController::class, 'promote']);
+            Route::delete('/products/{product}/promotion', [SellerProductController::class, 'unpromote']);
             Route::get('/orders', [SellerOrderController::class, 'index']);
             Route::get('/payouts', [SellerPayoutController::class, 'index']);
             Route::post('/orders/{order}/confirm', [SellerOrderController::class, 'confirm']);
