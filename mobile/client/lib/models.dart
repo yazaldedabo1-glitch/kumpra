@@ -131,12 +131,26 @@ class PlacedOrder {
     this.courier,
     this.cancellationReason,
     this.items = const [],
+    this.etaFrom,
+    this.etaTo,
   });
+
+  /// Arrivée prévue chez le client (fenêtre), absente une fois la commande terminée.
+  final DateTime? etaFrom;
+  final DateTime? etaTo;
 
   /// Articles commandés (pour les avis après livraison).
   final List<OrderLine> items;
 
-  PlacedOrder copyWith({String? status, ({String name, String phone})? courier, bool clearCourier = false, List<OrderLine>? items}) => PlacedOrder(
+  PlacedOrder copyWith({
+    String? status,
+    ({String name, String phone})? courier,
+    bool clearCourier = false,
+    List<OrderLine>? items,
+    ({DateTime from, DateTime to})? eta,
+    bool clearEta = false,
+  }) =>
+      PlacedOrder(
         reference: reference,
         total: total,
         address: address,
@@ -148,6 +162,8 @@ class PlacedOrder {
         courier: clearCourier ? null : (courier ?? this.courier),
         cancellationReason: cancellationReason,
         items: items ?? this.items,
+        etaFrom: clearEta ? null : (eta?.from ?? etaFrom),
+        etaTo: clearEta ? null : (eta?.to ?? etaTo),
       );
 
   /// Livreur en route (nom, téléphone), seulement pendant la course.
@@ -171,7 +187,7 @@ class PlacedOrder {
   bool get awaitingPayment => method == PaymentMethod.orangeMoney && paymentState == PaymentState.pending;
 
   PlacedOrder withPayment(PaymentState state) =>
-      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null, status: state == PaymentState.failed ? 'cancelled' : status, items: items);
+      PlacedOrder(reference: reference, total: total, address: address, method: method, shops: shops, paymentState: state, paymentUrl: null, status: state == PaymentState.failed ? 'cancelled' : status, items: items, etaFrom: etaFrom, etaTo: etaTo);
 }
 
 /// Article d'une commande ; [reviewRating] est la note donnée par le client (null : pas encore d'avis).
@@ -333,6 +349,8 @@ Map<String, Object?> storedOrderToJson(PlacedOrder o) => {
       'status': o.status,
       'courier': o.courier == null ? null : {'name': o.courier!.name, 'phone': o.courier!.phone},
       'cancellation_reason': o.cancellationReason,
+      'eta_from': o.etaFrom?.toIso8601String(),
+      'eta_to': o.etaTo?.toIso8601String(),
       'items': [
         for (final i in o.items) {'id': i.id, 'name': i.name, 'label': i.label, 'quantity': i.quantity, 'review_rating': i.reviewRating},
       ],
@@ -350,6 +368,8 @@ PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
     status: j['status'] as String? ?? 'pending',
     courier: courier == null ? null : (name: courier['name'] as String, phone: courier['phone'] as String),
     cancellationReason: j['cancellation_reason'] as String?,
+    etaFrom: DateTime.tryParse(j['eta_from'] as String? ?? ''),
+    etaTo: DateTime.tryParse(j['eta_to'] as String? ?? ''),
     items: [
       for (final raw in (j['items'] as List? ?? const []))
         OrderLine(
@@ -411,3 +431,63 @@ Review reviewFromJson(Map<String, dynamic> j) => Review(
       comment: j['comment'] as String?,
       date: j['date'] == null ? null : DateTime.tryParse(j['date'] as String),
     );
+
+/// Délai de livraison d'un quartier (minutes), réglé par l'admin ; [ride] = trajet du livreur depuis la boutique.
+class DeliveryEstimate {
+  const DeliveryEstimate({required this.min, required this.max, this.ride = 30, this.neighborhood});
+
+  final String? neighborhood;
+  final int min;
+  final int max;
+  final int ride;
+
+  Map<String, Object?> toJson() => {'neighborhood': neighborhood, 'min_minutes': min, 'max_minutes': max, 'ride_minutes': ride};
+
+  factory DeliveryEstimate.fromJson(Map<String, dynamic> j) => DeliveryEstimate(
+        neighborhood: j['neighborhood'] as String?,
+        min: ((j['min_minutes'] ?? j['min']) as num).toInt(),
+        max: ((j['max_minutes'] ?? j['max']) as num).toInt(),
+        ride: ((j['ride_minutes'] ?? j['ride'] ?? 30) as num).toInt(),
+      );
+}
+
+/// Délais par quartier de Bissau, avec celui des quartiers non listés.
+class DeliveryZones {
+  const DeliveryZones(this.zones, {this.fallback = const DeliveryEstimate(min: 60, max: 180)});
+
+  /// Valeurs du serveur à son lancement : utilisées tant que l'app n'a jamais pu les lire.
+  static const initial = DeliveryZones([
+    DeliveryEstimate(neighborhood: 'Bissau Velho', min: 45, max: 120, ride: 15),
+    DeliveryEstimate(neighborhood: 'Bandim', min: 60, max: 120, ride: 20),
+    DeliveryEstimate(neighborhood: 'Pluba', min: 60, max: 150, ride: 25),
+    DeliveryEstimate(neighborhood: 'Cuntum', min: 60, max: 150, ride: 25),
+    DeliveryEstimate(neighborhood: 'Bairro Militar', min: 60, max: 150, ride: 25),
+    DeliveryEstimate(neighborhood: 'Bairro de Ajuda', min: 60, max: 150, ride: 25),
+    DeliveryEstimate(neighborhood: 'Missirá', min: 60, max: 150, ride: 20),
+    DeliveryEstimate(neighborhood: 'Reno', min: 90, max: 180, ride: 30),
+    DeliveryEstimate(neighborhood: 'Plack', min: 90, max: 180, ride: 30),
+    DeliveryEstimate(neighborhood: 'Antula', min: 90, max: 180, ride: 35),
+  ]);
+
+  final List<DeliveryEstimate> zones;
+  final DeliveryEstimate fallback;
+
+  List<String> get neighborhoods => [for (final z in zones) z.neighborhood!];
+
+  DeliveryEstimate forNeighborhood(String? name) {
+    final key = name?.trim().toLowerCase();
+    return zones.where((z) => z.neighborhood?.toLowerCase() == key).firstOrNull ?? fallback;
+  }
+
+  /// Du quartier le plus rapide au plus lent (fiche produit sans adresse connue).
+  DeliveryEstimate get overall => zones.isEmpty
+      ? fallback
+      : DeliveryEstimate(min: zones.map((z) => z.min).reduce((a, b) => a < b ? a : b), max: zones.map((z) => z.max).reduce((a, b) => a > b ? a : b));
+
+  Map<String, Object?> toJson() => {'data': [for (final z in zones) z.toJson()], 'default': fallback.toJson()};
+
+  factory DeliveryZones.fromJson(Map<String, dynamic> j) => DeliveryZones(
+        [for (final z in (j['data'] as List? ?? const [])) DeliveryEstimate.fromJson(Map<String, dynamic>.from(z as Map))],
+        fallback: j['default'] is Map ? DeliveryEstimate.fromJson(Map<String, dynamic>.from(j['default'] as Map)) : const DeliveryEstimate(min: 60, max: 180),
+      );
+}

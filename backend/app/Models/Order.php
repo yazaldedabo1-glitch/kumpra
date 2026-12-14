@@ -28,6 +28,8 @@ class Order extends Model
         'payment_method',
         'subtotal',
         'delivery_fee',
+        'eta_from',
+        'eta_to',
         'total',
         'notes',
         'cancelled_at',
@@ -43,6 +45,8 @@ class Order extends Model
             'delivery_longitude' => 'decimal:7',
             'subtotal' => 'integer',
             'delivery_fee' => 'integer',
+            'eta_from' => 'datetime',
+            'eta_to' => 'datetime',
             'total' => 'integer',
             'cancelled_at' => 'datetime',
         ];

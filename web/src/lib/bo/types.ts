@@ -38,6 +38,13 @@ export interface AdminOrder {
   shops: { shop: { id: number; name?: string }; items: (SellerOrderItem & { attributes: Record<string, string> | null })[] }[];
   delivery?: { status: DeliveryStatus; cash_to_collect: number; delivered_at: string | null; courier?: { id: number; name: string | null } | null };
   cancellation_reason: string | null; created_at: string;
+  /** Arrivée prévue chez le client (absente une fois la commande terminée). */
+  eta?: { from: string; to: string };
+}
+
+/** Délai de livraison d'un quartier, réglé par l'admin. */
+export interface DeliveryZone {
+  id: number; neighborhood: string; min_minutes: number; max_minutes: number; ride_minutes: number; position: number; is_active: boolean;
 }
 
 export interface Courier extends User {

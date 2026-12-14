@@ -62,6 +62,8 @@ return [
         'zone_radius_km' => (float) env('DELIVERY_ZONE_RADIUS_KM', 15),
         'base_fee' => (int) env('DELIVERY_BASE_FEE', 1000), // XOF, première boutique
         'extra_shop_fee' => (int) env('DELIVERY_EXTRA_SHOP_FEE', 500), // XOF par boutique supplémentaire
+        // délai (minutes) d'un quartier sans réglage : commande → porte, et trajet à moto après récupération
+        'default_estimate' => ['min' => 60, 'max' => 180, 'ride' => 30],
     ],
 
     // tableau admin du jour : fuseau de Bissau et seuils de retard (minutes)

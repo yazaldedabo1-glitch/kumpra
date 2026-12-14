@@ -27,3 +27,9 @@ export function dayDate(iso: string | null | undefined, locale: string): string 
   if (!iso) return '—';
   return new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Africa/Bissau' });
 }
+
+/** Heure seule (« 14:30 »), à l'heure de Bissau. */
+export function hourOf(iso: string | null | undefined, locale: string): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString(locale === 'fr' ? 'fr-FR' : 'pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Bissau' });
+}

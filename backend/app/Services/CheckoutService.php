@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Address;
+use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -59,6 +60,7 @@ class CheckoutService
 
             $subtotal = collect($lines)->sum(fn ($line) => $line[0]->price * $line[1]);
             $shopCount = collect($lines)->map(fn ($line) => $line[0]->product->shop_id)->unique()->count();
+            $estimate = DeliveryZone::estimateFor($address->neighborhood);
             $deliveryFee = config('kumpra.delivery.base_fee') + ($shopCount - 1) * config('kumpra.delivery.extra_shop_fee');
 
             $order = $user->orders()->create([
@@ -75,6 +77,9 @@ class CheckoutService
                 'subtotal' => $subtotal,
                 'delivery_fee' => $deliveryFee,
                 'total' => $subtotal + $deliveryFee,
+                // fenêtre d'arrivée estimée selon le quartier (réglée par l'admin)
+                'eta_from' => now()->addMinutes($estimate['min']),
+                'eta_to' => now()->addMinutes($estimate['max']),
                 'notes' => $notes,
             ]);
 

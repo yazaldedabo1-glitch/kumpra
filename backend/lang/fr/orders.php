@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'eta_closed' => 'Cette commande est déjà terminée.',
     'unavailable' => 'Ce produit n\'est plus disponible.',
     'insufficient_stock' => 'Stock insuffisant : il en reste :stock.',
     'cart_empty' => 'Votre panier est vide.',

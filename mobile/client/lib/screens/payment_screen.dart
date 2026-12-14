@@ -97,7 +97,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             Text(address.landmark, style: const TextStyle(color: K.cinza, fontSize: 12)),
             Text(displayPhone(address.phone), style: const TextStyle(color: K.cinza, fontSize: 12)),
             const SizedBox(height: 6),
-            Text(s.t('arrives_estimate'), style: const TextStyle(fontSize: 13)),
+            Text(
+              s.tf('arrives_estimate', {'range': durationRange(app.zones.forNeighborhood(address.neighborhood).min, app.zones.forNeighborhood(address.neighborhood).max)}),
+              key: const Key('checkout_eta'),
+              style: const TextStyle(fontSize: 13),
+            ),
             const Divider(color: K.linha, height: 16),
             LineRow(s.t('products'), fcfa(app.subtotal)),
             const SizedBox(height: 4),

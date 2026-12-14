@@ -9,6 +9,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Delivery;
+use App\Models\DeliveryZone;
 use App\Models\Order;
 use App\Models\Shop;
 use App\Models\User;
@@ -99,7 +100,13 @@ class DeliveryService
 
         DB::transaction(function () use ($delivery, $at) {
             $delivery->update(['status' => DeliveryStatus::PickedUp, 'picked_up_at' => $at]);
-            $delivery->order->update(['status' => OrderStatus::OutForDelivery]);
+            // colis récupéré : l'arrivée dépend maintenant du trajet à moto vers le quartier
+            $ride = DeliveryZone::estimateFor($delivery->order->delivery_neighborhood)['ride'];
+            $delivery->order->update([
+                'status' => OrderStatus::OutForDelivery,
+                'eta_from' => $at->copy()->addMinutes(max(5, $ride - 10)),
+                'eta_to' => $at->copy()->addMinutes($ride + 15),
+            ]);
         });
 
         $this->notify($delivery->order->customer, 'delivery.sms_on_the_way', [

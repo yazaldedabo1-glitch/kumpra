@@ -274,4 +274,66 @@ class DeliveryFlowTest extends TestCase
             ->assertJsonPath('data.role', 'courier')
             ->assertJsonPath('data.phone', '+245955443322');
     }
+
+    public function test_delivery_estimate_by_neighborhood_then_by_ride_after_pickup(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        // quartiers et délais publics (pour la fiche produit et le choix de l'adresse)
+        $this->getJson('/api/v1/delivery-zones')->assertOk()
+            ->assertJsonPath('data.0.neighborhood', 'Bissau Velho')
+            ->assertJsonPath('default.max_minutes', 180);
+
+        // l'admin règle Bandim : 40 à 90 min, trajet 20 min
+        Sanctum::actingAs($this->admin);
+        $zone = $this->getJson('/api/v1/admin/delivery-zones')->assertOk()->collect('data')->firstWhere('neighborhood', 'Bandim');
+        $this->patchJson("/api/v1/admin/delivery-zones/{$zone['id']}", ['min_minutes' => 40, 'max_minutes' => 90, 'ride_minutes' => 20])->assertOk();
+        $this->patchJson("/api/v1/admin/delivery-zones/{$zone['id']}", ['min_minutes' => 100, 'max_minutes' => 90])->assertUnprocessable();
+        $this->postJson('/api/v1/admin/delivery-zones', ['neighborhood' => 'Bandim', 'min_minutes' => 30, 'max_minutes' => 60])->assertUnprocessable();
+        $this->postJson('/api/v1/admin/delivery-zones', ['neighborhood' => 'Safim', 'min_minutes' => 120, 'max_minutes' => 240])->assertCreated();
+        Sanctum::actingAs($this->customer);
+        $this->getJson('/api/v1/delivery-zones')->assertOk()->assertJsonCount(11, 'data');
+
+        // commande pour Bandim : arrivée entre 10:40 et 11:30
+        Address::factory()->for($this->customer)->create(['neighborhood' => 'Bandim', 'latitude' => 11.86, 'longitude' => -15.6]);
+        $order = $this->placeOrderAt('Bandim');
+        $this->assertSame('10:40', $order->eta_from->format('H:i'));
+        $this->assertSame('11:30', $order->eta_to->format('H:i'));
+        Sanctum::actingAs($this->customer);
+        $this->getJson("/api/v1/orders/{$order->reference}")->assertJsonPath('data.eta.to', $order->eta_to->toJSON());
+
+        // l'équipe annonce un retard : 60 à 120 min à partir de maintenant
+        $this->travelTo(now()->setTime(10, 30));
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/admin/orders/{$order->reference}/eta", ['min_minutes' => 60, 'max_minutes' => 120])->assertOk();
+        $this->assertSame('12:30', $order->fresh()->eta_to->format('H:i'));
+
+        // colis récupéré à 11:00 : le livreur arrive entre 11:10 et 11:35 (trajet 20 min)
+        $this->confirmBySellers($order);
+        $deliveryId = $this->assign($order);
+        $this->travelTo(now()->setTime(11, 0));
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup")->assertOk();
+        $this->assertSame('11:10', $order->fresh()->eta_from->format('H:i'));
+        $this->assertSame('11:35', $order->fresh()->eta_to->format('H:i'));
+
+        // livrée : plus d'estimation affichée
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", ['cash_collected' => $order->total])->assertOk();
+        Sanctum::actingAs($this->customer);
+        $this->getJson("/api/v1/orders/{$order->reference}")->assertJsonMissingPath('data.eta');
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/admin/orders/{$order->reference}/eta", ['min_minutes' => 10, 'max_minutes' => 20])->assertStatus(422);
+    }
+
+    private function placeOrderAt(string $neighborhood): Order
+    {
+        $address = Address::factory()->for($this->customer)->create(['neighborhood' => $neighborhood, 'latitude' => 11.86, 'longitude' => -15.6]);
+        Sanctum::actingAs($this->customer);
+        $variant = ProductVariant::factory()->for(Product::factory()->for($this->shops[0]))->create(['price' => 5000, 'stock' => 5]);
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id])->assertOk();
+        $variant = ProductVariant::factory()->for(Product::factory()->for($this->shops[1]))->create(['price' => 5000, 'stock' => 5]);
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id])->assertOk();
+        $this->postJson('/api/v1/orders', ['address_id' => $address->id, 'payment_method' => 'cash_on_delivery'])->assertCreated();
+
+        return Order::latest('id')->first();
+    }
 }

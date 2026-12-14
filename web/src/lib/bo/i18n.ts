@@ -295,6 +295,21 @@ const dict = {
   fav_on_promo: d('Em promoção', 'Na promoson', 'En promotion'),
   fav_end: d('Terminar a promoção', 'Kaba promoson', 'Terminer la promotion'),
   fav_column: d('Favoritos', 'Favoritu', 'Favoris'),
+  // délais de livraison par quartier
+  zones_nav: d('Prazos de entrega', 'Tempu di entrega', 'Délais de livraison'),
+  zones_intro: d('Prazo anunciado aos clientes por bairro: nas fichas de produto, no pagamento e no seguimento da encomenda. «Trajeto» é o tempo do estafeta desde a loja: quando recolhe a encomenda, o cliente vê «o estafeta chega dentro de…».', 'Tempu ku klientis ta odja pa kada bairu: na fitxa di produtu, na pagamentu i na sigimentu di pididu. «Kaminhu» i tempu di estafeta disdi loja: ora ku i toma pididu, kliente ta odja «estafeta ta tchiga dentru di…».', 'Délai annoncé aux clients par quartier : sur les fiches produit, au paiement et dans le suivi de commande. « Trajet » est le temps du livreur depuis la boutique : quand il récupère la commande, le client voit « le livreur arrive d’ici… ».'),
+  zone_min: d('Mínimo (min)', 'Mínimu (min)', 'Minimum (min)'),
+  zone_max: d('Máximo (min)', 'Máximu (min)', 'Maximum (min)'),
+  zone_ride: d('Trajeto (min)', 'Kaminhu (min)', 'Trajet (min)'),
+  zone_shown: d('Os clientes veem', 'Klientis ta odja', 'Les clients voient'),
+  zone_active: d('Ativo', 'Ativu', 'Actif'),
+  zone_new: d('Novo bairro', 'Bairu nobu', 'Nouveau quartier'),
+  zone_delete: d('Apagar', 'Pagá', 'Supprimer'),
+  zone_default: d('Bairro não listado: {range}.', 'Bairu ku ka sta na lista: {range}.', 'Quartier non listé : {range}.'),
+  eta_label: d('Chegada prevista', 'Tchigada previstu', 'Arrivée prévue'),
+  eta_between: d('entre {from} e {to}', 'entri {from} ku {to}', 'entre {from} et {to}'),
+  eta_set: d('Novo prazo', 'Tempu nobu', 'Nouveau délai'),
+  eta_update: d('Mudar o prazo', 'Muda tempu', 'Changer le délai'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

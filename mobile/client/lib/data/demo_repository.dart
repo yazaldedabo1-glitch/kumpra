@@ -105,6 +105,9 @@ class DemoRepository implements Repository {
   Future<List<PromoBanner>> banners() async => _banners;
 
   @override
+  Future<DeliveryZones> deliveryZones() async => DeliveryZones.initial;
+
+  @override
   Future<List<Product>> products({int? categoryId, String? query}) async {
     final q = foldText(query?.trim() ?? '');
     return _products
@@ -212,10 +215,15 @@ class DemoRepository implements Repository {
     if (order.awaitingPayment || order.status == 'cancelled' || order.status == 'delivered') return order;
     const next = {'pending': 'confirmed', 'confirmed': 'out_for_delivery', 'out_for_delivery': 'delivered'};
     final status = next[order.status] ?? order.status;
+    // comme l'API : colis récupéré → le livreur arrive d'ici (trajet − 10) à (trajet + 15) minutes
+    final ride = DeliveryZones.initial.forNeighborhood(order.address.neighborhood).ride;
+    final now = DateTime.now();
     return _put(key, order.copyWith(
       status: status,
       courier: status == 'out_for_delivery' ? (name: 'Braima Djaló', phone: '+245955000201') : null,
       clearCourier: status != 'out_for_delivery',
+      eta: status == 'out_for_delivery' ? (from: now.add(Duration(minutes: max(5, ride - 10))), to: now.add(Duration(minutes: ride + 15))) : null,
+      clearEta: status == 'delivered',
     ));
   }
 
@@ -260,6 +268,8 @@ class DemoRepository implements Repository {
     final rnd = Random();
     final reference = 'KP-${List.generate(6, (_) => alphabet[rnd.nextInt(alphabet.length)]).join()}';
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.total);
+    final estimate = DeliveryZones.initial.forNeighborhood(address.neighborhood);
+    final now = DateTime.now();
 
     return _put(idempotencyKey, PlacedOrder(
       reference: reference,
@@ -269,6 +279,8 @@ class DemoRepository implements Repository {
       shops: lines.map((l) => l.product.shop.id).toSet().length,
       paymentState: method == PaymentMethod.orangeMoney ? PaymentState.pending : null,
       items: [for (final l in lines) OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity)],
+      etaFrom: now.add(Duration(minutes: estimate.min)),
+      etaTo: now.add(Duration(minutes: estimate.max)),
     ));
   }
 }

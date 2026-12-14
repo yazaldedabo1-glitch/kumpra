@@ -41,9 +41,9 @@ const dictionary = {
   verified: { pt: 'Verificado', kea: 'Verifikadu', fr: 'Vérifié' },
   delivery_bissau: { pt: 'Entrega em Bissau', kea: 'Intrega na Bisau', fr: 'Livraison à Bissau' },
   delivery_note: {
-    pt: 'Chega em 24 a 48 horas. Paga na entrega ou com Orange Money.',
-    kea: 'I ta tchiga na 24 o 48 ora. Paga na intrega o ku Orange Money.',
-    fr: 'Arrive en 24 à 48 heures. Payez à la livraison ou avec Orange Money.',
+    pt: 'Chega em {range}, conforme o bairro. Paga na entrega ou com Orange Money.',
+    kea: 'I ta tchiga na {range}, konformi bairu. Paga na intrega o ku Orange Money.',
+    fr: 'Arrive en {range} selon le quartier. Payez à la livraison ou avec Orange Money.',
   },
   order_whatsapp: { pt: 'Encomendar pelo WhatsApp', kea: 'Pidi pa WhatsApp', fr: 'Commander par WhatsApp' },
   order_message: {

@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -68,7 +68,16 @@ interface DemoOrder {
   items: (ReturnType<typeof item> & { shop_id: number })[]; delivery_fee: number; created_at: string;
   delivery: { id: number; status: DeliveryStatus; courier_id: number | null; cash_collected: number | null; delivered_at: string | null; reconciled: boolean } | null;
   cancellation_reason: string | null;
+  eta?: { from: string; to: string };
 }
+
+/** Délais par quartier, comme la migration de l'API. */
+const zones: DeliveryZone[] = ([
+  ['Bissau Velho', 45, 120, 15], ['Bandim', 60, 120, 20], ['Pluba', 60, 150, 25], ['Cuntum', 60, 150, 25], ['Bairro Militar', 60, 150, 25],
+  ['Bairro de Ajuda', 60, 150, 25], ['Missirá', 60, 150, 20], ['Reno', 90, 180, 30], ['Plack', 90, 180, 30], ['Antula', 90, 180, 35],
+] as const).map(([neighborhood, min, max, ride], i) => ({ id: i + 1, neighborhood, min_minutes: min, max_minutes: max, ride_minutes: ride, position: i + 1, is_active: true }));
+const defaultEstimate = { min: 60, max: 180, ride: 30 };
+const inMinutes = (from: string, m: number) => new Date(new Date(from).getTime() + m * 60_000).toISOString();
 
 const orders: DemoOrder[] = [
   { reference: 'KP-7F3K9Q', status: 'pending', customer_id: 3, neighborhood: 'Bairro Militar', landmark: 'Atrás da escola, casa amarela', phone: '+245955000202', delivery_fee: 1500, created_at: daysAgo(0),
@@ -134,7 +143,20 @@ function adminOrder(o: DemoOrder): AdminOrder {
     shops: [...byShop].map(([id, items]) => ({ shop: { id, name: shops.find((s) => s.id === id)?.name }, items: items.map(({ shop_id: _s, ...rest }) => rest) })),
     delivery: o.delivery ? { status: o.delivery.status, cash_to_collect: subtotal + o.delivery_fee, delivered_at: o.delivery.delivered_at, courier: courier ? { id: courier.id, name: courier.name } : null } : undefined,
     cancellation_reason: o.cancellation_reason, created_at: o.created_at,
+    ...(['pending', 'confirmed', 'preparing', 'out_for_delivery'].includes(o.status) ? { eta: o.eta ?? defaultEta(o) } : {}),
   };
+}
+
+function zoneTimes(body: Record<string, unknown>, floor = 10) {
+  const min = Number(body.min_minutes), max = Number(body.max_minutes);
+  if (!(min >= floor && min <= 2880)) throw new DemoApiError(422, 'Mínimo inválido.', { min_minutes: ['Mínimo inválido.'] });
+  if (!(max >= min && max <= 2880)) throw new DemoApiError(422, 'O máximo deve ser maior ou igual ao mínimo.', { max_minutes: ['O máximo deve ser maior ou igual ao mínimo.'] });
+  return { min_minutes: min, max_minutes: max };
+}
+
+function defaultEta(o: DemoOrder) {
+  const z = zones.find((x) => x.neighborhood === o.neighborhood);
+  return { from: inMinutes(o.created_at, z?.min_minutes ?? defaultEstimate.min), to: inMinutes(o.created_at, z?.max_minutes ?? defaultEstimate.max) };
 }
 
 /** Même calcul que l'API (Admin\\DashboardController), sur les commandes de démonstration ; Bissau = UTC. */
@@ -535,6 +557,40 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     const review = reviews.find((x) => x.id === Number(r![1])) ?? fail(404, 'Avaliação não encontrada.');
     review.status = r[2] === 'hide' ? 'hidden' : 'published';
     return { data: review };
+  }
+
+  if (route === '/delivery-zones' && method === 'GET') {
+    return { data: zones.filter((z) => z.is_active).map(({ neighborhood, min_minutes, max_minutes, ride_minutes }) => ({ neighborhood, min_minutes, max_minutes, ride_minutes })), default: defaultEstimate };
+  }
+  if (route === '/admin/delivery-zones') {
+    need('admin');
+    if (method === 'GET') return { data: zones, default: defaultEstimate };
+    if (method === 'POST') {
+      const name = String(body.neighborhood ?? '').trim();
+      if (name.length < 2) fail(422, 'Indique o bairro.', 'neighborhood');
+      if (zones.some((z) => z.neighborhood.toLowerCase() === name.toLowerCase())) fail(422, 'Este bairro já existe.', 'neighborhood');
+      const zone: DeliveryZone = { id: nextId++, neighborhood: name, ...zoneTimes(body), ride_minutes: Number(body.ride_minutes) || 30, position: zones.length + 1, is_active: true };
+      zones.push(zone);
+      return { data: zone };
+    }
+  }
+  if ((r = m(/^\/admin\/delivery-zones\/(\d+)$/))) {
+    need('admin');
+    const i = zones.findIndex((z) => z.id === Number(r![1]));
+    if (i < 0) fail(404, 'Bairro não encontrado.');
+    if (method === 'DELETE') { zones.splice(i, 1); return null; }
+    if (method === 'PATCH') {
+      Object.assign(zones[i], zoneTimes(body), body.ride_minutes ? { ride_minutes: Number(body.ride_minutes) } : {}, 'is_active' in body ? { is_active: Boolean(body.is_active) } : {});
+      return { data: zones[i] };
+    }
+  }
+  if ((r = m(/^\/admin\/orders\/([\w-]+)\/eta$/)) && method === 'POST') {
+    need('admin');
+    const o = findOrder(r[1]);
+    if (['delivered', 'cancelled', 'returned'].includes(o.status)) fail(422, 'Esta encomenda já está fechada.', 'status');
+    const { min_minutes: min, max_minutes: max } = zoneTimes(body, 5);
+    o.eta = { from: inMinutes(now(), min), to: inMinutes(now(), max) };
+    return { data: adminOrder(o) };
   }
 
   if (route === '/admin/orders' && method === 'GET') {

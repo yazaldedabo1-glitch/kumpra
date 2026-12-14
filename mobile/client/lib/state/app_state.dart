@@ -91,6 +91,21 @@ class AppState extends ChangeNotifier {
   final List<PlacedOrder> orders = [];
   ClientUser? user;
 
+  /// Délais de livraison par quartier (serveur, sinon copie du téléphone, sinon valeurs de lancement).
+  DeliveryZones zones = DeliveryZones.initial;
+
+  /// Délai pour l'adresse enregistrée, ou du plus rapide au plus lent sans adresse.
+  DeliveryEstimate get deliveryEstimate => address == null ? zones.overall : zones.forNeighborhood(address!.neighborhood);
+
+  Future<void> loadZones() async {
+    try {
+      final loaded = await repository.deliveryZones();
+      if (loaded.zones.isEmpty && loaded.fallback.max == zones.fallback.max) return;
+      zones = loaded;
+      notifyListeners();
+    } catch (_) {} // sans réseau ni copie : on garde les valeurs connues
+  }
+
   /// Produits gardés « pour plus tard », les derniers ajoutés d'abord (copie sur le téléphone, synchronisée avec le compte).
   final List<Product> favorites = [];
 

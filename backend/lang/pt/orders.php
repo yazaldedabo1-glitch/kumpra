@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'eta_closed' => 'Esta encomenda já está fechada.',
     'unavailable' => 'Este produto já não está disponível.',
     'insufficient_stock' => 'Stock insuficiente: restam :stock.',
     'cart_empty' => 'O seu carrinho está vazio.',

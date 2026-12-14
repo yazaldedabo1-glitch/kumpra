@@ -31,6 +31,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   bool _locating = false;
   String? _gpsError;
   String _neighborhood = 'Bandim';
+
+  /// Quartiers proposés : ceux réglés par l'admin, plus celui déjà enregistré s'il n'y est plus.
+  List<String> _neighborhoods(DeliveryZones zones) {
+    final list = zones.zones.isEmpty ? [...DeliveryScreen.neighborhoods] : zones.neighborhoods;
+    return list.contains(_neighborhood) ? list : [_neighborhood, ...list];
+  }
   final _landmark = TextEditingController();
   final _phone = TextEditingController(text: '955 12 34 56');
   bool _whatsapp = true;
@@ -159,8 +165,22 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           _Label(s.t('neighborhood')),
           DropdownButtonFormField<String>(
             initialValue: _neighborhood,
-            items: [for (final n in DeliveryScreen.neighborhoods) DropdownMenuItem(value: n, child: Text(n))],
+            items: [for (final n in _neighborhoods(app.zones)) DropdownMenuItem(value: n, child: Text(n))],
             onChanged: (v) => setState(() => _neighborhood = v ?? _neighborhood),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              const Icon(Icons.schedule, size: 16, color: K.verde),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  s.tf('delivery_eta_hint', {'range': durationRange(app.zones.forNeighborhood(_neighborhood).min, app.zones.forNeighborhood(_neighborhood).max)}),
+                  key: const Key('neighborhood_eta'),
+                  style: const TextStyle(color: K.cinza, fontSize: 13),
+                ),
+              ),
+            ]),
           ),
           const SizedBox(height: K.gap),
           _Label(s.t('landmark')),
