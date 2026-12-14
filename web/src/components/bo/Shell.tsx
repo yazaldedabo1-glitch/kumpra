@@ -27,25 +27,33 @@ export function Shell({ user, locale, area, path, title, flash, children }: {
             <Link key={href} href={href} className={path === href ? 'active' : undefined} aria-current={path === href ? 'page' : undefined}>{tb(locale, key)}</Link>
           ))}
         </nav>
-        <div className="bo-user">
-          <strong>{user.name ?? user.phone}</strong>
-          <span>{user.phone}</span>
-          <form action={setLocale} className="bo-langs">
-            <input type="hidden" name="_back" value={path} />
-            {locales.map((l) => (
-              <button key={l} name="locale" value={l} className={l === locale ? 'active' : undefined}>{localeNames[l]}</button>
-            ))}
-          </form>
-          <Link href="/conta/palavra-passe" className="bo-link">{tb(locale, 'password_nav')}</Link>
-          <form action={logout}><button className="bo-link">{tb(locale, 'logout')}</button></form>
-        </div>
+        <details className="bo-user">
+          <summary>
+            <span className="bo-user-id">
+              <strong>{user.name ?? user.phone}</strong>
+              <span>{user.phone}</span>
+            </span>
+            <span className="bo-user-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div className="bo-user-menu">
+            <form action={setLocale} className="bo-langs">
+              <input type="hidden" name="_back" value={path} />
+              {locales.map((l) => (
+                <button key={l} name="locale" value={l} className={l === locale ? 'active' : undefined}>{localeNames[l]}</button>
+              ))}
+            </form>
+            <Link href="/conta/palavra-passe" className={path === '/conta/palavra-passe' ? 'active' : undefined}>
+              <span aria-hidden="true">🔒</span>{tb(locale, 'password_nav')}
+            </Link>
+            <form action={logout}>
+              <button><span aria-hidden="true">↪</span>{tb(locale, 'logout')}</button>
+            </form>
+          </div>
+        </details>
       </aside>
       <main className="bo-main">
         {demoMode && <p className="bo-demo">{tb(locale, 'demo_banner')}</p>}
         <h1>{title}</h1>
-        {user.has_password === false && path !== '/conta/palavra-passe' && (
-          <p className="bo-flash info"><Link href="/conta/palavra-passe">{tb(locale, 'choose_password')}</Link></p>
-        )}
         {flash?.erro && <p className="bo-flash err" role="alert">{flash.erro}</p>}
         {flash?.ok && !flash.erro && <p className="bo-flash ok" role="status">{flash.ok === '1' ? tb(locale, 'saved') : flash.ok}</p>}
         {children}
