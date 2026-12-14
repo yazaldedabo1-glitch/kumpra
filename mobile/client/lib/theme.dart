@@ -79,3 +79,14 @@ String fcfa(int amount) {
   }
   return '$buf FCFA';
 }
+
+/// Délai lisible : (10, 35) → « 10–35 min », (60, 120) → « 1–2 h », (45, 120) → « 45 min – 2 h », (90, 180) → « 1 h 30 – 3 h ».
+String durationRange(int min, int max) {
+  String one(int m) => m < 60 ? '$m min' : (m % 60 == 0 ? '${m ~/ 60} h' : '${m ~/ 60} h ${m % 60}');
+  if (min >= 60 && max >= 60 && min % 60 == 0 && max % 60 == 0) return min == max ? '${min ~/ 60} h' : '${min ~/ 60}–${max ~/ 60} h';
+  if (max < 60) return min == max ? '$min min' : '$min–$max min';
+  return min == max ? one(min) : '${one(min)} – ${one(max)}';
+}
+
+/// Heure locale « 14:05 ».
+String hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

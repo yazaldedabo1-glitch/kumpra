@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\DeliveryStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -39,6 +40,11 @@ class OrderResource extends JsonResource
             'delivery_fee' => $this->delivery_fee,
             'total' => $this->total,
             'currency' => 'XOF',
+            // arrivée estimée (tant que la commande est en cours)
+            'eta' => $this->when($this->eta_to !== null && in_array($this->status, [OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Preparing, OrderStatus::OutForDelivery], true), fn () => [
+                'from' => $this->eta_from,
+                'to' => $this->eta_to,
+            ]),
             'delivery_address' => [
                 'neighborhood' => $this->delivery_neighborhood,
                 'landmark' => $this->delivery_landmark,

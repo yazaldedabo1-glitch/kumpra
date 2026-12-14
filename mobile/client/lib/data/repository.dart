@@ -22,6 +22,9 @@ abstract class Repository {
   /// Ajoute ou retire un favori sur le compte ; sans effet si c'est déjà fait.
   Future<void> setFavorite(int productId, bool favorite);
 
+  /// Délais de livraison par quartier (réglés par l'admin).
+  Future<DeliveryZones> deliveryZones();
+
   /// Données d'exemple, sans serveur.
   bool get isDemo;
 

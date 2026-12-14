@@ -130,3 +130,12 @@ export function priceFrom(p: Product): number {
 export function inStock(p: Product): boolean {
   return p.variants.some((v) => v.stock > 0);
 }
+
+/** Délai de livraison dans Bissau, du quartier le plus rapide au plus lent (réglé par l'admin). */
+export async function getDeliveryEstimate(locale: Locale): Promise<{ min: number; max: number }> {
+  if (usingDemoData) return { min: 45, max: 180 };
+  const res = await api<{ data: { min_minutes: number; max_minutes: number }[]; default: { min: number; max: number } }>('/delivery-zones', locale);
+  const zones = res?.data ?? [];
+  if (!zones.length) return res?.default ?? { min: 60, max: 180 };
+  return { min: Math.min(...zones.map((z) => z.min_minutes)), max: Math.max(...zones.map((z) => z.max_minutes)) };
+}

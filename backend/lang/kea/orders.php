@@ -2,6 +2,7 @@
 
 // Kriol da Guiné-Bissau : traductions à faire relire par un locuteur natif.
 return [
+    'eta_closed' => 'Es pididu dja fitxadu.',
     'unavailable' => 'Es produtu ka sta mas disponivel.',
     'insufficient_stock' => 'Stok ka tchiga: i sobra :stock.',
     'cart_empty' => 'Bu karinhu sta limpu.',

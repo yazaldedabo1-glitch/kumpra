@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { api, locale, requireUser } from '@/lib/bo/api.ts';
-import { tb, tl } from '@/lib/bo/i18n.ts';
+import { tb, tf, tl } from '@/lib/bo/i18n.ts';
 import { attributesLabel } from '@/lib/bo/forms.ts';
 import type { AdminOrder, Courier, OrderStatus, Page } from '@/lib/bo/types.ts';
-import { fcfa } from '@/lib/format.ts';
+import { durationRange, fcfa } from '@/lib/format.ts';
 import { Back, Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
-import { orderStatus, shortDate } from '@/components/bo/status.ts';
-import { assignCourier, cancelOrder } from '../../actions.ts';
+import { hourOf, orderStatus, shortDate } from '@/components/bo/status.ts';
+import { assignCourier, cancelOrder, setOrderEta } from '../../actions.ts';
+
+/** Délais proposés pour prévenir le client d'un retard ou d'une avance (minutes à partir de maintenant). */
+const etaWindows: [number, number][] = [[15, 30], [30, 60], [60, 120], [120, 180], [180, 300], [1440, 1800]];
 
 const filters: (OrderStatus | '')[] = ['', 'pending', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
 
@@ -42,7 +45,21 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                 )))}
               </ul>
               <p className="small">{tb(l, 'total')} <strong>{fcfa(o.total)}</strong>{o.delivery?.courier ? ` · ${tl(l, 'courier')} ${o.delivery.courier.name}` : ''}{o.cancellation_reason ? ` · ${tl(l, 'reason')} ${o.cancellation_reason}` : ''}</p>
+              {o.eta && (
+                <p className="small"><strong>{tl(l, 'eta_label')}</strong> {tf(l, 'eta_between', { from: hourOf(o.eta.from, l), to: hourOf(o.eta.to, l) })}</p>
+              )}
               <div className="bo-inline">
+                {o.eta && (
+                  <form action={setOrderEta} className="bo-inline">
+                    <Back path={status ? `${path}?status=${status}` : path} />
+                    <input type="hidden" name="reference" value={o.reference} />
+                    <select name="window" required aria-label={tb(l, 'eta_set')} defaultValue="">
+                      <option value="" disabled>{tb(l, 'eta_set')}</option>
+                      {etaWindows.map(([a, b]) => <option key={a} value={`${a}-${b}`}>{durationRange(a, b)}</option>)}
+                    </select>
+                    <button className="btn btn-outline btn-sm">{tb(l, 'eta_update')}</button>
+                  </form>
+                )}
                 {o.status === 'confirmed' && (
                   <form action={assignCourier} className="bo-inline">
                     <Back path={status ? `${path}?status=${status}` : path} />

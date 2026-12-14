@@ -4,9 +4,9 @@ import { Header } from '@/components/Header.tsx';
 import { Footer } from '@/components/Footer.tsx';
 import { Icon } from '@/components/Icon.tsx';
 import { Photo } from '@/components/Photo.tsx';
-import { getCategories, getProduct, getProducts, getReviews, inStock, priceFrom } from '@/lib/catalog.ts';
+import { getCategories, getDeliveryEstimate, getProduct, getProducts, getReviews, inStock, priceFrom } from '@/lib/catalog.ts';
 import { Stars } from '@/components/Stars.tsx';
-import { fcfa, whatsappLink } from '@/lib/format.ts';
+import { durationRange, fcfa, whatsappLink } from '@/lib/format.ts';
 import { type Locale, htmlLang, locales, t } from '@/lib/i18n.ts';
 import { siteUrl, whatsappNumber } from '@/lib/site.ts';
 
@@ -34,7 +34,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const [categories, product, reviews] = await Promise.all([getCategories(locale), getProduct(locale, slug), getReviews(locale, slug).catch(() => [])]);
+  const [categories, product, reviews, eta] = await Promise.all([
+    getCategories(locale), getProduct(locale, slug), getReviews(locale, slug).catch(() => []), getDeliveryEstimate(locale).catch(() => ({ min: 60, max: 180 })),
+  ]);
   if (!product) notFound();
   const rating = product.rating?.average != null ? product.rating : null;
   const number = (n: number) => n.toLocaleString(htmlLang[locale], { maximumFractionDigits: 1 });
@@ -106,7 +108,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
             <div className="box">
               <div className="row"><span><Icon name="moto" size={18} /> {t(locale, 'delivery_bissau')}</span><strong>{fcfa(1000)}</strong></div>
-              <p className="small muted">{t(locale, 'delivery_note')}</p>
+              <p className="small muted">{t(locale, 'delivery_note').replace('{range}', durationRange(eta.min, eta.max))}</p>
             </div>
 
             <div className="actions">

@@ -119,6 +119,10 @@ class _OrderScreenState extends State<OrderScreen> {
                   ],
                 ),
               ),
+            if (s.eta(order, DateTime.now()) case final eta?) ...[
+              const SizedBox(height: 10),
+              _EtaCard(text: eta, onTheWay: order.status == 'out_for_delivery'),
+            ],
             if (!cancelled && order.awaitingPayment) ...[
               const SizedBox(height: 8),
               Text(
@@ -354,4 +358,24 @@ class _RateSheetState extends State<_RateSheet> {
       ),
     );
   }
+}
+
+/// Arrivée prévue : heure (avant le départ) ou « le livreur arrive d'ici… » (en route).
+class _EtaCard extends StatelessWidget {
+  const _EtaCard({required this.text, required this.onTheWay});
+
+  final String text;
+  final bool onTheWay;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('order_eta'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: onTheWay ? K.cajuClaro : K.verdeClaro, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Icon(onTheWay ? Icons.two_wheeler : Icons.schedule, color: onTheWay ? K.cajuEscuro : K.verde),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: onTheWay ? K.cajuEscuro : K.verdeEscuro))),
+        ]),
+      );
 }

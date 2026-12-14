@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fcfa, whatsappLink } from './format.ts';
+import { durationRange, fcfa, whatsappLink } from './format.ts';
 import { variantLabel } from './catalog.ts';
 
 test('fcfa formate les milliers sans décimales', () => {
@@ -25,4 +25,12 @@ test('API_URL : adresse du serveur ou de l\'API, même résultat', async () => {
   assert.equal(apiBaseUrl('https://api.kumpra.gw/api/v1/'), 'https://api.kumpra.gw/api/v1');
   assert.equal(apiBaseUrl(''), '');
   assert.equal(apiBaseUrl(undefined), '');
+});
+
+test('durationRange écrit un délai de livraison court', () => {
+  assert.equal(durationRange(60, 120), '1–2 h');
+  assert.equal(durationRange(45, 120), '45 min – 2 h');
+  assert.equal(durationRange(90, 180), '1 h 30 – 3 h');
+  assert.equal(durationRange(30, 30), '30 min');
+  assert.equal(durationRange(15, 30), '15–30 min');
 });

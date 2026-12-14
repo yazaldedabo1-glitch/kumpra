@@ -134,6 +134,14 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with WidgetsBin
                       style: TextStyle(color: order.paymentState == PaymentState.paid ? K.verde : K.cinza, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     Text('${order.address.neighborhood} · ${order.address.landmark}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+                    if (s.eta(order, DateTime.now()) case final eta?) ...[
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        const Icon(Icons.schedule, size: 16, color: K.verde),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(eta, key: const Key('confirmation_eta'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                      ]),
+                    ],
                   ],
                 ),
               ),

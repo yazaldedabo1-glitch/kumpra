@@ -1,3 +1,6 @@
+import 'models.dart';
+import 'theme.dart';
+
 /// Textes de l'app en portugais (référence), kriol (à faire relire) et français.
 class S {
   S(this.locale);
@@ -168,9 +171,25 @@ class S {
     'sales': {'pt': 'vendas', 'kea': 'bindas', 'fr': 'ventes'},
     'delivery_bissau': {'pt': 'Entrega em Bissau', 'kea': 'Intrega na Bisau', 'fr': 'Livraison à Bissau'},
     'delivery_note': {
-      'pt': 'Chega amanhã. Paga na entrega ou com Orange Money.',
-      'kea': 'I ta tchiga amanhan. Paga na intrega o ku Orange Money.',
-      'fr': 'Arrive demain. Payez à la livraison ou avec Orange Money.',
+      'pt': 'Chega em {range}, conforme o bairro. Paga na entrega ou com Orange Money.',
+      'kea': 'I ta tchiga na {range}, konformi bairu. Paga na intrega o ku Orange Money.',
+      'fr': 'Arrive en {range} selon le quartier. Payez à la livraison ou avec Orange Money.',
+    },
+    'delivery_note_at': {
+      'pt': 'Em {place}: chega em {range}. Paga na entrega ou com Orange Money.',
+      'kea': 'Na {place}: i ta tchiga na {range}. Paga na intrega o ku Orange Money.',
+      'fr': 'À {place} : arrive en {range}. Payez à la livraison ou avec Orange Money.',
+    },
+    'delivery_eta_hint': {'pt': 'Entrega estimada neste bairro: {range}', 'kea': 'Tempu di intrega na es bairu: {range}', 'fr': 'Livraison estimée dans ce quartier : {range}'},
+    'eta_today': {'pt': 'Chegada prevista hoje entre {from} e {to}', 'kea': 'I ta tchiga aos entri {from} ku {to}', 'fr': 'Arrivée prévue aujourd\'hui entre {from} et {to}'},
+    'eta_tomorrow': {'pt': 'Chegada prevista amanhã entre {from} e {to}', 'kea': 'I ta tchiga amanhan entri {from} ku {to}', 'fr': 'Arrivée prévue demain entre {from} et {to}'},
+    'eta_on': {'pt': 'Chegada prevista a {day} entre {from} e {to}', 'kea': 'I ta tchiga dia {day} entri {from} ku {to}', 'fr': 'Arrivée prévue le {day} entre {from} et {to}'},
+    'eta_courier_in': {'pt': 'O estafeta chega dentro de {range}', 'kea': 'Estafeta ta tchiga dentru di {range}', 'fr': 'Le livreur arrive d\'ici {range}'},
+    'eta_courier_soon': {'pt': 'O estafeta está quase a chegar', 'kea': 'Estafeta sta ta tchiga dja', 'fr': 'Le livreur arrive dans un instant'},
+    'eta_late': {
+      'pt': 'A encomenda está um pouco atrasada. A equipa Kumpra avisa logo que o estafeta sair.',
+      'kea': 'Pididu sta un bokadu tardi. Ekipa di Kumpra ta avisa logu ku estafeta sai.',
+      'fr': 'La commande a un peu de retard. L\'équipe Kumpra vous prévient dès que le livreur part.',
     },
     'add_to_cart': {'pt': 'Adicionar ao carrinho', 'kea': 'Pui na karinhu', 'fr': 'Ajouter au panier'},
     'ask_whatsapp': {'pt': 'Perguntar no WhatsApp', 'kea': 'Punta na WhatsApp', 'fr': 'Demander sur WhatsApp'},
@@ -249,9 +268,9 @@ class S {
     'deliver_at': {'pt': 'Entregar em', 'kea': 'Intrega na', 'fr': 'Livrer à'},
     'arrives': {'pt': 'Chega', 'kea': 'I ta tchiga', 'fr': 'Arrive'},
     'arrives_estimate': {
-      'pt': 'Chega em 1 a 3 dias, conforme o vendedor. O prazo exato vem na confirmação.',
-      'kea': 'I ta tchiga na 1 a 3 dia, konformi bendedor. Prazu sertu ta bin na konfirmason.',
-      'fr': 'Arrive en 1 à 3 jours selon le vendeur. Le délai exact vient avec la confirmation.',
+      'pt': 'Entrega estimada: {range} depois da encomenda. O seguimento mostra a hora prevista.',
+      'kea': 'Tempu di intrega: {range} dipus di pididu. Sigimentu ta mostra ora previstu.',
+      'fr': 'Livraison estimée : {range} après la commande. Le suivi indique l\'heure prévue.',
     },
     'tomorrow': {'pt': 'amanhã', 'kea': 'amanhan', 'fr': 'demain'},
     'total_paid': {'pt': 'Total pago', 'kea': 'Total pagadu', 'fr': 'Total payé'},
@@ -282,6 +301,22 @@ class S {
 
   /// Texte avec valeurs : tf('stock_left', {'n': 3}) → « Só restam 3 ».
   String tf(String key, Map<String, Object> values) => t(key).replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => '${values[m[1]] ?? m[0]}');
+
+  /// Arrivée prévue d'une commande en cours, ou null (terminée, en attente de paiement, sans estimation).
+  String? eta(PlacedOrder o, DateTime now) {
+    final from = o.etaFrom, to = o.etaTo;
+    if (from == null || to == null || o.awaitingPayment || !const ['pending', 'confirmed', 'preparing', 'out_for_delivery'].contains(o.status)) return null;
+    int up5(Duration d) => ((d.inSeconds / 60) / 5).ceil() * 5; // minutes, arrondies aux 5 au-dessus
+    if (o.status == 'out_for_delivery') {
+      final a = up5(from.difference(now)), b = up5(to.difference(now));
+      if (b <= 5) return t('eta_courier_soon');
+      return tf('eta_courier_in', {'range': a <= 5 ? durationRange(b, b) : durationRange(a, b)});
+    }
+    if (now.isAfter(to)) return t('eta_late');
+    final day = DateTime(from.year, from.month, from.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final values = {'from': hhmm(from), 'to': hhmm(to), 'day': '${from.day.toString().padLeft(2, '0')}/${from.month.toString().padLeft(2, '0')}'};
+    return tf(day <= 0 ? 'eta_today' : (day == 1 ? 'eta_tomorrow' : 'eta_on'), values);
+  }
 
   /// Message d'erreur : code connu traduit, sinon le texte (déjà traduit) du serveur.
   String error(Object e) {

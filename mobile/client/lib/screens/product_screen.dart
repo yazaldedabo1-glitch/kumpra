@@ -235,7 +235,17 @@ class _ProductScreenState extends State<ProductScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(s.t('delivery_note'), style: const TextStyle(color: K.cinza, fontSize: 12)),
+                      Builder(builder: (context) {
+                        final app = AppScope.of(context);
+                        final eta = app.deliveryEstimate;
+                        final range = durationRange(eta.min, eta.max);
+                        final place = app.address?.neighborhood;
+                        return Text(
+                          place == null ? s.tf('delivery_note', {'range': range}) : s.tf('delivery_note_at', {'place': place, 'range': range}),
+                          key: const Key('delivery_eta'),
+                          style: const TextStyle(color: K.cinza, fontSize: 12),
+                        );
+                      }),
                     ],
                   ),
                 ),

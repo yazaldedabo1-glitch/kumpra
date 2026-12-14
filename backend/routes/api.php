@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CourierController as AdminCourierController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\DeliveryZoneController as AdminDeliveryZoneController;
 use App\Http\Controllers\Api\V1\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\V1\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\CartController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\Courier\DeliveryController as CourierDeliveryController;
+use App\Http\Controllers\Api\V1\DeliveryZoneController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
@@ -39,6 +41,7 @@ Route::prefix('v1')->group(function () {
     // catalogue public
     Route::get('/categories', [CatalogController::class, 'categories']);
     Route::get('/banners', [BannerController::class, 'index']);
+    Route::get('/delivery-zones', [DeliveryZoneController::class, 'index']);
     Route::get('/products', [CatalogController::class, 'products']);
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
     Route::get('/products/{slug}/reviews', [ReviewController::class, 'index']);
@@ -126,6 +129,11 @@ Route::prefix('v1')->group(function () {
             Route::post('/banners/{banner}', [AdminBannerController::class, 'update']);
             Route::delete('/banners/{banner}', [AdminBannerController::class, 'destroy']);
 
+            Route::get('/delivery-zones', [AdminDeliveryZoneController::class, 'index']);
+            Route::post('/delivery-zones', [AdminDeliveryZoneController::class, 'store']);
+            Route::patch('/delivery-zones/{zone}', [AdminDeliveryZoneController::class, 'update']);
+            Route::delete('/delivery-zones/{zone}', [AdminDeliveryZoneController::class, 'destroy']);
+            Route::post('/orders/{order}/eta', [AdminOrderController::class, 'eta']);
             Route::get('/orders', [AdminOrderController::class, 'index']);
             Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
             Route::post('/orders/{order}/assign', [AdminOrderController::class, 'assign']);

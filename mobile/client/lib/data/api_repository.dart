@@ -89,6 +89,9 @@ class ApiRepository implements Repository {
   String _iconOf(Map c) => categoryIconKeys.contains(c['icon']) ? c['icon'] as String : c['slug'] as String;
 
   @override
+  Future<DeliveryZones> deliveryZones() async => DeliveryZones.fromJson(Map<String, dynamic>.from(await _send('GET', '/delivery-zones') as Map));
+
+  @override
   Future<List<PromoBanner>> banners() async {
     final data = (await _send('GET', '/banners'))['data'] as List;
     return [for (final b in data) bannerFromJson(Map<String, dynamic>.from(b as Map))];
@@ -304,6 +307,8 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
     reference: json['reference'] as String,
     status: json['status'] as String? ?? 'pending',
     cancellationReason: json['cancellation_reason'] as String?,
+    etaFrom: switch (json['eta']) { {'from': final String from} => DateTime.tryParse(from)?.toLocal(), _ => null },
+    etaTo: switch (json['eta']) { {'to': final String to} => DateTime.tryParse(to)?.toLocal(), _ => null },
     items: [
       for (final shop in (json['shops'] as List? ?? const []))
         for (final i in ((shop as Map)['items'] as List? ?? const []))

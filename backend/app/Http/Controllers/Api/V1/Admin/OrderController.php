@@ -54,6 +54,19 @@ class OrderController extends Controller
         return new DeliveryResource($delivery->fresh(['order.customer', 'order.items.shop', 'courier']));
     }
 
+    /** L'équipe donne une nouvelle estimation au client (ex. retard, pluie) : « dans 30 à 60 min ». */
+    public function eta(Request $request, Order $order): OrderResource
+    {
+        $data = $request->validate([
+            'min_minutes' => ['required', 'integer', 'min:5', 'max:2880'],
+            'max_minutes' => ['required', 'integer', 'min:5', 'max:2880', 'gte:min_minutes'],
+        ]);
+        abort_if(in_array($order->status, [OrderStatus::Delivered, OrderStatus::Cancelled, OrderStatus::Returned], true), 422, __('orders.eta_closed'));
+        $order->update(['eta_from' => now()->addMinutes($data['min_minutes']), 'eta_to' => now()->addMinutes($data['max_minutes'])]);
+
+        return $this->show($order);
+    }
+
     public function cancel(Request $request, Order $order): OrderResource
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);

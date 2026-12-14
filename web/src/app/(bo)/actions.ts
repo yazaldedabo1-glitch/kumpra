@@ -213,6 +213,29 @@ export async function cancelPayout(f: FormData) {
   await run(f, () => api('DELETE', `/admin/payouts/${Number(str(f, 'id'))}`));
 }
 
+// --- délais de livraison par quartier ---
+const minutes = (f: FormData, k: string) => Math.round(Number(str(f, k))) || 0;
+
+export async function saveZone(f: FormData) {
+  const id = str(f, 'id');
+  const body = {
+    ...(id ? {} : { neighborhood: str(f, 'neighborhood') }),
+    min_minutes: minutes(f, 'min_minutes'), max_minutes: minutes(f, 'max_minutes'), ride_minutes: minutes(f, 'ride_minutes') || 30,
+    is_active: id ? f.get('is_active') === '1' : true,
+  };
+  await run(f, () => api(id ? 'PATCH' : 'POST', id ? `/admin/delivery-zones/${Number(id)}` : '/admin/delivery-zones', body));
+}
+
+export async function deleteZone(f: FormData) {
+  await run(f, () => api('DELETE', `/admin/delivery-zones/${Number(str(f, 'id'))}`));
+}
+
+/** Nouveau délai annoncé au client, à partir de maintenant (« 60-120 » = entre 1 et 2 h). */
+export async function setOrderEta(f: FormData) {
+  const [min, max] = str(f, 'window').split('-').map(Number);
+  await run(f, () => api('POST', `/admin/orders/${encodeURIComponent(str(f, 'reference'))}/eta`, { min_minutes: min || 0, max_minutes: max || 0 }));
+}
+
 // --- bannières de l'accueil (promotions) ---
 /** Produit : on accepte l'adresse de sa page publique (…/p/slug) ou le slug seul. */
 const productSlug = (text: string) => text.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() ?? '';
