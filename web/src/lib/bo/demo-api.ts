@@ -519,7 +519,11 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   }
   if (route === '/admin/products' && method === 'GET') {
     const st = params.get('status');
-    return page(products.filter((p) => !st || p.status === st).map((p) => ({ ...p, shop: { id: p.shop_id, name: shops.find((s) => s.id === p.shop_id)?.name ?? '', neighborhood: null } })));
+    const shopId = Number(params.get('shop_id')) || 0;
+    const text = (params.get('q') ?? '').toLowerCase();
+    return page(products
+      .filter((p) => (st ? p.status === st : p.status !== 'archived') && (!shopId || p.shop_id === shopId) && (!text || p.name.toLowerCase().includes(text)))
+      .map((p) => ({ ...p, shop: { id: p.shop_id, name: shops.find((s) => s.id === p.shop_id)?.name ?? '', neighborhood: null } })));
   }
   if ((r = m(/^\/admin\/products\/(\d+)\/(approve|reject)$/)) && method === 'POST') {
     const p = products.find((x) => x.id === Number(r![1])) ?? fail(404, 'Produto não encontrado.');

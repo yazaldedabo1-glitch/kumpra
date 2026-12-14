@@ -312,6 +312,14 @@ const dict = {
   eta_between: d('entre {from} e {to}', 'entri {from} ku {to}', 'entre {from} et {to}'),
   eta_set: d('Novo prazo', 'Tempu nobu', 'Nouveau délai'),
   eta_update: d('Mudar o prazo', 'Muda tempu', 'Changer le délai'),
+  // produits de toutes les boutiques (admin)
+  all_shops: d('Todas as lojas', 'Tudu lojas', 'Toutes les boutiques'),
+  all_states: d('Todos', 'Tudu', 'Tous'),
+  status: d('Estado', 'Stadu', 'Statut'),
+  search_product: d('Procurar um produto', 'Buska un produtu', 'Chercher un produit'),
+  products_count: d('{n} produto(s)', '{n} produtu', '{n} produit(s)'),
+  previous: d('Anterior', 'Antis', 'Précédent'),
+  next: d('Seguinte', 'Siguinti', 'Suivant'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

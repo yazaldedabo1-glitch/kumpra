@@ -90,7 +90,7 @@ const productScope = (f: FormData) => {
     api: admin ? '/admin/products' : '/seller/products',
     create: admin ? `/admin/shops/${Number(str(f, 'shop_id'))}/products` : '/seller/products',
     page: admin ? '/admin/produtos' : '/vendedor/produtos',
-    list: admin ? `/admin/lojas/${Number(str(f, 'shop_id'))}` : '/vendedor/produtos',
+    list: admin ? `/admin/produtos?loja=${Number(str(f, 'shop_id'))}` : '/vendedor/produtos',
   };
 };
 

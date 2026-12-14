@@ -193,3 +193,12 @@ input[type=file] { padding: 8px; }
 .bo-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--verde); color: #fff; font-size: 11px; }
 .bo-period-custom form.bo-filters { flex-direction: column; align-items: stretch; min-width: 260px; }
 .bo-period-custom form.bo-filters select { width: 100%; min-height: 34px; padding: 4px 8px; }
+
+/* produits (admin) : barre de recherche et tableau avec vignette */
+.bo-findbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bo-findbar select, .bo-findbar input[type="search"] { width: auto; min-height: 34px; padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+.bo-findbar input[type="search"] { min-width: 220px; }
+.bo-products td { vertical-align: middle; }
+.bo-thumb { width: 52px; }
+.bo-thumb img, .bo-thumb span { display: block; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--areia); border: 1px solid var(--linha); }
+.bo-out { color: var(--terra); font-weight: 700; }

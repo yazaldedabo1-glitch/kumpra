@@ -276,4 +276,22 @@ class CatalogTest extends TestCase
         $this->assertFalse($tecno->fresh()->shouldBeSearchable());
         $this->getJson('/api/v1/products?q=Spark')->assertJsonCount(0, 'data');
     }
+
+    public function test_admin_lists_all_products_of_a_shop_with_filters(): void
+    {
+        [$a, $b] = Shop::factory()->count(2)->create();
+        Product::factory()->for($a)->create(['name' => 'Tecno Spark 20', 'status' => ProductStatus::Active]);
+        Product::factory()->for($a)->create(['name' => 'Capa Tecno', 'status' => ProductStatus::PendingReview]);
+        Product::factory()->for($a)->create(['name' => 'Velho', 'status' => ProductStatus::Archived]);
+        Product::factory()->for($b)->create(['name' => 'Vestido', 'status' => ProductStatus::Active]);
+
+        $this->getJson("/api/v1/admin/products?shop_id={$a->id}")->assertUnauthorized();
+        Sanctum::actingAs(User::factory()->admin()->create());
+        // tous les produits de la boutique, sauf archivés
+        $this->getJson("/api/v1/admin/products?shop_id={$a->id}")->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson("/api/v1/admin/products?shop_id={$a->id}&status=archived")->assertJsonCount(1, 'data');
+        $this->getJson("/api/v1/admin/products?shop_id={$a->id}&status=active")->assertJsonPath('data.0.name', 'Tecno Spark 20');
+        $this->getJson('/api/v1/admin/products?q=tecno')->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/admin/products')->assertJsonCount(3, 'data');
+    }
 }
