@@ -164,3 +164,24 @@ input[type=file] { padding: 8px; }
 .bo-zones td.nowrap { white-space: nowrap; }
 .bo-zones tr.muted td { opacity: .6; }
 .bo-zones .bo-inline form { display: contents; }
+
+/* période du résumé admin : une seule barre compacte */
+.bo-period { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: -6px 0 16px; }
+.bo-period-day { display: inline-flex; align-items: center; gap: 2px; background: #fff; border: 1px solid var(--linha); border-radius: 999px; padding: 2px; }
+.bo-period-date { font-size: 13px; font-weight: 600; padding: 0 6px; white-space: nowrap; }
+.bo-period-arrow { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; font-size: 18px; line-height: 1; text-decoration: none; color: inherit; }
+.bo-period-arrow:hover { background: #F2EFE7; }
+.bo-period-arrow.off { opacity: .25; }
+.bo-seg { display: inline-flex; background: #fff; border: 1px solid var(--linha); border-radius: 999px; padding: 2px; overflow-x: auto; max-width: 100%; }
+.bo-seg a { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; color: #5F6B66; }
+.bo-seg a:hover { color: var(--verde); }
+.bo-seg a.on { background: var(--verde); color: #fff; }
+.bo-period-custom { position: relative; }
+.bo-period-custom summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--verde); padding: 6px 10px; border-radius: 999px; }
+.bo-period-custom summary::-webkit-details-marker { display: none; }
+.bo-period-custom summary::after { content: " ▾"; font-size: 11px; }
+.bo-period-custom[open] summary { background: #fff; }
+.bo-period-custom form { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; gap: 8px; align-items: end; background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.bo-period-custom label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+.bo-period-custom input[type="date"] { width: auto; min-height: 34px; padding: 4px 8px; }
+@media (max-width: 640px) { .bo-period-custom form { position: static; margin-top: 6px; flex-wrap: wrap; } }
