@@ -121,6 +121,7 @@ class ApiRepository implements Repository {
         description: p['description'] ?? '',
         categoryId: _topCategory[p['category_id'] ?? p['category']?['id']] ?? p['category_id'] ?? p['category']?['id'] ?? 0,
         photos: (p['images'] as List?)?.length ?? 0,
+        images: productPhotosFromJson(p['images']),
         rating: (p['rating']?['average'] as num?)?.toDouble(),
         ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
         shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),

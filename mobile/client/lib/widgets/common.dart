@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -36,6 +37,44 @@ class PhotoPlaceholder extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Vraie photo d'un produit, gardée en cache sur le téléphone : une photo déjà vue ne recoûte pas de données.
+/// L'image est décodée à la taille affichée (mémoire des Android d'entrée de gamme).
+/// [preview] : miniature déjà en cache montrée pendant le chargement de la grande photo.
+/// Sans adresse, ou si le réseau échoue, on garde les rayures avec l'icône de la catégorie.
+class ProductImage extends StatelessWidget {
+  const ProductImage({super.key, required this.url, required this.icon, this.preview, this.radius = 0, this.fit = BoxFit.cover});
+
+  final String? url;
+  final String? preview;
+  final IconData icon;
+  final double radius;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = PhotoPlaceholder(icon: icon, radius: radius);
+    if (url == null || url!.isEmpty) return fallback;
+    return LayoutBuilder(builder: (context, box) {
+      final ratio = MediaQuery.devicePixelRatioOf(context);
+      final width = box.maxWidth.isFinite ? (box.maxWidth * ratio).round() : null;
+      Widget loading(BuildContext context, String _) => preview == null || preview == url
+          ? fallback
+          : CachedNetworkImage(imageUrl: preview!, fit: fit, memCacheWidth: width, errorWidget: (_, _, _) => fallback, placeholder: (_, _) => fallback);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: CachedNetworkImage(
+          imageUrl: url!,
+          fit: fit,
+          memCacheWidth: width,
+          fadeInDuration: const Duration(milliseconds: 150),
+          placeholder: loading,
+          errorWidget: (_, _, _) => fallback,
+        ),
+      );
+    });
   }
 }
 
@@ -195,7 +234,7 @@ class ProductCard extends StatelessWidget {
           SizedBox(
             height: 104,
             child: Stack(fit: StackFit.expand, children: [
-              PhotoPlaceholder(icon: categoryIcon(categoryKey)),
+              ProductImage(url: product.thumbUrl, icon: categoryIcon(categoryKey)),
               if (!product.inStock)
                 Positioned(left: 6, bottom: 6, child: _StockTag(text: outOfStockLabel ?? '', color: K.terra)),
               if (favorite != null)
