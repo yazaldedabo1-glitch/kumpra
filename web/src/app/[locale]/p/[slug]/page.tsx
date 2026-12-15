@@ -105,6 +105,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                 {t(locale, 'sold_by')} {product.shop.name} · {product.shop.neighborhood}
                 {product.shop.rating ? <> · <Icon name="star" size={13} className="star" /> {product.shop.rating.toLocaleString(htmlLang[locale])} ({product.shop.reviews} {t(locale, 'reviews')}) · {product.shop.sales} {t(locale, 'sales')}</> : null}
               </p>
+              {product.shop.slug && <p className="small"><Link href={`/${locale}/s/${product.shop.slug}`}>{t(locale, 'see_shop')} ›</Link></p>}
             </div>
             <div className="box">
               <div className="row"><span><Icon name="moto" size={18} /> {t(locale, 'delivery_bissau')}</span><strong>{fcfa(1000)}</strong></div>

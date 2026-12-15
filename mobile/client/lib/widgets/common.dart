@@ -137,17 +137,34 @@ class Pill extends StatelessWidget {
 }
 
 class KBox extends StatelessWidget {
-  const KBox({super.key, required this.child, this.padding = const EdgeInsets.all(12)});
+  const KBox({super.key, required this.child, this.padding = const EdgeInsets.all(12), this.onTap});
 
   final Widget child;
   final EdgeInsets padding;
 
+  /// Boîte touchable (ex. boutique sur la fiche produit) : effet d'encre et flèche à droite.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(color: K.surface, border: Border.all(color: K.linha), borderRadius: BorderRadius.circular(K.radiusCard)),
-      child: child,
+    if (onTap == null) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(color: K.surface, border: Border.all(color: K.linha), borderRadius: BorderRadius.circular(K.radiusCard)),
+        child: child,
+      );
+    }
+    return Material(
+      color: K.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: padding,
+          child: Row(children: [Expanded(child: child), Icon(Icons.chevron_right, color: K.cinza)]),
+        ),
+      ),
     );
   }
 }

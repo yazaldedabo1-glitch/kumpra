@@ -95,14 +95,19 @@ class OfflineRepository implements Repository {
       );
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) {
+  Future<List<Product>> products({int? categoryId, String? query, String? shop, ProductFilter filter = const ProductFilter(), int page = 1}) {
     final q = query?.trim() ?? '';
     final key = 'c${categoryId ?? 0}';
+    // pages suivantes : seulement avec le réseau (hors ligne, la première page montre déjà tout ce qui est connu)
+    if (page > 1) {
+      if (simulateOffline) return Future.error(ApiFailure('network'));
+      return inner.products(categoryId: categoryId, query: query, shop: shop, filter: filter, page: page);
+    }
     return _read(
-      () => inner.products(categoryId: categoryId, query: query, filter: filter),
+      () => inner.products(categoryId: categoryId, query: query, shop: shop, filter: filter),
       (list) {
-        // les recherches et listes filtrées ne sont pas gardées : on les refait sur les listes connues
-        if (q.isNotEmpty || !filter.isDefault) return;
+        // les recherches, boutiques et listes filtrées ne sont pas gardées : on les refait sur les listes connues
+        if (q.isNotEmpty || shop != null || !filter.isDefault) return;
         final catalog = _catalog();
         final lists = Map<String, dynamic>.from(catalog['products'] as Map? ?? {})..remove(key);
         lists[key] = [for (final p in list) productToJson(p)];
@@ -122,6 +127,9 @@ class OfflineRepository implements Repository {
             known[p.id] = p;
           }
         }
+        if (shop != null) {
+          return filter.apply(known.values.where((p) => p.shop.slug == shop).toList());
+        }
         if (q.isEmpty && lists[key] == null && categoryId != null) {
           return filter.apply(known.values.where((p) => p.categoryId == categoryId).toList());
         }
@@ -137,6 +145,21 @@ class OfflineRepository implements Repository {
       },
     );
   }
+
+  @override
+  Future<Shop> shop(String slug) => _read(
+        () => inner.shop(slug),
+        (_) {},
+        () {
+          for (final list in (_catalog()['products'] as Map?)?.values ?? const []) {
+            for (final raw in list as List) {
+              final shop = Map<String, dynamic>.from((raw as Map)['shop'] as Map);
+              if (shop['slug'] == slug) return shopFromJson(shop);
+            }
+          }
+          return null;
+        },
+      );
 
   /// Sans réseau : la dernière copie connue du produit (listes gardées), stock possiblement ancien.
   @override

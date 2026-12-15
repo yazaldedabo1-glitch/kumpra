@@ -358,6 +358,10 @@ class S {
       'kea': 'Da intregador es kodigu son ora ku bu risibi bu ingomenda.',
       'fr': 'Donnez ce code au livreur seulement à la remise du colis.',
     },
+    'load_more': {'pt': 'Ver mais', 'kea': 'Odja mas', 'fr': 'Voir plus'},
+    'shop_products': {'pt': 'Produtos da loja', 'kea': 'Produtus di loja', 'fr': 'Produits de la boutique'},
+    'shop_open': {'pt': 'Ver a loja', 'kea': 'Odja loja', 'fr': 'Voir la boutique'},
+    'shop_share': {'pt': 'Partilhar a loja', 'kea': 'Partilha loja', 'fr': 'Partager la boutique'},
     'no_results': {'pt': 'Nenhum produto encontrado.', 'kea': 'Ka atcha nenhun produtu.', 'fr': 'Aucun produit trouvé.'},
   };
 

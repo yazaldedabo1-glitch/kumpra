@@ -55,6 +55,31 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Sans réseau ni copie sur le téléphone (tout premier lancement hors ligne) : message et bouton « réessayer ».
   bool _failed = false;
 
+  /// Recherche : dernière page chargée et s'il en reste (bouton « Ver mais »).
+  int _searchPage = 1;
+  bool _searchHasMore = false;
+  bool _loadingMore = false;
+
+  Future<void> _loadMoreResults() async {
+    final query = _query;
+    final filter = _filter;
+    setState(() => _loadingMore = true);
+    try {
+      final more = await AppScope.of(context).repository.products(query: query, filter: filter, page: _searchPage + 1);
+      if (!mounted || query != _query || filter != _filter) return;
+      setState(() {
+        final known = _products.map((p) => p.id).toSet();
+        _products = [..._products, ...more.where((p) => known.add(p.id))];
+        _searchPage++;
+        _searchHasMore = more.length >= Repository.pageSize;
+      });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppScope.of(context).s.t('offline_empty'))));
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
   Future<void> _load() async {
     final repo = AppScope.of(context).repository;
     _loadBanners(repo);
@@ -65,6 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _categories = results[0] as List<Category>;
         _products = results[1] as List<Product>;
+        _searchPage = 1;
+        _searchHasMore = _query.isNotEmpty && _products.length >= Repository.pageSize;
         _loading = false;
         _failed = false;
       });
@@ -379,6 +406,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (_products.isEmpty)
                     Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: TextStyle(color: K.cinza)))),
                   _grid(context, _products),
+                  if (_searchHasMore)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: _loadingMore
+                          ? Center(child: CircularProgressIndicator(color: K.verde))
+                          : OutlinedButton.icon(
+                              key: const Key('load_more'),
+                              onPressed: _loadMoreResults,
+                              icon: const Icon(Icons.expand_more),
+                              label: Text(s.t('load_more')),
+                            ),
+                    ),
                 ],
               ]),
               ),

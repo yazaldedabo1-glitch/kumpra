@@ -37,7 +37,21 @@ class PromoBanner {
 }
 
 class Shop {
-  const Shop({required this.id, required this.name, required this.neighborhood, required this.rating, required this.reviews, required this.sales, required this.whatsapp});
+  const Shop({
+    required this.id,
+    required this.name,
+    required this.neighborhood,
+    required this.rating,
+    required this.reviews,
+    required this.sales,
+    required this.whatsapp,
+    this.slug = '',
+    this.description = '',
+  });
+
+  /// Adresse de la boutique (page boutique : /shops/{slug}).
+  final String slug;
+  final String description;
 
   final int id;
   final String name;
@@ -373,7 +387,7 @@ String foldText(String input) {
 // --- Sauvegarde locale (panier et adresse gardés sur le téléphone) ---
 
 Map<String, Object?> shopToJson(Shop s) =>
-    {'id': s.id, 'name': s.name, 'neighborhood': s.neighborhood, 'rating': s.rating, 'reviews': s.reviews, 'sales': s.sales, 'whatsapp': s.whatsapp};
+    {'id': s.id, 'slug': s.slug, 'name': s.name, 'neighborhood': s.neighborhood, 'rating': s.rating, 'reviews': s.reviews, 'sales': s.sales, 'whatsapp': s.whatsapp};
 
 Shop shopFromJson(Map<String, dynamic> j) => Shop(
       id: (j['id'] as num).toInt(),
@@ -383,6 +397,7 @@ Shop shopFromJson(Map<String, dynamic> j) => Shop(
       reviews: (j['reviews'] as num?)?.toInt() ?? 0,
       sales: (j['sales'] as num?)?.toInt() ?? 0,
       whatsapp: j['whatsapp'] as String? ?? '',
+      slug: j['slug'] as String? ?? '',
     );
 
 Map<String, Object?> variantToJson(Variant v) => {'id': v.id, 'label': v.label, 'price': v.price, 'compare_at_price': v.compareAtPrice, 'stock': v.stock};
