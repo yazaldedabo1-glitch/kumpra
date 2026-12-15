@@ -37,13 +37,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }
 
   Future<void> _deliver(Delivery d) async {
-    final amount = await showModalBottomSheet<int>(
+    final result = await showModalBottomSheet<({int cash, String? code})>(
       context: context,
       isScrollControlled: true,
       backgroundColor: K.areia,
       builder: (_) => AppScope(state: AppScope.of(context), child: _DeliverSheet(expected: d.cashToCollect)),
     );
-    if (amount != null && mounted) await _act(() => AppScope.of(context).deliver(d.id, amount), 'done_delivered');
+    if (result != null && mounted) await _act(() => AppScope.of(context).deliver(d.id, result.cash, code: result.code), 'done_delivered');
   }
 
   Future<void> _fail(Delivery d) async {
@@ -80,6 +80,24 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
             ),
           ]),
+          if (d.status == DeliveryStatus.delivered)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(key: const Key('code_result'), children: [
+                Icon(
+                  d.codeConfirmed == true ? Icons.verified : Icons.help_outline,
+                  size: 18,
+                  color: d.codeConfirmed == true ? K.verde : (d.codeConfirmed == false ? K.terra : K.cinza),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    s.t(switch (d.codeConfirmed) { true => 'code_ok', false => 'code_wrong', null => 'code_none' }),
+                    style: TextStyle(color: d.codeConfirmed == false ? K.terra : K.cinza),
+                  ),
+                ),
+              ]),
+            ),
           if (d.status == DeliveryStatus.failed && d.failureReason != null)
             Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s.t('reason')}: ${d.failureReason}', style: TextStyle(color: K.terra))),
           if (d.status == DeliveryStatus.delivered && d.cashCollected != null)
@@ -217,15 +235,48 @@ class _DeliverSheet extends StatefulWidget {
 class _DeliverSheetState extends State<_DeliverSheet> {
   // Vide exprès : le livreur compte les billets et tape ce qu'il a reçu.
   final _amount = TextEditingController();
+  final _code = TextEditingController();
   bool _checked = false;
+
+  /// Le client n'a pas son code (SMS perdu…) : la remise reste possible, signalée à l'admin.
+  bool _noCode = false;
 
   @override
   void dispose() {
     _amount.dispose();
+    _code.dispose();
     super.dispose();
   }
 
   int? get _value => int.tryParse(_amount.text);
+  bool get _codeReady => _noCode || _code.text.length == 4;
+
+  void _confirm(int cash) => Navigator.pop(context, (cash: cash, code: _noCode ? null : _code.text));
+
+  /// Code à 4 chiffres que le client a reçu par SMS ou voit dans son app.
+  List<Widget> _codeSection(S s) => [
+        TextField(
+          key: const Key('delivery_code'),
+          controller: _code,
+          enabled: !_noCode,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: 12),
+          decoration: InputDecoration(labelText: s.t('delivery_code'), helperText: s.t('delivery_code_hint'), counterText: ''),
+          onChanged: (_) => setState(() {}),
+        ),
+        CheckboxListTile(
+          key: const Key('no_code'),
+          value: _noCode,
+          onChanged: (v) => setState(() => _noCode = v ?? false),
+          title: Text(s.t('delivery_no_code'), style: const TextStyle(fontSize: 14)),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          activeColor: K.verde,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +284,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
     // déjà payé (Orange Money…) : rien à compter, on confirme seulement la remise du colis
     if (widget.expected == 0) {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
@@ -244,47 +295,53 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           ]),
           const SizedBox(height: 6),
           Text(s.t('prepaid_hint'), style: TextStyle(color: K.cinza)),
-          const SizedBox(height: 16),
-          FilledButton(key: const Key('confirm_deliver'), onPressed: () => Navigator.pop(context, 0), child: Text(s.t('confirm'))),
+          const SizedBox(height: 14),
+          ..._codeSection(s),
+          const SizedBox(height: 8),
+          FilledButton(key: const Key('confirm_deliver'), onPressed: _codeReady ? () => _confirm(0) : null, child: Text(s.t('confirm'))),
           TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
         ]),
       );
     }
     final differs = _value != null && _value != widget.expected;
-    final canConfirm = _value != null && (!differs || _checked);
+    final canConfirm = _value != null && (!differs || _checked) && _codeReady;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text('${s.t('cash_expected')}: ${fcfa(widget.expected)}', style: TextStyle(color: K.cinza)),
-        const SizedBox(height: 14),
-        TextField(
-          key: const Key('cash'),
-          controller: _amount,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-          decoration: InputDecoration(labelText: s.t('cash_received'), suffixText: 'FCFA', helperText: s.t('cash_count_hint')),
-          onChanged: (_) => setState(() => _checked = false),
-        ),
-        if (differs) ...[
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('cash_differs'), style: TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600))),
-          CheckboxListTile(
-            key: const Key('cash_checked'),
-            value: _checked,
-            onChanged: (v) => setState(() => _checked = v ?? false),
-            title: Text(s.t('cash_checked'), style: const TextStyle(fontSize: 14)),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            activeColor: K.verde,
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 14),
+          ..._codeSection(s),
+          const SizedBox(height: 8),
+          Text('${s.t('cash_expected')}: ${fcfa(widget.expected)}', style: TextStyle(color: K.cinza)),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('cash'),
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(labelText: s.t('cash_received'), suffixText: 'FCFA', helperText: s.t('cash_count_hint')),
+            onChanged: (_) => setState(() => _checked = false),
           ),
-        ],
-        const SizedBox(height: 16),
-        FilledButton(key: const Key('confirm_deliver'), onPressed: canConfirm ? () => Navigator.pop(context, _value) : null, child: Text(s.t('confirm'))),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
-      ]),
+          if (differs) ...[
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('cash_differs'), style: TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600))),
+            CheckboxListTile(
+              key: const Key('cash_checked'),
+              value: _checked,
+              onChanged: (v) => setState(() => _checked = v ?? false),
+              title: Text(s.t('cash_checked'), style: const TextStyle(fontSize: 14)),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              activeColor: K.verde,
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(key: const Key('confirm_deliver'), onPressed: canConfirm ? () => _confirm(_value!) : null, child: Text(s.t('confirm'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
+        ]),
+      ),
     );
   }
 }

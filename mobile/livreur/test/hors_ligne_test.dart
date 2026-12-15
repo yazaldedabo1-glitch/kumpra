@@ -22,9 +22,9 @@ class RecordingDemo extends DemoRepository {
   }
 
   @override
-  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at}) {
-    calls.add('deliver $id $cashCollected ${at?.toUtc().toIso8601String()}');
-    return super.deliver(id, cashCollected, at: at);
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at, String? code}) {
+    calls.add('deliver $id $cashCollected ${at?.toUtc().toIso8601String()}${code == null ? '' : ' code $code'}');
+    return super.deliver(id, cashCollected, at: at, code: code);
   }
 }
 
@@ -46,7 +46,7 @@ void main() {
     // récupération à 10 h, livraison à 10 h 40, sans réseau
     expect((await repo.pickUp(first.id)).status, DeliveryStatus.pickedUp);
     now = DateTime.utc(2026, 12, 6, 10, 40);
-    final delivered = await repo.deliver(first.id, 5000);
+    final delivered = await repo.deliver(first.id, 5000, code: '1234');
     expect(delivered.status, DeliveryStatus.delivered);
     expect(repo.pending.value, 2);
     expect(inner.calls, isEmpty);
@@ -63,8 +63,10 @@ void main() {
     // retour du réseau : envoi dans l'ordre, avec l'heure réelle
     expect(await reopened.flush(), 2);
     expect(reopened.pending.value, 0);
-    expect(inner.calls, ['pickup ${first.id} 2026-12-06T10:00:00.000Z', 'deliver ${first.id} 5000 2026-12-06T10:40:00.000Z']);
-    expect((await reopened.deliveries(history: true)).firstWhere((d) => d.id == first.id).cashCollected, 5000);
+    expect(inner.calls, ['pickup ${first.id} 2026-12-06T10:00:00.000Z', 'deliver ${first.id} 5000 2026-12-06T10:40:00.000Z code 1234']);
+    final sent = (await reopened.deliveries(history: true)).firstWhere((d) => d.id == first.id);
+    expect(sent.cashCollected, 5000);
+    expect(sent.codeConfirmed, isTrue, reason: 'le code tapé hors ligne est vérifié à l\'envoi');
   });
 
   test('une action refusée par le serveur est abandonnée et signalée', () async {

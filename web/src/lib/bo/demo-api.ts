@@ -736,7 +736,7 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   if (route === '/admin/deliveries/pending-cash' && method === 'GET') {
     return page(orders.filter((o) => o.delivery?.status === 'delivered' && !o.delivery.reconciled).map((o): CashDelivery => {
       const a = adminOrder(o); const courier = users.find((u) => u.id === o.delivery!.courier_id);
-      return { id: o.delivery!.id, order_reference: o.reference, cash_to_collect: a.total, cash_collected: o.delivery!.cash_collected, delivered_at: o.delivery!.delivered_at, courier: courier ? { id: courier.id, name: courier.name, phone: courier.phone } : null, customer: a.customer! };
+      return { id: o.delivery!.id, order_reference: o.reference, cash_to_collect: a.total, cash_collected: o.delivery!.cash_collected, delivered_at: o.delivery!.delivered_at, code_confirmed: o.delivery!.id % 3 === 0 ? null : true, courier: courier ? { id: courier.id, name: courier.name, phone: courier.phone } : null, customer: a.customer! };
     }));
   }
   if ((r = m(/^\/admin\/deliveries\/(\d+)\/reconcile$/)) && method === 'POST') {

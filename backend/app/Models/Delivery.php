@@ -22,7 +22,12 @@ class Delivery extends Model
         'picked_up_at',
         'delivered_at',
         'failure_reason',
+        'delivery_code',
+        'code_confirmed',
     ];
+
+    /** Le code n'est jamais envoyé au livreur : seul le client le connaît. */
+    protected $hidden = ['delivery_code'];
 
     protected function casts(): array
     {
@@ -34,6 +39,7 @@ class Delivery extends Model
             'assigned_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'code_confirmed' => 'boolean',
         ];
     }
 

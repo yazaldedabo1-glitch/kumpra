@@ -72,7 +72,7 @@ class DemoRepository implements CourierRepository {
     return _rows[i] = change(_rows[i]);
   }
 
-  Delivery _with(Delivery d, {required DeliveryStatus status, int? cash, String? reason}) => Delivery(
+  Delivery _with(Delivery d, {required DeliveryStatus status, int? cash, String? reason, bool? codeConfirmed}) => Delivery(
         id: d.id,
         status: status,
         reference: d.reference,
@@ -90,6 +90,7 @@ class DemoRepository implements CourierRepository {
         failureReason: reason ?? d.failureReason,
         assignedAt: d.assignedAt,
         deliveredAt: status == DeliveryStatus.delivered ? DateTime.now() : d.deliveredAt,
+        codeConfirmed: codeConfirmed ?? d.codeConfirmed,
       );
 
   void _ensure(Delivery d, DeliveryStatus expected) {
@@ -105,12 +106,15 @@ class DemoRepository implements CourierRepository {
     });
   }
 
+  /// Code donné par les clients de démonstration.
+  static const demoDeliveryCode = '1234';
+
   @override
-  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at}) async {
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at, String? code}) async {
     await _wait();
     return _replace(id, (d) {
       _ensure(d, DeliveryStatus.pickedUp);
-      return _with(d, status: DeliveryStatus.delivered, cash: cashCollected);
+      return _with(d, status: DeliveryStatus.delivered, cash: cashCollected, codeConfirmed: code == null ? null : code == demoDeliveryCode);
     });
   }
 

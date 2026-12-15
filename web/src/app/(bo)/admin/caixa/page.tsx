@@ -16,7 +16,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
       {data.length === 0 && <p className="muted">{tb(l, 'nothing_here')}</p>}
       {data.length > 0 && (
         <table className="bo-table">
-          <thead><tr><th>{tb(l, 'reference')}</th><th>{tb(l, 'courier')}</th><th>{tb(l, 'date')}</th><th>{tb(l, 'expected')}</th><th>{tb(l, 'collected')}</th><th>{tb(l, 'difference')}</th><th /></tr></thead>
+          <thead><tr><th>{tb(l, 'reference')}</th><th>{tb(l, 'courier')}</th><th>{tb(l, 'date')}</th><th>{tb(l, 'expected')}</th><th>{tb(l, 'collected')}</th><th>{tb(l, 'difference')}</th><th>{tb(l, 'delivery_code')}</th><th /></tr></thead>
           <tbody>
             {data.map((d) => {
               const diff = (d.cash_collected ?? 0) - d.cash_to_collect;
@@ -28,6 +28,8 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
                   <td>{fcfa(d.cash_to_collect)}</td>
                   <td>{fcfa(d.cash_collected ?? 0)}</td>
                   <td>{diff === 0 ? '—' : <Badge tone={diff < 0 ? 'red' : 'yellow'}>{diff > 0 ? '+' : '−'}{fcfa(Math.abs(diff))}</Badge>}</td>
+                  {/* preuve de remise : code donné par le client au livreur */}
+                  <td>{d.code_confirmed === true ? <Badge tone="green">{tb(l, 'code_ok')}</Badge> : d.code_confirmed === false ? <Badge tone="red">{tb(l, 'code_wrong')}</Badge> : <Badge tone="yellow">{tb(l, 'code_none')}</Badge>}</td>
                   <td>
                     <form action={reconcileCash}>
                       <Back path={path} />

@@ -8,7 +8,7 @@ import 'repository.dart';
 
 /// Une action faite sans réseau, envoyée au serveur dès que possible (dans l'ordre).
 class PendingAction {
-  const PendingAction({required this.type, required this.deliveryId, required this.at, this.cash, this.reason});
+  const PendingAction({required this.type, required this.deliveryId, required this.at, this.cash, this.reason, this.code});
 
   /// pickup, deliver ou fail.
   final String type;
@@ -17,14 +17,17 @@ class PendingAction {
   final int? cash;
   final String? reason;
 
-  Map<String, dynamic> toJson() => {'type': type, 'id': deliveryId, 'at': at.toUtc().toIso8601String(), 'cash': cash, 'reason': reason};
+  /// Code de remise tapé par le livreur (vérifié par le serveur à l'envoi).
+  final String? code;
+
+  Map<String, dynamic> toJson() => {'type': type, 'id': deliveryId, 'at': at.toUtc().toIso8601String(), 'cash': cash, 'reason': reason, 'code': code};
 
   static PendingAction? fromJson(Object? json) {
     if (json is! Map) return null;
     final at = DateTime.tryParse(json['at'] as String? ?? '');
     final id = json['id'];
     if (at == null || id is! int) return null;
-    return PendingAction(type: json['type'] as String? ?? '', deliveryId: id, at: at, cash: json['cash'] as int?, reason: json['reason'] as String?);
+    return PendingAction(type: json['type'] as String? ?? '', deliveryId: id, at: at, cash: json['cash'] as int?, reason: json['reason'] as String?, code: json['code'] as String?);
   }
 }
 
@@ -161,7 +164,7 @@ class OfflineRepository implements CourierRepository {
       try {
         final updated = await _online(() => switch (a.type) {
               'pickup' => inner.pickUp(a.deliveryId, at: a.at),
-              'deliver' => inner.deliver(a.deliveryId, a.cash ?? 0, at: a.at),
+              'deliver' => inner.deliver(a.deliveryId, a.cash ?? 0, at: a.at, code: a.code),
               _ => inner.fail(a.deliveryId, a.reason ?? ''),
             });
         await _remember([updated]);
@@ -267,9 +270,9 @@ class OfflineRepository implements CourierRepository {
   }
 
   @override
-  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at}) {
-    final action = PendingAction(type: 'deliver', deliveryId: id, at: at ?? _clock(), cash: cashCollected);
-    return _act(action, () => inner.deliver(id, cashCollected, at: at));
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at, String? code}) {
+    final action = PendingAction(type: 'deliver', deliveryId: id, at: at ?? _clock(), cash: cashCollected, code: code);
+    return _act(action, () => inner.deliver(id, cashCollected, at: at, code: code));
   }
 
   @override

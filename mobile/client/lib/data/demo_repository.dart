@@ -256,8 +256,13 @@ class DemoRepository implements Repository {
       clearCourier: status != 'out_for_delivery',
       eta: status == 'out_for_delivery' ? (from: now.add(Duration(minutes: max(5, ride - 10))), to: now.add(Duration(minutes: ride + 15))) : null,
       clearEta: status == 'delivered',
+      deliveryCode: status == 'out_for_delivery' ? demoDeliveryCode : null,
+      clearCode: status != 'out_for_delivery',
     ));
   }
+
+  /// Code de remise des commandes de démonstration (le même que l'app livreur de démo).
+  static const demoDeliveryCode = '1234';
 
   final Map<String, List<Review>> _reviews = {
     'creme-karite': [

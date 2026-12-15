@@ -351,6 +351,7 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
             variantId: (i['variant_id'] as num?)?.toInt(),
           ),
     ],
+    deliveryCode: switch (json['delivery']) { {'code': final String code} => code, _ => null },
     courier: switch (json['delivery']) {
       {'courier': {'name': final String name, 'phone': final String phone}} => (name: name, phone: phone),
       _ => null,

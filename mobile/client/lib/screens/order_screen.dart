@@ -196,6 +196,10 @@ class _OrderScreenState extends State<OrderScreen> {
                 label: Text(s.t('order_again')),
               ),
             ],
+            if (order.deliveryCode != null && !cancelled && order.status != 'delivered') ...[
+              const SizedBox(height: K.gap),
+              _CodeCard(code: order.deliveryCode!, s: s),
+            ],
             if (order.courier != null && !cancelled) ...[
               const SizedBox(height: K.gap),
               _CourierCard(name: order.courier!.name, phone: order.courier!.phone, s: s),
@@ -266,6 +270,33 @@ class _Step extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Code de remise : le client le donne au livreur, qui le tape pour confirmer la livraison.
+class _CodeCard extends StatelessWidget {
+  const _CodeCard({required this.code, required this.s});
+
+  final String code;
+  final S s;
+
+  @override
+  Widget build(BuildContext context) {
+    return KBox(
+      key: const Key('delivery_code'),
+      child: Row(children: [
+        Icon(Icons.pin_outlined, color: K.verde, size: 28),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('delivery_code'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(s.t('delivery_code_hint'), style: TextStyle(color: K.cinza, fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(code, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 4, color: K.verde)),
+      ]),
     );
   }
 }
