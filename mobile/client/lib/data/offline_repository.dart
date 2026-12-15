@@ -44,7 +44,7 @@ class OfflineRepository implements Repository {
       offline.value = false;
       return value;
     } on ApiFailure catch (e) {
-      if (e.message != 'network') rethrow;
+      if (!e.isUnreachable) rethrow;
       final copy = cached();
       offline.value = true;
       if (copy == null) rethrow;
