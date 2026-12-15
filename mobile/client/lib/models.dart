@@ -101,6 +101,10 @@ class Product {
   /// Miniature de la première photo, pour les cartes et le panier.
   String? get thumbUrl => images.isEmpty ? null : images.first.thumbUrl;
 
+  /// Même produit rattaché à une autre boutique (même boutique déjà dans le panier : regroupement).
+  Product withShop(Shop shop) => Product(
+      id: id, slug: slug, name: name, description: description, categoryId: categoryId, shop: shop, variants: variants, photos: photos, images: images, rating: rating, ratingCount: ratingCount);
+
   int get priceFrom => variants.map((v) => v.price).reduce((a, b) => a < b ? a : b);
   bool get inStock => variants.any((v) => v.stock > 0);
 }
@@ -269,7 +273,11 @@ class PlacedOrder {
 
 /// Article d'une commande ; [reviewRating] est la note donnée par le client (null : pas encore d'avis).
 class OrderLine {
-  const OrderLine({required this.id, required this.name, required this.quantity, this.label = '', this.reviewRating});
+  const OrderLine({required this.id, required this.name, required this.quantity, this.label = '', this.reviewRating, this.productSlug, this.variantId});
+
+  /// Produit et variante commandés, pour « Comprar de novo » (null : produit retiré depuis).
+  final String? productSlug;
+  final int? variantId;
 
   final int id;
   final String name;
@@ -447,7 +455,8 @@ Map<String, Object?> storedOrderToJson(PlacedOrder o) => {
       'eta_from': o.etaFrom?.toIso8601String(),
       'eta_to': o.etaTo?.toIso8601String(),
       'items': [
-        for (final i in o.items) {'id': i.id, 'name': i.name, 'label': i.label, 'quantity': i.quantity, 'review_rating': i.reviewRating},
+        for (final i in o.items)
+          {'id': i.id, 'name': i.name, 'label': i.label, 'quantity': i.quantity, 'review_rating': i.reviewRating, 'product_slug': i.productSlug, 'variant_id': i.variantId},
       ],
     };
 
@@ -473,6 +482,8 @@ PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
           label: raw['label'] as String? ?? '',
           quantity: raw['quantity'] as int,
           reviewRating: raw['review_rating'] as int?,
+          productSlug: raw['product_slug'] as String?,
+          variantId: raw['variant_id'] as int?,
         ),
     ],
   );

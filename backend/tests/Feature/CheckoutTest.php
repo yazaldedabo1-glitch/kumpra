@@ -141,6 +141,21 @@ class CheckoutTest extends TestCase
         $this->assertStringContainsString('24 000 XOF', $this->sent[0]['message']);
     }
 
+    public function test_order_items_give_product_slug_to_order_again(): void
+    {
+        $variant = $this->variant(5000, 5);
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $reference = $this->checkout()->assertCreated()->json('data.reference');
+
+        $this->getJson('/api/v1/orders/'.$reference)
+            ->assertJsonPath('data.shops.0.items.0.variant_id', $variant->id)
+            ->assertJsonPath('data.shops.0.items.0.product_slug', $variant->product->slug);
+
+        // produit retiré depuis : pas de lien, la commande reste lisible
+        $variant->product->delete();
+        $this->getJson('/api/v1/orders/'.$reference)->assertOk()->assertJsonPath('data.shops.0.items.0.product_slug', null);
+    }
+
     public function test_same_idempotency_key_does_not_create_a_second_order(): void
     {
         $this->postJson('/api/v1/cart/items', ['variant_id' => $this->variant()->id]);

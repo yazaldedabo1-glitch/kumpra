@@ -59,6 +59,8 @@ class OrderResource extends JsonResource
                     'id' => $item->id,
                     'variant_id' => $item->product_variant_id,
                     'product_name' => $item->product_name,
+                    // pour « Comprar de novo » ; null si le produit a été retiré
+                    'product_slug' => $item->relationLoaded('variant') ? $item->variant?->product?->slug : null,
                     'attributes' => $item->variant_attributes,
                     'unit_price' => $item->unit_price,
                     'quantity' => $item->quantity,

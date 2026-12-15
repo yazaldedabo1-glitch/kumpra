@@ -40,6 +40,29 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
+  bool _reordering = false;
+
+  /// « Comprar de novo » : articles remis au panier, puis l'onglet Carrinho s'ouvre.
+  Future<void> _orderAgain(PlacedOrder order) async {
+    final app = AppScope.of(context);
+    final s = app.s;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _reordering = true);
+    final result = await app.reorder(order);
+    if (!mounted) return;
+    setState(() => _reordering = false);
+    final text = result.added == 0
+        ? s.t('order_again_none')
+        : [
+            s.tf('order_again_done', {'n': result.added}),
+            if (result.missing > 0) s.tf('order_again_missing', {'n': result.missing}),
+          ].join(' ');
+    messenger.showSnackBar(SnackBar(key: const Key('order_again_notice'), content: Text(text), behavior: SnackBarBehavior.floating));
+    if (result.added == 0) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    app.showCart();
+  }
+
   Future<void> _rate(PlacedOrder order, OrderLine item) async {
     final app = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -163,6 +186,15 @@ class _OrderScreenState extends State<OrderScreen> {
                     ),
                   ),
                 ),
+            ],
+            if ((order.status == 'delivered' || cancelled) && order.items.isNotEmpty) ...[
+              const SizedBox(height: K.gap),
+              OutlinedButton.icon(
+                key: const Key('order_again'),
+                onPressed: _reordering ? null : () => _orderAgain(order),
+                icon: _reordering ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.replay),
+                label: Text(s.t('order_again')),
+              ),
             ],
             if (order.courier != null && !cancelled) ...[
               const SizedBox(height: K.gap),

@@ -40,6 +40,9 @@ class AppState extends ChangeNotifier {
   /// Fiche produit à ouvrir (notification de baisse de prix touchée).
   String? openProduct;
 
+  /// Panier à montrer (après « Comprar de novo ») : l'écran d'accueil ouvre l'onglet puis remet à false.
+  bool openCart = false;
+
   /// Texte de la dernière notification reçue app ouverte (affiché en bandeau), remis à null après affichage.
   String? pushNotice;
 
@@ -408,6 +411,50 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     return true;
+  }
+
+  /// Ouvre l'onglet Carrinho (écran d'accueil).
+  void showCart() {
+    openCart = true;
+    notifyListeners();
+  }
+
+  /// « Comprar de novo » : remet au panier les articles d'une commande, relus au serveur (prix et stock du jour).
+  /// [added] : articles ajoutés ; [missing] : lignes retirées, épuisées ou introuvables.
+  Future<({int added, int missing})> reorder(PlacedOrder order) async {
+    var added = 0;
+    var missing = 0;
+    for (final item in order.items) {
+      Product? product;
+      if (item.productSlug != null) {
+        try {
+          product = await repository.product(item.productSlug!);
+        } catch (_) {}
+      }
+      final variant = product?.variants.where((v) => v.id == item.variantId).firstOrNull;
+      if (product == null || variant == null || variant.stock <= 0) {
+        missing++;
+        continue;
+      }
+      // même objet boutique que les lignes déjà au panier : le panier regroupe par boutique
+      final shop = cart.where((l) => l.product.shop.id == product!.shop.id).firstOrNull?.product.shop;
+      if (shop != null) product = product.withShop(shop);
+      final existing = cart.where((l) => l.variant.id == variant.id).firstOrNull;
+      final before = existing?.quantity ?? 0;
+      final quantity = (before + item.quantity).clamp(0, variant.stock);
+      if (quantity <= before) continue;
+      if (existing != null) {
+        cart[cart.indexOf(existing)] = CartLine(product: product, variant: variant, quantity: quantity);
+      } else {
+        cart.add(CartLine(product: product, variant: variant, quantity: quantity));
+      }
+      added += quantity - before;
+    }
+    if (added > 0) {
+      _pendingKey = null;
+      notifyListeners();
+    }
+    return (added: added, missing: missing);
   }
 
   void setQuantity(CartLine line, int quantity) {
