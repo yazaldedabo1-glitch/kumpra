@@ -77,4 +77,14 @@ return [
     ],
 
     'locales' => ['pt', 'kea', 'fr'],
+
+    // sauvegarde nocturne de la base (php artisan kumpra:backup-db)
+    'backup' => [
+        'path' => env('BACKUP_PATH'), // vide : storage/app/backups
+        'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
+        'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+    ],
+
+    // planificateur en retard au-delà de ce délai (secondes) : signalé par /api/v1/health
+    'scheduler_late_after' => 600,
 ];

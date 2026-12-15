@@ -33,13 +33,30 @@ use App\Http\Controllers\Api\V1\Seller\PayoutController as SellerPayoutControlle
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
 use App\Http\Controllers\Api\V1\Seller\ProductImageController;
 use App\Http\Controllers\Api\V1\SellerShopController;
+use App\Support\Heartbeat;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::get('/health', fn () => response()->json([
-        'status' => 'ok',
-        'app' => config('app.name'),
-    ]));
+    // santé : base joignable (sinon 503) et planificateur qui tourne (surveillé chaque 15 min, voir docs/exploitation.md)
+    Route::get('/health', function () {
+        try {
+            DB::select('select 1');
+            $database = true;
+        } catch (Throwable) {
+            $database = false;
+        }
+        $age = Heartbeat::age();
+        $scheduler = $age === null ? 'never' : ($age > config('kumpra.scheduler_late_after') ? 'late' : 'ok');
+
+        return response()->json([
+            'status' => $database ? 'ok' : 'down',
+            'app' => config('app.name'),
+            'database' => $database ? 'ok' : 'down',
+            'scheduler' => $scheduler,
+            'scheduler_age' => $age,
+        ], $database ? 200 : 503);
+    });
 
     // catalogue public
     Route::get('/categories', [CatalogController::class, 'categories']);
