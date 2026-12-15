@@ -274,6 +274,8 @@ class S {
     'products': {'pt': 'Produtos', 'kea': 'Produtus', 'fr': 'Produits'},
     'delivery': {'pt': 'Entrega', 'kea': 'Intrega', 'fr': 'Livraison'},
     'total': {'pt': 'Total', 'kea': 'Total', 'fr': 'Total'},
+    'cart_savings': {'pt': 'Poupa', 'kea': 'Bu ta poupa', 'fr': 'Vous économisez'},
+    'cart_your_favorites': {'pt': 'Os seus favoritos', 'kea': 'Bu favoritus', 'fr': 'Vos favoris'},
     'choose_place': {'pt': 'Escolher local de entrega', 'kea': 'Kudji lugar di intrega', 'fr': 'Choisir le lieu de livraison'},
     'where_deliver': {'pt': 'Onde entregamos?', 'kea': 'Undi ku no ta intrega?', 'fr': 'Où livrons-nous ?'},
     'step_delivery': {'pt': '1. Entrega', 'kea': '1. Intrega', 'fr': '1. Livraison'},
