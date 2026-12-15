@@ -347,6 +347,7 @@ class S {
     'in_stock_only': {'pt': 'Só produtos em stock', 'kea': 'Son produtu ku ten', 'fr': 'Seulement en stock'},
     'filters_apply': {'pt': 'Ver produtos', 'kea': 'Odja produtu', 'fr': 'Voir les produits'},
     'filters_clear': {'pt': 'Limpar', 'kea': 'Limpa', 'fr': 'Effacer'},
+    'share_whatsapp': {'pt': 'Partilhar no WhatsApp', 'kea': 'Partilha na WhatsApp', 'fr': 'Partager sur WhatsApp'},
     'no_results': {'pt': 'Nenhum produto encontrado.', 'kea': 'Ka atcha nenhun produtu.', 'fr': 'Aucun produit trouvé.'},
   };
 
