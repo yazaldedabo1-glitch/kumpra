@@ -110,6 +110,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/shop', [SellerShopController::class, 'show']);
             Route::post('/shop', [SellerShopController::class, 'store']);
             Route::patch('/shop', [SellerShopController::class, 'update']);
+            Route::get('/products/import/template', [SellerProductController::class, 'importTemplate']);
+            Route::post('/products/import', [SellerProductController::class, 'import'])->middleware('throttle:10,1');
             Route::apiResource('products', SellerProductController::class);
             Route::post('/products/{product}/promotion', [SellerProductController::class, 'promote']);
             Route::delete('/products/{product}/promotion', [SellerProductController::class, 'unpromote']);
@@ -139,6 +141,8 @@ Route::prefix('v1')->group(function () {
             // produits saisis par l'équipe pour le compte d'une boutique
             Route::get('/shops/{shop}/products', [AdminShopProductController::class, 'index']);
             Route::post('/shops/{shop}/products', [AdminShopProductController::class, 'store']);
+            Route::get('/products-import/template', [AdminShopProductController::class, 'importTemplate']);
+            Route::post('/shops/{shop}/products/import', [AdminShopProductController::class, 'import'])->middleware('throttle:10,1');
             Route::get('/products/{product}', [AdminShopProductController::class, 'show']);
             Route::put('/products/{product}', [AdminShopProductController::class, 'update']);
             Route::post('/products/{product}/images', [AdminProductImageController::class, 'store']);

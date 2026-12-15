@@ -57,6 +57,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           <button className="btn btn-primary btn-sm">{tb(l, 'range_apply')}</button>
         </form>
         {shop?.status === 'verified' && <Link className="bo-chip" href={`/admin/produtos/novo?loja=${shop.id}`}>+ {tb(l, 'new_product')}</Link>}
+        <Link className="bo-chip" href={shop?.status === 'verified' ? `/admin/produtos/importar?loja=${shop.id}` : '/admin/produtos/importar'}>⇪ {tb(l, 'import_products')}</Link>
       </div>
       <div className="bo-period">
         <nav className="bo-seg" aria-label={tb(l, 'status')}>

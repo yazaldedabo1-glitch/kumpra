@@ -14,7 +14,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const visible = data.filter((p) => p.status !== 'archived');
   return (
     <Shell user={user} locale={l} area="seller" path="/vendedor/produtos" title={tb(l, 'products')} flash={flash}>
-      <p><Link className="btn btn-primary" href="/vendedor/produtos/novo">{tb(l, 'new_product')}</Link></p>
+      <p>
+        <Link className="btn btn-primary" href="/vendedor/produtos/novo">{tb(l, 'new_product')}</Link>{' '}
+        <Link className="btn btn-outline" href="/vendedor/produtos/importar">{tb(l, 'import_products')}</Link>
+      </p>
       {visible.length === 0 ? <p className="muted">{tb(l, 'no_products')}</p> : (
         <table className="bo-table">
           <thead><tr><th>{tb(l, 'name')}</th><th>{tb(l, 'category')}</th><th>{tb(l, 'price')}</th><th>{tb(l, 'stock')}</th><th>{tb(l, 'fav_column')}</th><th /></tr></thead>
