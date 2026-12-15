@@ -347,6 +347,11 @@ class S {
     'in_stock_only': {'pt': 'Só produtos em stock', 'kea': 'Son produtu ku ten', 'fr': 'Seulement en stock'},
     'filters_apply': {'pt': 'Ver produtos', 'kea': 'Odja produtu', 'fr': 'Voir les produits'},
     'filters_clear': {'pt': 'Limpar', 'kea': 'Limpa', 'fr': 'Effacer'},
+    'share_whatsapp': {'pt': 'Partilhar no WhatsApp', 'kea': 'Partilha na WhatsApp', 'fr': 'Partager sur WhatsApp'},
+    'order_again': {'pt': 'Comprar de novo', 'kea': 'Kumpra dinovu', 'fr': 'Commander à nouveau'},
+    'order_again_done': {'pt': '{n} artigo(s) no carrinho.', 'kea': '{n} kusa na karinhu.', 'fr': '{n} article(s) dans le panier.'},
+    'order_again_missing': {'pt': '{n} produto(s) já não disponível(is).', 'kea': '{n} produtu ka ten mas.', 'fr': '{n} produit(s) plus disponible(s).'},
+    'order_again_none': {'pt': 'Estes produtos já não estão disponíveis.', 'kea': 'Es produtu ka ten mas.', 'fr': 'Ces produits ne sont plus disponibles.'},
     'no_results': {'pt': 'Nenhum produto encontrado.', 'kea': 'Ka atcha nenhun produtu.', 'fr': 'Aucun produit trouvé.'},
   };
 

@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../share.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -85,7 +87,12 @@ class _ProductScreenState extends State<ProductScreen> {
             icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: favorite ? K.terra : null),
             tooltip: s.t(favorite ? 'favorite_remove' : 'favorite_add'),
           ),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.share_outlined), tooltip: 'Partilhar'),
+          IconButton(
+            key: const Key('share'),
+            onPressed: () => launchUrl(whatsappShareUri(productShareText(p, app.locale)), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.share_outlined),
+            tooltip: s.t('share_whatsapp'),
+          ),
         ],
       ),
       body: ListView(

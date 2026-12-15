@@ -278,7 +278,9 @@ class DemoRepository implements Repository {
     if (order.status != 'delivered') throw ApiFailure('review_not_delivered');
     return _put(key, order.copyWith(items: [
       for (final i in order.items)
-        i.id == orderItemId ? OrderLine(id: i.id, name: i.name, label: i.label, quantity: i.quantity, reviewRating: rating) : i,
+        i.id == orderItemId
+            ? OrderLine(id: i.id, name: i.name, label: i.label, quantity: i.quantity, reviewRating: rating, productSlug: i.productSlug, variantId: i.variantId)
+            : i,
     ]));
   }
 
@@ -310,7 +312,10 @@ class DemoRepository implements Repository {
       method: method,
       shops: lines.map((l) => l.product.shop.id).toSet().length,
       paymentState: method == PaymentMethod.orangeMoney ? PaymentState.pending : null,
-      items: [for (final l in lines) OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity)],
+      items: [
+        for (final l in lines)
+          OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity, productSlug: l.product.slug, variantId: l.variant.id),
+      ],
       etaFrom: now.add(Duration(minutes: estimate.min)),
       etaTo: now.add(Duration(minutes: estimate.max)),
     ));

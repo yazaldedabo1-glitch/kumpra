@@ -8,6 +8,7 @@ App Android du client : catalogue, recherche, fiche produit, panier multi-vendeu
 flutter pub get
 flutter run                     # données de démonstration intégrées
 flutter run --dart-define=API_URL=https://api.exemple.gw   # vraie API Laravel (sans /api/v1)
+# Partage WhatsApp : lien vers la vitrine. Par défaut, adresse de l'API sans « api. » ; sinon --dart-define=SITE_URL=https://exemple.gw
 flutter analyze && flutter test
 ```
 

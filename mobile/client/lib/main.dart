@@ -139,6 +139,13 @@ class _HomeShellState extends State<HomeShell> {
   /// Notification touchée : ouvrir la commande ; reçue app ouverte : bandeau en bas.
   void _onPush() {
     final app = _app!;
+    if (app.openCart) {
+      app.openCart = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _go(2);
+      });
+      return;
+    }
     final slug = app.openProduct;
     if (slug != null) {
       app.openProduct = null;

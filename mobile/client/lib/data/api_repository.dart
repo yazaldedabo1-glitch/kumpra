@@ -347,6 +347,8 @@ PlacedOrder orderFromJson(Map<String, dynamic> json, {bool whatsapp = false}) {
             label: attributesLabel(i['attributes']),
             quantity: (i['quantity'] as num?)?.toInt() ?? 1,
             reviewRating: (i['review_rating'] as num?)?.toInt(),
+            productSlug: i['product_slug'] as String?,
+            variantId: (i['variant_id'] as num?)?.toInt(),
           ),
     ],
     courier: switch (json['delivery']) {
