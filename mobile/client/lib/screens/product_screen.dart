@@ -9,6 +9,7 @@ import '../share.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/product_row.dart';
 import 'favorites_screen.dart';
 import 'shop_screen.dart';
 
@@ -30,6 +31,18 @@ class _ProductScreenState extends State<ProductScreen> {
   late Variant _variant = _product.variants.firstWhere((v) => v.stock > 0, orElse: () => _product.variants.first);
   int _photo = 0;
   late final Future<List<Review>> _reviews = AppScope.of(context).repository.reviews(widget.product.slug).catchError((_) => <Review>[]);
+
+  /// « Produtos semelhantes » : même catégorie, en stock, du prix le plus proche au plus éloigné.
+  late final Future<List<Product>> _similar = AppScope.of(context).repository.products(categoryId: widget.product.categoryId).then((list) {
+    final price = widget.product.priceFrom;
+    final others = [for (final p in list) if (p.id != widget.product.id && p.inStock) p]..sort((a, b) => (a.priceFrom - price).abs().compareTo((b.priceFrom - price).abs()));
+    return others.take(10).toList();
+  }).catchError((_) => <Product>[]);
+
+  /// « Mais desta loja » : les autres produits en stock de la même boutique.
+  late final Future<List<Product>> _sameShop = widget.product.shop.slug.isEmpty
+      ? Future.value(const <Product>[])
+      : AppScope.of(context).repository.products(shop: widget.product.shop.slug).then((list) => [for (final p in list) if (p.id != widget.product.id && p.inStock) p].take(10).toList()).catchError((_) => <Product>[]);
   Timer? _timer;
   bool _fresh = false;
 
@@ -279,6 +292,18 @@ class _ProductScreenState extends State<ProductScreen> {
                     );
                   },
                 ),
+                for (final (key, title, icon, future) in [
+                  ('similar_products', s.t('similar_products'), Icons.auto_awesome_outlined, _similar),
+                  ('same_shop_products', s.tf('more_from_shop', {'shop': _product.shop.name}), Icons.storefront_outlined, _sameShop),
+                ])
+                  FutureBuilder<List<Product>>(
+                    future: future,
+                    builder: (context, snap) {
+                      final list = snap.data ?? const <Product>[];
+                      if (list.isEmpty) return const SizedBox.shrink();
+                      return Padding(padding: const EdgeInsets.only(top: 20), child: ProductRow(key: Key(key), title: title, icon: icon, products: list));
+                    },
+                  ),
               ],
             ),
           ),

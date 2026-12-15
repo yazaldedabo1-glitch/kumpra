@@ -4,6 +4,7 @@ import { Header } from '@/components/Header.tsx';
 import { Footer } from '@/components/Footer.tsx';
 import { Icon } from '@/components/Icon.tsx';
 import { Photo } from '@/components/Photo.tsx';
+import { ProductCard } from '@/components/ProductCard.tsx';
 import { getCategories, getDeliveryEstimate, getProduct, getProducts, getReviews, inStock, priceFrom } from '@/lib/catalog.ts';
 import { Stars } from '@/components/Stars.tsx';
 import { durationRange, fcfa, whatsappLink } from '@/lib/format.ts';
@@ -41,6 +42,18 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const rating = product.rating?.average != null ? product.rating : null;
   const number = (n: number) => n.toLocaleString(htmlLang[locale], { maximumFractionDigits: 1 });
   const category = categories.find((c) => c.slug === product.categorySlug);
+  // produits semelhantes (même catégorie, prix proche) et autres produits de la boutique
+  const [sameCategory, sameShop] = await Promise.all([
+    getProducts(locale, { category: product.categorySlug, perPage: 24 }).catch(() => []),
+    product.shop.slug ? getProducts(locale, { shop: product.shop.slug, perPage: 9 }).catch(() => []) : Promise.resolve([]),
+  ]);
+  const price = priceFrom(product);
+  const similar = sameCategory
+    .filter((p) => p.id !== product.id && inStock(p))
+    .sort((a, b) => Math.abs(priceFrom(a) - price) - Math.abs(priceFrom(b) - price))
+    .slice(0, 8);
+  const fromShop = sameShop.filter((p) => p.id !== product.id).slice(0, 8);
+  const icons = Object.fromEntries(categories.map((c) => [c.slug, c.icon]));
   const url = `${siteUrl}/${locale}/p/${slug}`;
   const orderText = `${t(locale, 'order_message')} ${product.name} (${fcfa(priceFrom(product))})\n${url}`;
   const jsonLd = {
@@ -140,6 +153,25 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           ))}
         </section>
+        {similar.length > 0 && (
+          <section className="related">
+            <h2>{t(locale, 'similar_products')}</h2>
+            <div className="grid">
+              {similar.map((p) => <ProductCard key={p.id} product={p} locale={locale} icon={icons[p.categorySlug] ?? ''} />)}
+            </div>
+          </section>
+        )}
+        {fromShop.length > 0 && (
+          <section className="related">
+            <h2>
+              {t(locale, 'more_from_shop').replace('{shop}', product.shop.name)}{' '}
+              <Link className="small" href={`/${locale}/s/${product.shop.slug}`}>{t(locale, 'see_all')}</Link>
+            </h2>
+            <div className="grid">
+              {fromShop.map((p) => <ProductCard key={p.id} product={p} locale={locale} icon={icons[p.categorySlug] ?? ''} />)}
+            </div>
+          </section>
+        )}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       </main>
       <Footer locale={locale} />

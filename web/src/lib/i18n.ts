@@ -77,6 +77,8 @@ const dictionary = {
   language: { pt: 'Língua', kea: 'Lingu', fr: 'Langue' },
   not_found: { pt: 'Página não encontrada.', kea: 'Ka nuntra pajina.', fr: 'Page introuvable.' },
   reviews: { pt: 'avaliações', kea: 'avaliasons', fr: 'avis' },
+  similar_products: { pt: 'Produtos semelhantes', kea: 'Produtus parsidu', fr: 'Produits similaires' },
+  more_from_shop: { pt: 'Mais de {shop}', kea: 'Mas di {shop}', fr: 'Plus chez {shop}' },
   reviews_title: { pt: 'Avaliações dos clientes', kea: 'Avaliason di klientis', fr: 'Avis des clients' },
   no_reviews: { pt: 'Ainda sem avaliações', kea: 'Inda ka tene avaliason', fr: 'Pas encore d’avis' },
   verified_buyer: { pt: 'Compra verificada', kea: 'Kumpra konfirmadu', fr: 'Achat vérifié' },
