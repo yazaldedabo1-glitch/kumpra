@@ -98,11 +98,16 @@ export async function getCategories(locale: Locale): Promise<Category[]> {
   return (res?.data ?? []).map((c) => ({ id: c.id, slug: c.slug, name: c.name, icon: c.icon ?? '' }));
 }
 
-export async function getProducts(locale: Locale, opts: { category?: string; perPage?: number } = {}): Promise<Product[]> {
-  if (usingDemoData) return demoProducts.filter((p) => !opts.category || p.categorySlug === opts.category).slice(0, opts.perPage ?? 48);
+export async function getProducts(locale: Locale, opts: { category?: string; shop?: string; perPage?: number } = {}): Promise<Product[]> {
+  if (usingDemoData) {
+    return demoProducts
+      .filter((p) => (!opts.category || p.categorySlug === opts.category) && (!opts.shop || p.shop.slug === opts.shop))
+      .slice(0, opts.perPage ?? 48);
+  }
   // l'API renvoie au plus 50 produits par page
   const params = new URLSearchParams({ per_page: String(Math.min(opts.perPage ?? 24, 50)) });
   if (opts.category) params.set('category', opts.category);
+  if (opts.shop) params.set('shop', opts.shop);
   const res = await api<{ data: ApiProduct[] }>(`/products?${params}`, locale);
   return (res?.data ?? []).map(fromApi);
 }
@@ -113,19 +118,52 @@ export async function getProduct(locale: Locale, slug: string): Promise<Product 
   return res ? fromApi(res.data) : null;
 }
 
+export interface ShopPage {
+  slug: string;
+  name: string;
+  neighborhood: string;
+  description: string;
+  whatsapp: string;
+  rating: { average: number | null; count: number };
+}
+
+/** Page publique d'une boutique vérifiée (null : inconnue ou pas vérifiée). */
+export async function getShop(locale: Locale, slug: string): Promise<ShopPage | null> {
+  if (usingDemoData) {
+    const shop = demoProducts.find((p) => p.shop.slug === slug)?.shop;
+    return shop
+      ? { slug, name: shop.name, neighborhood: shop.neighborhood, description: '', whatsapp: '', rating: { average: shop.rating ?? null, count: shop.reviews ?? 0 } }
+      : null;
+  }
+  const res = await api<{ data: { slug: string; name: string; neighborhood: string | null; description: string | null; whatsapp: string | null; phone: string | null; rating?: { average: number | null; count: number } } }>(
+    `/shops/${encodeURIComponent(slug)}`,
+    locale,
+  );
+  if (!res) return null;
+  const s = res.data;
+  return {
+    slug: s.slug,
+    name: s.name,
+    neighborhood: s.neighborhood ?? '',
+    description: s.description ?? '',
+    whatsapp: s.whatsapp ?? s.phone ?? '',
+    rating: s.rating ?? { average: null, count: 0 },
+  };
+}
+
 /**
  * Tous les produits en vente, pour le plan du site : slug et date de mise en ligne.
  * Pages de 50 (maximum de l'API), [maxPages] au plus pour borner le temps de génération.
  */
-export async function getProductIndex(maxPages = 200): Promise<{ slug: string; publishedAt: string | null }[]> {
-  if (usingDemoData) return demoProducts.map((p) => ({ slug: p.slug, publishedAt: null }));
-  const all: { slug: string; publishedAt: string | null }[] = [];
+export async function getProductIndex(maxPages = 200): Promise<{ slug: string; publishedAt: string | null; shopSlug?: string }[]> {
+  if (usingDemoData) return demoProducts.map((p) => ({ slug: p.slug, publishedAt: null, shopSlug: p.shop.slug }));
+  const all: { slug: string; publishedAt: string | null; shopSlug?: string }[] = [];
   for (let page = 1; page <= maxPages; page++) {
-    const res = await api<{ data: { slug: string; published_at: string | null }[]; meta?: { last_page?: number } }>(
+    const res = await api<{ data: { slug: string; published_at: string | null; shop?: { slug: string } }[]; meta?: { last_page?: number } }>(
       `/products?per_page=50&page=${page}`,
       'pt',
     );
-    for (const p of res?.data ?? []) all.push({ slug: p.slug, publishedAt: p.published_at });
+    for (const p of res?.data ?? []) all.push({ slug: p.slug, publishedAt: p.published_at, shopSlug: p.shop?.slug });
     if (!res || page >= (res.meta?.last_page ?? 1)) break;
   }
   return all;

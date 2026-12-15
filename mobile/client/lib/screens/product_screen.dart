@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'favorites_screen.dart';
+import 'shop_screen.dart';
 
 /// Écran 2 « Ficha de produto ».
 class ProductScreen extends StatefulWidget {
@@ -152,17 +153,17 @@ class _ProductScreenState extends State<ProductScreen> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                // à la ligne sur un petit écran ou avec une grande police, plutôt que de déborder
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 8,
                   children: [
                     Text(fcfa(_variant.price), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                    if (_variant.compareAtPrice != null) ...[
-                      const SizedBox(width: 8),
+                    if (_variant.compareAtPrice != null)
                       Text(
                         fcfa(_variant.compareAtPrice!),
                         style: TextStyle(color: K.cinza, decoration: TextDecoration.lineThrough),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -193,7 +194,10 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(height: 10),
                 Text(p.description, style: TextStyle(color: K.cinza)),
                 const SizedBox(height: 10),
+                // touchée : page de la boutique (tous ses produits, avis, WhatsApp)
                 KBox(
+                  key: const Key('open_shop'),
+                  onTap: p.shop.slug.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShopScreen(shop: p.shop))),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

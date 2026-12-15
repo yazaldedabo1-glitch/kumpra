@@ -11,11 +11,13 @@ function localized(siteUrl: string, path: string, extra: Partial<MetadataRoute.S
 export function buildSitemap(
   siteUrl: string,
   categories: { slug: string }[],
-  products: { slug: string; publishedAt: string | null }[],
+  products: { slug: string; publishedAt: string | null; shopSlug?: string }[],
 ): MetadataRoute.Sitemap {
+  const shops = [...new Set(products.map((p) => p.shopSlug).filter((s): s is string => !!s))];
   return [
     ...localized(siteUrl, '', { changeFrequency: 'daily', priority: 1 }),
     ...categories.flatMap((c) => localized(siteUrl, `/c/${c.slug}`, { changeFrequency: 'daily', priority: 0.8 })),
+    ...shops.flatMap((s) => localized(siteUrl, `/s/${s}`, { changeFrequency: 'daily', priority: 0.7 })),
     ...products.flatMap((p) =>
       localized(siteUrl, `/p/${p.slug}`, {
         changeFrequency: 'weekly',

@@ -30,10 +30,10 @@ class DemoRepository implements Repository {
   }
 
   static const _shops = [
-    Shop(id: 1, name: 'Loja Djassi', neighborhood: 'Bandim', rating: 4.6, reviews: 38, sales: 120, whatsapp: '+245955000101'),
-    Shop(id: 2, name: 'Mindjer Moda', neighborhood: 'Pluba', rating: 4.8, reviews: 52, sales: 210, whatsapp: '+245955000102'),
-    Shop(id: 3, name: 'Bonita Beleza', neighborhood: 'Cuntum', rating: 4.5, reviews: 19, sales: 64, whatsapp: '+245955000103'),
-    Shop(id: 4, name: 'Casa Fidjus', neighborhood: 'Bissau Velho', rating: 4.3, reviews: 11, sales: 40, whatsapp: '+245955000104'),
+    Shop(id: 1, slug: 'loja-djassi', name: 'Loja Djassi', neighborhood: 'Bandim', rating: 4.6, reviews: 38, sales: 120, whatsapp: '+245955000101', description: 'Telemóveis e acessórios com garantia, perto do mercado de Bandim.'),
+    Shop(id: 2, slug: 'mindjer-moda', name: 'Mindjer Moda', neighborhood: 'Pluba', rating: 4.8, reviews: 52, sales: 210, whatsapp: '+245955000102', description: 'Roupa em pano di pinti e wax, feita em Bissau.'),
+    Shop(id: 3, slug: 'bonita-beleza', name: 'Bonita Beleza', neighborhood: 'Cuntum', rating: 4.5, reviews: 19, sales: 64, whatsapp: '+245955000103', description: 'Cosméticos e cuidados de cabelo.'),
+    Shop(id: 4, slug: 'casa-fidjus', name: 'Casa Fidjus', neighborhood: 'Bissau Velho', rating: 4.3, reviews: 11, sales: 40, whatsapp: '+245955000104', description: 'Eletrodomésticos e cozinha.'),
   ];
 
   static const _categories = [
@@ -108,16 +108,24 @@ class DemoRepository implements Repository {
   Future<DeliveryZones> deliveryZones() async => DeliveryZones.initial;
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) async {
+  Future<List<Product>> products({int? categoryId, String? query, String? shop, ProductFilter filter = const ProductFilter(), int page = 1}) async {
     final q = foldText(query?.trim() ?? '');
-    return filter.apply(
+    final all = filter.apply(
       _products
           .where((p) => categoryId == null || p.categoryId == categoryId || _subcategory[p.id] == categoryId)
+          .where((p) => shop == null || p.shop.slug == shop)
           .where((p) => q.isEmpty || foldText('${p.name} ${p.shop.name} ${p.description}').contains(q))
           .toList(),
       sold: _sold,
     );
+    return all.skip((page - 1) * pageSize).take(pageSize).toList();
   }
+
+  /// Taille des pages de la démo (les tests la réduisent pour voir « Ver mais »).
+  int pageSize = Repository.pageSize;
+
+  @override
+  Future<Shop> shop(String slug) async => _shops.firstWhere((s) => s.slug == slug, orElse: () => throw ApiFailure('not_found', status: 404));
 
   /// Ventes fictives pour « Mais vendidos ».
   static const _sold = {1: 42, 2: 35, 5: 28, 9: 25, 7: 22, 4: 18, 3: 15, 8: 12, 6: 9, 10: 7};

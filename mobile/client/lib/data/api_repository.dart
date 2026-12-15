@@ -98,11 +98,14 @@ class ApiRepository implements Repository {
   }
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) async {
+  Future<List<Product>> products({int? categoryId, String? query, String? shop, ProductFilter filter = const ProductFilter(), int page = 1}) async {
     final params = <String>[
       if (categoryId != null) 'category=$categoryId',
       if (query != null && query.isNotEmpty) 'q=${Uri.encodeQueryComponent(query)}',
+      if (shop != null) 'shop=${Uri.encodeQueryComponent(shop)}',
       ...filter.queryParams,
+      'per_page=${Repository.pageSize}',
+      if (page > 1) 'page=$page',
     ];
     final data = (await _send('GET', '/products${params.isEmpty ? '' : '?${params.join('&')}'}'))['data'] as List;
 
@@ -125,12 +128,28 @@ class ApiRepository implements Repository {
         images: productPhotosFromJson(p['images']),
         rating: (p['rating']?['average'] as num?)?.toDouble(),
         ratingCount: (p['rating']?['count'] as num?)?.toInt() ?? 0,
-        shop: Shop(id: p['shop']['id'], name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
+        shop: Shop(id: p['shop']['id'], slug: p['shop']['slug'] ?? '', name: p['shop']['name'], neighborhood: p['shop']['neighborhood'] ?? '', rating: 0, reviews: 0, sales: 0, whatsapp: ''),
         variants: [
           for (final v in p['variants'] as List)
             Variant(id: v['id'], label: attributesLabel(v['attributes']), price: v['price'], compareAtPrice: v['compare_at_price'], stock: v['stock']),
         ],
       );
+
+  @override
+  Future<Shop> shop(String slug) async {
+    final s = (await _send('GET', '/shops/${Uri.encodeComponent(slug)}'))['data'] as Map;
+    return Shop(
+      id: s['id'],
+      slug: s['slug'] ?? slug,
+      name: s['name'] ?? '',
+      neighborhood: s['neighborhood'] ?? '',
+      description: s['description'] ?? '',
+      rating: (s['rating']?['average'] as num?)?.toDouble() ?? 0,
+      reviews: (s['rating']?['count'] as num?)?.toInt() ?? 0,
+      sales: 0,
+      whatsapp: s['whatsapp'] ?? s['phone'] ?? '',
+    );
+  }
 
   @override
   Future<Product> product(String slug) async => _product((await _send('GET', '/products/${Uri.encodeComponent(slug)}'))['data'] as Map);

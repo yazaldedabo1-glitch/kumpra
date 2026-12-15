@@ -38,6 +38,9 @@ const dictionary = {
   in_stock: { pt: 'Em stock', kea: 'Tene', fr: 'En stock' },
   options: { pt: 'Opções', kea: 'Opsons', fr: 'Options' },
   sold_by: { pt: 'Vendido por', kea: 'Bindidu pa', fr: 'Vendu par' },
+  see_shop: { pt: 'Ver todos os produtos da loja', kea: 'Odja tudu produtu di loja', fr: 'Voir tous les produits de la boutique' },
+  shop_no_products: { pt: 'Esta loja ainda não tem produtos à venda.', kea: 'Es loja inda ka tene produtu pa bindi.', fr: "Cette boutique n'a pas encore de produits en vente." },
+  shop_contact: { pt: 'Falar com a loja no WhatsApp', kea: 'Fala ku loja na WhatsApp', fr: 'Écrire à la boutique sur WhatsApp' },
   verified: { pt: 'Verificado', kea: 'Verifikadu', fr: 'Vérifié' },
   delivery_bissau: { pt: 'Entrega em Bissau', kea: 'Intrega na Bisau', fr: 'Livraison à Bissau' },
   delivery_note: {

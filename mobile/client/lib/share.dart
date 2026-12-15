@@ -33,3 +33,13 @@ String productShareText(Product p, String locale, {String? site}) {
 
 /// Ouvre WhatsApp avec le message prêt ; la personne choisit le contact ou le groupe.
 Uri whatsappShareUri(String text) => Uri.https('wa.me', '/', {'text': text});
+
+/// Message pour partager une boutique : nom, quartier et lien de sa page sur la vitrine (/s/{slug}).
+String shopShareText(Shop shop, String locale, {String? site}) {
+  final base = site ?? siteBaseUrl();
+  return [
+    shop.name,
+    if (shop.neighborhood.isNotEmpty) shop.neighborhood,
+    if (base != null && shop.slug.isNotEmpty) '$base/$locale/s/${Uri.encodeComponent(shop.slug)}',
+  ].join('\n');
+}

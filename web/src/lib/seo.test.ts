@@ -17,6 +17,16 @@ test('plan du site : accueil, catégories et produits dans les trois langues, av
   assert.ok(map.some((e) => e.url === 'https://kumpra.gw/pt' && e.priority === 1));
 });
 
+test('plan du site : une page par boutique, sans doublon', () => {
+  const map = buildSitemap('https://kumpra.gw', [], [
+    { slug: 'a', publishedAt: null, shopSlug: 'loja-djassi' },
+    { slug: 'b', publishedAt: null, shopSlug: 'loja-djassi' },
+    { slug: 'c', publishedAt: null },
+  ]);
+  const shops = map.filter((e) => e.url.includes('/s/'));
+  assert.deepEqual(shops.map((e) => e.url), ['https://kumpra.gw/pt/s/loja-djassi', 'https://kumpra.gw/kea/s/loja-djassi', 'https://kumpra.gw/fr/s/loja-djassi']);
+});
+
 test('robots.txt : vitrine ouverte, back-office fermé, lien vers le plan du site', () => {
   const robots = buildRobots('https://kumpra.gw');
   const rule = Array.isArray(robots.rules) ? robots.rules[0] : robots.rules;
