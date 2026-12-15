@@ -20,4 +20,6 @@ return [
     'placed_orange_money' => 'Commande enregistrée ! Confirmez le paiement Orange Money sur votre téléphone.',
     'sms_placed_paid' => 'Kumpra : paiement Orange Money reçu. Commande :reference de :total XOF confirmée. Merci !',
     'payment_pending' => 'Cette commande attend encore le paiement Orange Money.',
+    'sms_seller_low_stock' => 'Kumpra : stock bas pour :product, il en reste :stock. Mettez le stock à jour dans votre espace vendeur.',
+    'sms_seller_out_of_stock' => 'Kumpra : :product est épuisé. Mettez le stock à jour dans votre espace vendeur.',
 ];

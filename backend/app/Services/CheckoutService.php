@@ -174,7 +174,7 @@ class CheckoutService
         return $reference;
     }
 
-    /** SMS au client et à chaque vendeur concerné ; un échec d'envoi ne bloque pas la commande. */
+    /** SMS au client et à chaque vendeur concerné (avec l'alerte de stock bas) ; un échec d'envoi ne bloque pas la commande. */
     public function notifyPlaced(Order $order): void
     {
         $order->loadMissing(['customer', 'items.shop.owner']);
@@ -191,6 +191,37 @@ class CheckoutService
                 'reference' => $order->reference,
                 'count' => $items->sum('quantity'),
             ]);
+        }
+
+        $this->notifyLowStock($order);
+    }
+
+    /**
+     * Vrai quand une vente fait passer le stock sous le seuil d'alerte (ou à zéro) : le vendeur n'est
+     * prévenu qu'une fois, au passage du seuil, et de nouveau seulement après avoir réapprovisionné.
+     */
+    public static function crossesLowStock(int $before, int $after): bool
+    {
+        $threshold = (int) config('kumpra.orders.low_stock_threshold');
+
+        return $threshold >= 0 && $before > $threshold && $after <= $threshold
+            || $before > 0 && $after <= 0;
+    }
+
+    /** Prévient le vendeur des variantes que cette commande a fait passer sous le seuil (une fois les vendeurs prévenus de la vente). */
+    private function notifyLowStock(Order $order): void
+    {
+        $order->loadMissing(['items.variant.product', 'items.shop.owner']);
+        foreach ($order->items as $item) {
+            $variant = $item->variant;
+            if (! $variant || ! self::crossesLowStock($variant->stock + $item->quantity, $variant->stock)) {
+                continue;
+            }
+            $shop = $item->shop;
+            $attributes = collect($variant->attributes ?? [])->filter()->implode(' / ');
+            $product = $variant->product->name.($attributes !== '' ? " ({$attributes})" : '');
+            $key = $variant->stock <= 0 ? 'orders.sms_seller_out_of_stock' : 'orders.sms_seller_low_stock';
+            $this->notifier->send($shop->phone, $shop->owner?->locale, $key, ['product' => $product, 'stock' => $variant->stock]);
         }
     }
 
