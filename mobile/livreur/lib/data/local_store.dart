@@ -33,7 +33,7 @@ class PrefsStore implements LocalStore {
   final SharedPreferencesWithCache _prefs;
 
   static Future<PrefsStore> open() async => PrefsStore._(await SharedPreferencesWithCache.create(
-        cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {'locale', 'session', 'courier_cache', 'courier_outbox'}),
+        cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {'locale', 'theme', 'session', 'courier_cache', 'courier_outbox'}),
       ));
 
   @override

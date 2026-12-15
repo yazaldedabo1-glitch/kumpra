@@ -81,7 +81,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             ),
           ]),
           if (d.status == DeliveryStatus.failed && d.failureReason != null)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s.t('reason')}: ${d.failureReason}', style: const TextStyle(color: K.terra))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s.t('reason')}: ${d.failureReason}', style: TextStyle(color: K.terra))),
           if (d.status == DeliveryStatus.delivered && d.cashCollected != null)
             Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s.t('collected')}: ${fcfa(d.cashCollected!)}${d.cashReconciled ? ' · ${s.t('handed_over')}' : ''}')),
           SectionTitle(s.t('destination')),
@@ -90,12 +90,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               Text(d.neighborhood, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.flag_outlined, size: 18, color: K.terra),
+                Icon(Icons.flag_outlined, size: 18, color: K.terra),
                 const SizedBox(width: 6),
                 Expanded(child: Text(d.landmark, style: const TextStyle(fontSize: 15))),
               ]),
               const SizedBox(height: 4),
-              Text('GPS ${d.latitude.toStringAsFixed(5)}, ${d.longitude.toStringAsFixed(5)}', style: const TextStyle(color: K.cinza, fontSize: 12)),
+              Text('GPS ${d.latitude.toStringAsFixed(5)}, ${d.longitude.toStringAsFixed(5)}', style: TextStyle(color: K.cinza, fontSize: 12)),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: d.mapsUrl.isEmpty ? null : () => openMaps(context, d.mapsUrl),
@@ -108,7 +108,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           KCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(d.customerName ?? '—', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text(displayPhone(d.customerPhone), style: const TextStyle(color: K.cinza)),
+              Text(displayPhone(d.customerPhone), style: TextStyle(color: K.cinza)),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(child: OutlinedButton.icon(onPressed: () => callPhone(context, d.customerPhone), icon: const Icon(Icons.call), label: Text(s.t('call')))),
@@ -140,17 +140,17 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               child: KCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Icon(Icons.storefront, color: K.verde),
+                    Icon(Icons.storefront, color: K.verde),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(p.shop, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        if (p.neighborhood != null) Text(p.neighborhood!, style: const TextStyle(color: K.cinza, fontSize: 13)),
+                        if (p.neighborhood != null) Text(p.neighborhood!, style: TextStyle(color: K.cinza, fontSize: 13)),
                       ]),
                     ),
-                    if (p.phone != null) IconButton(tooltip: s.t('call'), onPressed: () => callPhone(context, p.phone!), icon: const Icon(Icons.call, color: K.verde)),
+                    if (p.phone != null) IconButton(tooltip: s.t('call'), onPressed: () => callPhone(context, p.phone!), icon: Icon(Icons.call, color: K.verde)),
                   ]),
-                  const Divider(color: K.linha),
+                  Divider(color: K.linha),
                   for (final i in p.items)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -174,7 +174,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(K.screen, 10, K.screen, 10),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: K.linha))),
+        decoration: BoxDecoration(color: K.surface, border: Border(top: BorderSide(color: K.linha))),
         child: _busy
             ? const SizedBox(height: K.touch, child: Center(child: CircularProgressIndicator()))
             : Column(mainAxisSize: MainAxisSize.min, children: [
@@ -238,12 +238,12 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Row(children: [
-            const Icon(Icons.verified, color: K.verde),
+            Icon(Icons.verified, color: K.verde),
             const SizedBox(width: 8),
-            Expanded(child: Text(s.t('already_paid'), key: const Key('prepaid'), style: const TextStyle(color: K.verde, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(s.t('already_paid'), key: const Key('prepaid'), style: TextStyle(color: K.verde, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 6),
-          Text(s.t('prepaid_hint'), style: const TextStyle(color: K.cinza)),
+          Text(s.t('prepaid_hint'), style: TextStyle(color: K.cinza)),
           const SizedBox(height: 16),
           FilledButton(key: const Key('confirm_deliver'), onPressed: () => Navigator.pop(context, 0), child: Text(s.t('confirm'))),
           TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('cancel'))),
@@ -258,7 +258,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s.t('confirm_delivery'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
-        Text('${s.t('cash_expected')}: ${fcfa(widget.expected)}', style: const TextStyle(color: K.cinza)),
+        Text('${s.t('cash_expected')}: ${fcfa(widget.expected)}', style: TextStyle(color: K.cinza)),
         const SizedBox(height: 14),
         TextField(
           key: const Key('cash'),
@@ -270,7 +270,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           onChanged: (_) => setState(() => _checked = false),
         ),
         if (differs) ...[
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('cash_differs'), style: const TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600))),
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('cash_differs'), style: TextStyle(color: K.cajuEscuro, fontWeight: FontWeight.w600))),
           CheckboxListTile(
             key: const Key('cash_checked'),
             value: _checked,
@@ -331,7 +331,7 @@ class _FailSheetState extends State<_FailSheet> {
               key: Key(r),
               label: Text(s.t(r)),
               selected: _choice == r,
-              selectedColor: const Color(0xFFF6DED7),
+              selectedColor: K.terraClaro,
               onSelected: (_) => setState(() => _choice = r),
             ),
         ]),

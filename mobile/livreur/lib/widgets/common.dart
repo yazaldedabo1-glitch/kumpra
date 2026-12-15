@@ -27,8 +27,8 @@ class KCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: const BorderSide(color: K.linha)),
+      color: K.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
     );
@@ -44,10 +44,10 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, key) = switch (status) {
-      DeliveryStatus.assigned => (K.cajuClaro, const Color(0xFF7A5200), 'assigned'),
+      DeliveryStatus.assigned => (K.cajuClaro, K.cajuInk, 'assigned'),
       DeliveryStatus.pickedUp => (K.verdeClaro, K.verdeEscuro, 'picked_up'),
       DeliveryStatus.delivered => (K.verde, Colors.white, 'delivered'),
-      DeliveryStatus.failed => (const Color(0xFFF6DED7), K.terra, 'failed'),
+      DeliveryStatus.failed => (K.terraClaro, K.terra, 'failed'),
       DeliveryStatus.pending => (K.linha, K.cinza, 'pending'),
     };
     return Container(
@@ -66,7 +66,7 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-        child: Text(text.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.cinza, letterSpacing: .6)),
+        child: Text(text.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.cinza, letterSpacing: .6)),
       );
 }
 

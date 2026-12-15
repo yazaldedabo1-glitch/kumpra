@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Icon(Icons.two_wheeler, color: K.caju, size: 26),
+                        Icon(Icons.two_wheeler, color: K.caju, size: 26),
                         const SizedBox(width: 8),
                         Text(
                           s.t('courier_app'),
@@ -131,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(s.t('login_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
-                    Text(s.t(_withCode ? 'login_note' : 'login_password_note'), style: const TextStyle(color: K.cinza)),
+                    Text(s.t(_withCode ? 'login_note' : 'login_password_note'), style: TextStyle(color: K.cinza)),
                     const SizedBox(height: 20),
                     if (!_withCode) ...[
                       TextField(
@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           _error!,
                           key: const Key('login_error'),
-                          style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: K.terra, fontWeight: FontWeight.w600),
                         ),
                       ),
                     if (app.demo) ...[
