@@ -222,7 +222,18 @@ class Steps extends StatelessWidget {
 }
 
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product, required this.categoryKey, required this.onTap, this.favorite, this.onFavorite, this.outOfStockLabel});
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.categoryKey,
+    required this.onTap,
+    this.favorite,
+    this.onFavorite,
+    this.outOfStockLabel,
+    this.onAdd,
+    this.cartQuantity = 0,
+    this.stockLeftLabel,
+  });
 
   final Product product;
   final String categoryKey;
@@ -235,12 +246,34 @@ class ProductCard extends StatelessWidget {
   /// Libellé « Esgotado » posé sur la photo quand plus rien n'est en stock.
   final String? outOfStockLabel;
 
+  /// Bouton rond « + » sur la photo : ajoute au panier sans ouvrir la fiche (absent si null).
+  /// Si le produit est déjà au panier, le bouton montre la quantité.
+  final VoidCallback? onAdd;
+  final int cartQuantity;
+
+  /// « Restam {n} » quand il en reste peu (3 ou moins) ; absent si null.
+  final String Function(int left)? stockLeftLabel;
+
+  /// Plus forte réduction parmi les variantes, en % (null : pas de prix barré).
+  static int? discountPercent(Product p) {
+    int? best;
+    for (final v in p.variants) {
+      final before = v.compareAtPrice;
+      if (before == null || before <= v.price) continue;
+      final pct = ((before - v.price) * 100 / before).round();
+      if (pct > 0 && (best == null || pct > best)) best = pct;
+    }
+    return best;
+  }
+
   /// Hauteur d'une carte : photo + quatre lignes de texte, selon la taille de police du téléphone.
   static double height(BuildContext context) => 104 + 18 + MediaQuery.textScalerOf(context).scale(84);
 
   @override
   Widget build(BuildContext context) {
     final variant = product.variants.first;
+    final discount = discountPercent(product);
+    final left = product.variants.fold(0, (sum, v) => sum + (v.stock > 0 ? v.stock : 0));
     return Material(
       color: K.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(K.radiusCard), side: BorderSide(color: K.linha)),
@@ -252,8 +285,35 @@ class ProductCard extends StatelessWidget {
             height: 104,
             child: Stack(fit: StackFit.expand, children: [
               ProductImage(url: product.thumbUrl, icon: categoryIcon(categoryKey)),
+              if (discount != null)
+                Positioned(left: 6, top: 6, child: _StockTag(key: Key('discount_${product.id}'), text: '-$discount %', color: K.caju)),
               if (!product.inStock)
-                Positioned(left: 6, bottom: 6, child: _StockTag(text: outOfStockLabel ?? '', color: K.terra)),
+                Positioned(left: 6, bottom: 6, child: _StockTag(text: outOfStockLabel ?? '', color: K.terra))
+              else if (stockLeftLabel != null && left <= 3)
+                Positioned(left: 6, bottom: 6, child: _StockTag(key: Key('stock_left_${product.id}'), text: stockLeftLabel!(left), color: K.terra)),
+              if (onAdd != null && product.inStock)
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Material(
+                    color: cartQuantity > 0 ? K.verdeEscuro : K.verde,
+                    shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
+                    child: InkWell(
+                      key: Key('quick_add_${product.id}'),
+                      customBorder: const CircleBorder(),
+                      onTap: onAdd,
+                      child: SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: Center(
+                          child: cartQuantity > 0
+                              ? Text('$cartQuantity', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))
+                              : const Icon(Icons.add, color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (favorite != null)
                 Positioned(
                   right: 2,
@@ -295,7 +355,7 @@ class ProductCard extends StatelessWidget {
 }
 
 class _StockTag extends StatelessWidget {
-  const _StockTag({required this.text, required this.color});
+  const _StockTag({super.key, required this.text, required this.color});
 
   final String text;
   final Color color;

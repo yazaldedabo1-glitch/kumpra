@@ -118,6 +118,9 @@ class AppState extends ChangeNotifier {
 
   /// Produits consultés récemment (sur le téléphone seulement), les derniers d'abord.
   final List<Product> recent = [];
+
+  /// Dernière recherche faite depuis l'accueil (rayon « Última pesquisa »), gardée sur le téléphone.
+  String? lastSearch;
   static const maxRecent = 20;
 
   /// Clé d'idempotence de la commande en cours : gardée jusqu'au succès pour qu'un nouvel essai ne crée pas de doublon.
@@ -157,6 +160,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       favorites.clear();
     }
+    lastSearch = store.read('last_search');
     try {
       final r = store.read('recent');
       if (r != null) {
@@ -197,6 +201,7 @@ class AppState extends ChangeNotifier {
     ]));
     store.write('favorites', jsonEncode([for (final p in favorites) productToJson(p)]));
     store.write('recent', jsonEncode([for (final p in recent) productToJson(p)]));
+    store.write('last_search', lastSearch);
     final token = repository.sessionToken;
     store.write('session', user == null || token == null ? null : jsonEncode({'token': token, 'phone': user!.phone, 'name': user!.name, 'email': user!.email, 'notify_favorites': user!.notifyFavorites, 'has_password': user!.hasPassword}));
   }
@@ -239,6 +244,16 @@ class AppState extends ChangeNotifier {
     if (recent.length > maxRecent) recent.removeRange(maxRecent, recent.length);
     notifyListeners();
   }
+
+  void rememberSearch(String query) {
+    final q = query.trim();
+    if (q.isEmpty || q == lastSearch) return;
+    lastSearch = q;
+    notifyListeners();
+  }
+
+  /// Nombre d'articles de ce produit déjà dans le panier (toutes variantes).
+  int cartQuantityOf(Product p) => cart.where((l) => l.product.id == p.id).fold(0, (sum, l) => sum + l.quantity);
 
   void clearRecent() {
     recent.clear();
