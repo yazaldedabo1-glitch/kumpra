@@ -113,6 +113,24 @@ export async function getProduct(locale: Locale, slug: string): Promise<Product 
   return res ? fromApi(res.data) : null;
 }
 
+/**
+ * Tous les produits en vente, pour le plan du site : slug et date de mise en ligne.
+ * Pages de 50 (maximum de l'API), [maxPages] au plus pour borner le temps de génération.
+ */
+export async function getProductIndex(maxPages = 200): Promise<{ slug: string; publishedAt: string | null }[]> {
+  if (usingDemoData) return demoProducts.map((p) => ({ slug: p.slug, publishedAt: null }));
+  const all: { slug: string; publishedAt: string | null }[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const res = await api<{ data: { slug: string; published_at: string | null }[]; meta?: { last_page?: number } }>(
+      `/products?per_page=50&page=${page}`,
+      'pt',
+    );
+    for (const p of res?.data ?? []) all.push({ slug: p.slug, publishedAt: p.published_at });
+    if (!res || page >= (res.meta?.last_page ?? 1)) break;
+  }
+  return all;
+}
+
 /** Derniers avis publiés d'un produit (auteur réduit au prénom par l'API). */
 export async function getReviews(locale: Locale, slug: string): Promise<Review[]> {
   if (usingDemoData) return demoReviews[slug] ?? [];
