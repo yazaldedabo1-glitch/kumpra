@@ -9,6 +9,8 @@ use App\Models\Banner;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Services\FavoriteAlerts;
+use App\Services\ProductImageService;
+use App\Services\ProductImport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -75,6 +77,80 @@ class ProductController extends Controller
             ->additional(['message' => __($this->byAdmin() ? 'catalog.product_published' : 'catalog.product_submitted')])
             ->response()
             ->setStatusCode(201);
+    }
+
+    /**
+     * Import d'un tableur (CSV) : « dry_run » donne l'aperçu sans rien écrire. Tout ou rien : s'il y a une
+     * erreur, aucun produit n'est créé et chaque ligne fautive est signalée.
+     */
+    public function import(Request $request, ProductImport $import, ProductImageService $images): JsonResponse
+    {
+        $shop = $this->shop($request);
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimetypes:text/csv,text/plain,application/csv,application/vnd.ms-excel,text/tab-separated-values'],
+            'dry_run' => ['sometimes', 'boolean'],
+            'draft' => ['sometimes', 'boolean'],
+        ]);
+
+        $parsed = $import->parse((string) file_get_contents($request->file('file')->getRealPath()));
+        $summary = [
+            'products' => count($parsed['products']),
+            'variants' => array_sum(array_map(fn ($p) => count($p['variants']), $parsed['products'])),
+            'photos' => array_sum(array_map(fn ($p) => count($p['photos']), $parsed['products'])),
+            'errors' => $parsed['errors'],
+            'preview' => array_map(fn ($p) => [
+                'line' => $p['line'],
+                'name' => $p['name'],
+                'category_id' => $p['category_id'],
+                'variants' => count($p['variants']),
+                'price_from' => min(array_column($p['variants'], 'price')),
+                'stock' => array_sum(array_column($p['variants'], 'stock')),
+                'photos' => count($p['photos']),
+            ], array_slice($parsed['products'], 0, 50)),
+        ];
+
+        if ($parsed['errors'] || ! $parsed['products']) {
+            return response()->json(['message' => __('catalog.import_has_errors')] + $summary, 422);
+        }
+        if ($request->boolean('dry_run')) {
+            return response()->json($summary);
+        }
+
+        $draft = $request->boolean('draft');
+        $created = DB::transaction(fn () => array_map(function ($p) use ($shop, $draft) {
+            $product = $shop->products()->create([
+                'category_id' => $p['category_id'],
+                'name' => $p['name'],
+                'description' => $p['description'],
+                'slug' => $this->uniqueSlug($p['name']),
+                'status' => $draft ? ProductStatus::Draft : $this->submittedStatus(),
+                'published_at' => $draft || ! $this->byAdmin() ? null : now(),
+            ]);
+            $this->syncVariants($product, $p['variants']);
+
+            return [$product, $p['photos']];
+        }, $parsed['products']));
+
+        // photos après l'écriture en base : un téléchargement lent ou raté ne bloque pas l'import
+        $warnings = [];
+        foreach ($created as [$product, $photos]) {
+            array_push($warnings, ...$import->attachPhotos($product, $photos, $images));
+        }
+
+        return response()->json([
+            'message' => __($this->byAdmin() && ! $draft ? 'catalog.import_published' : 'catalog.import_submitted', ['count' => count($created)]),
+            'created' => count($created),
+            'warnings' => $warnings,
+        ] + $summary, 201);
+    }
+
+    /** Modèle de tableur à remplir (CSV, ouvre dans Excel). */
+    public function importTemplate(ProductImport $import): Response
+    {
+        return response($import->template(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="kumpra-produtos.csv"',
+        ]);
     }
 
     /**

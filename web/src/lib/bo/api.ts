@@ -70,6 +70,26 @@ export async function api<T>(method: string, path: string, body?: Record<string,
   return json as T;
 }
 
+/**
+ * Appel brut : renvoie le code et le JSON sans lever d'erreur (réponses 422 riches, comme l'import de produits).
+ * Null en démonstration (pas d'API).
+ */
+export async function apiRaw<T>(method: string, path: string, body?: FormData): Promise<{ status: number; json: T } | null> {
+  if (demoMode) return null;
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': await locale() };
+  const bearer = await token();
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
+  const res = await fetch(`${apiUrl}${path}`, { method, headers, body, cache: 'no-store' });
+  return { status: res.status, json: (await res.json().catch(() => ({}))) as T };
+}
+
+/** Fichier renvoyé par l'API (modèle CSV…) ; null en démonstration. */
+export async function apiFile(path: string): Promise<Response | null> {
+  if (demoMode) return null;
+  const bearer = await token();
+  return fetch(`${apiUrl}${path}`, { headers: bearer ? { Authorization: `Bearer ${bearer}` } : {}, cache: 'no-store' });
+}
+
 /** Utilisateur connecté, ou redirection vers la page de connexion. */
 export async function requireUser(roles?: User['role'][]): Promise<User> {
   if (!(await token())) redirect('/entrar');
