@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\Admin\BannerController as AdminBannerController;
+use App\Http\Controllers\Api\V1\Admin\CashController as AdminCashController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CourierController as AdminCourierController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
@@ -177,6 +178,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/team/{user}/activate', [AdminTeamController::class, 'activate']);
             Route::post('/sellers', [AdminSellerAccountController::class, 'store'])->middleware('throttle:20,1');
             Route::get('/deliveries/pending-cash', [AdminOrderController::class, 'pendingCash']);
+            Route::get('/cash/daily', [AdminCashController::class, 'daily']);
+            Route::post('/cash/reconcile-day', [AdminCashController::class, 'reconcileDay']);
             Route::post('/deliveries/{delivery}/reconcile', [AdminOrderController::class, 'reconcile']);
             Route::get('/payouts/balances', [AdminPayoutController::class, 'balances']);
             Route::get('/payouts', [AdminPayoutController::class, 'index']);
