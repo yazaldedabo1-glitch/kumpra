@@ -206,10 +206,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     // gardée pour plus tard : pas la peine d'attendre le réseau pour recharger
     if (pendingActions > before) {
-      if (updated.status == DeliveryStatus.delivered) {
-        cash = CashSummary(cashInHand: cash.cashInHand + (updated.cashCollected ?? 0), deliveries: cash.deliveries + 1);
-        notifyListeners();
-      }
+      cash = cash.afterOffline(updated);
+      notifyListeners();
       return;
     }
     await refresh();

@@ -131,7 +131,16 @@ class DemoRepository implements CourierRepository {
   Future<CashSummary> cash() async {
     await _wait();
     final held = _rows.where((d) => d.status == DeliveryStatus.delivered && !d.cashReconciled);
-    return CashSummary(cashInHand: held.fold(0, (s, d) => s + (d.cashCollected ?? 0)), deliveries: held.length);
+    final now = DateTime.now();
+    bool today(DateTime? t) => t != null && t.toLocal().year == now.year && t.toLocal().month == now.month && t.toLocal().day == now.day;
+    final done = _rows.where((d) => d.status == DeliveryStatus.delivered && today(d.deliveredAt));
+    return CashSummary(
+      cashInHand: held.fold(0, (s, d) => s + (d.cashCollected ?? 0)),
+      deliveries: held.length,
+      todayDelivered: done.length,
+      todayFailed: _rows.where((d) => d.status == DeliveryStatus.failed).length,
+      todayCash: done.fold(0, (s, d) => s + (d.cashCollected ?? 0)),
+    );
   }
 
   static Map<String, dynamic> _delivery(int id, String status, String ref, int cash, String customer, String phone, String hood, String landmark,

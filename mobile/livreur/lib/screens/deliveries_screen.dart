@@ -37,7 +37,18 @@ class DeliveriesScreen extends StatelessWidget {
           padding: const EdgeInsets.all(K.screen),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (!history) _Summary(count: rows.length, cash: app.cashToCollectToday, name: app.courier?.name ?? ''),
+            if (!history) _Summary(count: rows.length, cash: app.cashToCollectToday, name: app.courier?.name ?? '', report: app.cash),
+            if (!history && routeUrl(rows) != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: K.gap),
+                child: FilledButton.icon(
+                  key: const Key('route_all'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => openMaps(context, routeUrl(rows)!),
+                  icon: const Icon(Icons.route),
+                  label: Text('${s.t('route_all')} (${rows.where((d) => d.status.active).length})'),
+                ),
+              ),
             if (app.offline && app.error == null)
               _Notice(key: const Key('offline_banner'), icon: Icons.wifi_off, color: K.cinza, text: s.t('offline_banner')),
             if (app.pendingActions > 0)
@@ -110,11 +121,12 @@ class _Notice extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.count, required this.cash, required this.name});
+  const _Summary({required this.count, required this.cash, required this.name, required this.report});
 
   final int count;
   final int cash;
   final String name;
+  final CashSummary report;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +141,11 @@ class _Summary extends StatelessWidget {
         Row(children: [
           Expanded(child: _figure('$count', s.t(count == 1 ? 'today_count_one' : 'today_count'))),
           Expanded(child: _figure(fcfa(cash), s.t('to_collect_total'))),
+        ]),
+        const Divider(color: Colors.white24, height: 20),
+        Row(key: const Key('today_report'), children: [
+          Expanded(child: _figure('${report.todayDelivered}', s.t('done_today'))),
+          Expanded(child: _figure(fcfa(report.cashInHand), s.t('to_hand_back'))),
         ]),
       ]),
     );
@@ -156,6 +173,16 @@ class DeliveryCard extends StatelessWidget {
         Row(children: [
           Expanded(child: Text(d.reference, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'monospace'))),
           StatusChip(status: d.status, s: s),
+          // un seul geste : la navigation GPS s'ouvre directement depuis la liste
+          if (d.status.active && d.mapsUrl.isNotEmpty)
+            IconButton(
+              key: Key('nav_${d.id}'),
+              tooltip: s.t('navigate'),
+              visualDensity: VisualDensity.compact,
+              color: K.verde,
+              onPressed: () => openMaps(context, d.mapsUrl),
+              icon: const Icon(Icons.navigation),
+            ),
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
