@@ -347,6 +347,10 @@ class ApiFailure implements Exception {
   final String message;
   final int? status;
 
+  /// Problème de réseau ou de serveur (pas une réponse « normale » de l'API comme 404 ou 422) :
+  /// la copie gardée sur le téléphone peut servir à la place.
+  bool get isUnreachable => message == 'network' || (status != null && status! >= 500);
+
   @override
   String toString() => message;
 }

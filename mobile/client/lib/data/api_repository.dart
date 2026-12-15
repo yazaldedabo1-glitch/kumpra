@@ -17,7 +17,25 @@ class ApiRepository implements Repository {
   /// Adresses déjà créées sur le serveur, pour ne pas en recréer une à chaque commande.
   final Map<String, int> _addressIds = {};
 
+  /// Pauses entre deux essais d'une lecture (GET) ratée : réseau mobile instable, proxy qui coupe.
+  /// Modifiable dans les tests.
+  List<Duration> retryDelays = const [Duration(milliseconds: 800), Duration(seconds: 2)];
+
+  /// Une lecture (GET) est réessayée en silence sur coupure, réponse illisible ou erreur 5xx/429 ;
+  /// une écriture jamais (elle a pu passer : la commande a son propre identifiant d'idempotence).
   Future<dynamic> _send(String method, String path, {Map<String, dynamic>? body, Map<String, String> headers = const {}}) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return await _sendOnce(method, path, body: body, headers: headers);
+      } on ApiFailure catch (e) {
+        final retryable = e.message == 'network' || e.status == null || e.status! >= 500 || e.status == 429;
+        if (method != 'GET' || !retryable || attempt >= retryDelays.length) rethrow;
+        await Future<void>.delayed(retryDelays[attempt]);
+      }
+    }
+  }
+
+  Future<dynamic> _sendOnce(String method, String path, {Map<String, dynamic>? body, Map<String, String> headers = const {}}) async {
     final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
       ..headers.addAll({
         'Accept': 'application/json',
@@ -35,8 +53,15 @@ class ApiRepository implements Repository {
       throw ApiFailure('network');
     }
 
-    final text = utf8.decode(response.bodyBytes);
-    final data = text.isEmpty ? null : jsonDecode(text);
+    // une page HTML (portail wifi, proxy de l'opérateur, serveur en panne) n'est pas une réponse de l'API
+    dynamic data;
+    try {
+      final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+      data = text.trim().isEmpty ? null : jsonDecode(text);
+    } on FormatException {
+      if (response.statusCode >= 500) throw ApiFailure('network', status: response.statusCode);
+      throw ApiFailure('network');
+    }
     if (response.statusCode >= 400) throw ApiFailure(_firstMessage(data) ?? 'HTTP ${response.statusCode}', status: response.statusCode);
     return data;
   }
