@@ -108,12 +108,15 @@ class DemoRepository implements Repository {
   Future<DeliveryZones> deliveryZones() async => DeliveryZones.initial;
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query}) async {
+  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) async {
     final q = foldText(query?.trim() ?? '');
-    return _products
-        .where((p) => categoryId == null || p.categoryId == categoryId || _subcategory[p.id] == categoryId)
-        .where((p) => q.isEmpty || foldText('${p.name} ${p.shop.name} ${p.description}').contains(q))
-        .toList();
+    return filter.apply(
+      _products
+          .where((p) => categoryId == null || p.categoryId == categoryId || _subcategory[p.id] == categoryId)
+          .where((p) => q.isEmpty || foldText('${p.name} ${p.shop.name} ${p.description}').contains(q))
+          .toList(),
+      sold: _sold,
+    );
   }
 
   /// Ventes fictives pour « Mais vendidos ».

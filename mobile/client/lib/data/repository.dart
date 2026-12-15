@@ -8,7 +8,8 @@ abstract class Repository {
 
   /// Bannières de l'accueil en cours (promotions), dans l'ordre choisi par l'admin.
   Future<List<PromoBanner>> banners();
-  Future<List<Product>> products({int? categoryId, String? query});
+  /// Produits d'une catégorie ou d'une recherche, triés et filtrés selon [filter].
+  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()});
 
   /// Les plus vendus (tous rayons, 50 au plus) : l'accueil les regroupe par catégorie, en un seul appel.
   Future<List<Product>> bestSellers();

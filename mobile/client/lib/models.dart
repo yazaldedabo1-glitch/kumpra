@@ -105,6 +105,67 @@ class Product {
   bool get inStock => variants.any((v) => v.stock > 0);
 }
 
+/// Ordre des listes de produits (mêmes valeurs que `sort` de l'API).
+enum ProductSort {
+  newest('newest'),
+  priceAsc('price_asc'),
+  priceDesc('price_desc'),
+  bestSelling('best_selling');
+
+  const ProductSort(this.api);
+  final String api;
+}
+
+/// Tri et filtres d'une liste de produits. Envoyés à l'API ; appliqués sur le téléphone hors ligne et en démo.
+class ProductFilter {
+  const ProductFilter({this.sort = ProductSort.newest, this.minPrice, this.maxPrice, this.inStockOnly = false});
+
+  final ProductSort sort;
+  final int? minPrice;
+  final int? maxPrice;
+  final bool inStockOnly;
+
+  /// Aucun tri ni filtre choisi.
+  bool get isDefault => sort == ProductSort.newest && !hasFilters;
+
+  /// Filtres (prix, stock) actifs, hors tri : pastille sur le bouton « Filtros ».
+  bool get hasFilters => minPrice != null || maxPrice != null || inStockOnly;
+
+  /// Paramètres de l'API (sans « newest », l'ordre par défaut).
+  List<String> get queryParams => [
+        if (sort != ProductSort.newest) 'sort=${sort.api}',
+        if (minPrice != null) 'min_price=$minPrice',
+        if (maxPrice != null) 'max_price=$maxPrice',
+        if (inStockOnly) 'in_stock=1',
+      ];
+
+  ProductFilter copyWith({ProductSort? sort, int? Function()? minPrice, int? Function()? maxPrice, bool? inStockOnly}) => ProductFilter(
+        sort: sort ?? this.sort,
+        minPrice: minPrice != null ? minPrice() : this.minPrice,
+        maxPrice: maxPrice != null ? maxPrice() : this.maxPrice,
+        inStockOnly: inStockOnly ?? this.inStockOnly,
+      );
+
+  /// Même règle que l'API : une variante au moins dans la fourchette de prix (et en stock si demandé).
+  /// [sold] : ventes connues pour « Mais vendidos » ; sinon l'ordre reçu est gardé.
+  List<Product> apply(List<Product> products, {Map<int, int>? sold}) {
+    bool keep(Variant v) =>
+        (minPrice == null || v.price >= minPrice!) && (maxPrice == null || v.price <= maxPrice!) && (!inStockOnly || v.stock > 0);
+    final list = [for (final p in products) if (!hasFilters || p.variants.any(keep)) p];
+    switch (sort) {
+      case ProductSort.priceAsc:
+        list.sort((a, b) => a.priceFrom.compareTo(b.priceFrom));
+      case ProductSort.priceDesc:
+        list.sort((a, b) => b.priceFrom.compareTo(a.priceFrom));
+      case ProductSort.bestSelling when sold != null:
+        list.sort((a, b) => (sold[b.id] ?? 0).compareTo(sold[a.id] ?? 0));
+      default:
+        break;
+    }
+    return list;
+  }
+}
+
 class CartLine {
   CartLine({required this.product, required this.variant, required this.quantity});
 

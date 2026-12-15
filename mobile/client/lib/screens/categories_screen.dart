@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/filter_bar.dart';
 import 'favorites_screen.dart';
 import 'product_screen.dart';
 
@@ -241,39 +242,66 @@ class _SubTile extends StatelessWidget {
   }
 }
 
-class CategoryProductsScreen extends StatelessWidget {
+class CategoryProductsScreen extends StatefulWidget {
   const CategoryProductsScreen({super.key, required this.category});
 
   final Category category;
 
   @override
+  State<CategoryProductsScreen> createState() => _CategoryProductsScreenState();
+}
+
+class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
+  ProductFilter _filter = const ProductFilter();
+  Future<List<Product>>? _products;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _products ??= AppScope.of(context).repository.products(categoryId: widget.category.id, filter: _filter);
+  }
+
+  void _setFilter(ProductFilter filter) => setState(() {
+        _filter = filter;
+        _products = AppScope.of(context).repository.products(categoryId: widget.category.id, filter: filter);
+      });
+
+  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final category = widget.category;
     final name = category.name(app.locale);
     return Scaffold(
       appBar: AppBar(title: Text(name)),
-      body: FutureBuilder<List<Product>>(
-        future: app.repository.products(categoryId: category.id),
-        builder: (context, snap) {
-          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
-          if (!snap.hasData) return Center(child: CircularProgressIndicator(color: K.verde));
-          return GridView(
-            padding: const EdgeInsets.all(K.screen),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
-            children: [
-              for (final p in snap.data!)
-                ProductCard(
-                  product: p,
-                  favorite: app.isFavorite(p),
-                  onFavorite: () => toggleFavoriteWithNotice(context, p),
-                  outOfStockLabel: app.s.t('out_of_stock'),
-                  categoryKey: category.icon,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p, categoryName: name, categoryKey: category.icon))),
-                ),
-            ],
-          );
-        },
-      ),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(K.screen, 10, K.screen, 0), child: FilterBar(filter: _filter, onChanged: _setFilter)),
+        Expanded(
+          child: FutureBuilder<List<Product>>(
+            future: _products,
+            builder: (context, snap) {
+              if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(K.screen), child: Text(app.s.t('offline_empty'), textAlign: TextAlign.center)));
+              if (snap.connectionState != ConnectionState.done) return Center(child: CircularProgressIndicator(color: K.verde));
+              final products = snap.data ?? const <Product>[];
+              if (products.isEmpty) return Center(child: Text(app.s.t('no_results'), key: const Key('no_results'), style: TextStyle(color: K.cinza)));
+              return GridView(
+                padding: const EdgeInsets.all(K.screen),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: ProductCard.height(context)),
+                children: [
+                  for (final p in products)
+                    ProductCard(
+                      product: p,
+                      favorite: app.isFavorite(p),
+                      onFavorite: () => toggleFavoriteWithNotice(context, p),
+                      outOfStockLabel: app.s.t('out_of_stock'),
+                      categoryKey: category.icon,
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(product: p, categoryName: name, categoryKey: category.icon))),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ]),
     );
   }
 }

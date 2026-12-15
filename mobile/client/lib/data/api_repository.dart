@@ -98,10 +98,11 @@ class ApiRepository implements Repository {
   }
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query}) async {
+  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) async {
     final params = <String>[
       if (categoryId != null) 'category=$categoryId',
       if (query != null && query.isNotEmpty) 'q=${Uri.encodeQueryComponent(query)}',
+      ...filter.queryParams,
     ];
     final data = (await _send('GET', '/products${params.isEmpty ? '' : '?${params.join('&')}'}'))['data'] as List;
 
