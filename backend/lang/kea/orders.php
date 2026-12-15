@@ -21,4 +21,6 @@ return [
     'placed_orange_money' => 'Ingomenda rejistadu! Konfirma pagamentu Orange Money na bu telefoni.',
     'sms_placed_paid' => 'Kumpra: no risibi pagamentu Orange Money. Ingomenda :reference di :total XOF konfirmadu. Obrigadu!',
     'payment_pending' => 'Es ingomenda inda sta na spera di pagamentu Orange Money.',
+    'sms_seller_low_stock' => 'Kumpra: stock sta pikinu pa :product, ta fika :stock. Atualiza stock na bu área di bindidur.',
+    'sms_seller_out_of_stock' => 'Kumpra: :product kaba. Atualiza stock na bu área di bindidur.',
 ];

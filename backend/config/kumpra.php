@@ -45,6 +45,8 @@ return [
         // moyens de paiement proposés au client (séparés par des virgules)
         'payment_methods' => array_values(array_filter(explode(',', (string) env('PAYMENT_METHODS', 'cash_on_delivery,orange_money')))),
         'max_quantity_per_item' => 20,
+        // le vendeur est prévenu quand une vente laisse ce stock ou moins sur une variante (-1 : jamais, sauf rupture)
+        'low_stock_threshold' => (int) env('LOW_STOCK_THRESHOLD', 2),
     ],
 
     'payments' => [

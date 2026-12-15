@@ -93,9 +93,12 @@ class OrangeMoneyTest extends TestCase
         $this->assertNotNull($payment->paid_at);
         $this->assertStringStartsWith('SIM', $payment->provider_payload['txnid']);
 
-        $this->assertCount(2, $this->sent);
+        // client, vendeur, puis alerte de stock bas (3 → 1) envoyée seulement une fois la vente payée
+        $this->assertCount(3, $this->sent);
         $this->assertStringContainsString('Orange Money', $this->sent[0]['message']);
         $this->assertSame($this->shop->phone, $this->sent[1]['phone']);
+        $this->assertSame($this->shop->phone, $this->sent[2]['phone']);
+        $this->assertStringContainsString('restam 1', $this->sent[2]['message']);
 
         $this->getJson('/api/v1/orders/'.$order['reference'])
             ->assertJsonPath('data.payment.status', 'paid')
@@ -103,7 +106,7 @@ class OrangeMoneyTest extends TestCase
 
         // une notification répétée ne renvoie pas les SMS
         $this->postJson('/api/v1/payments/orange-money/notify', ['notif_token' => $payment->provider_payload['notif_token'], 'status' => 'SUCCESS'])->assertOk();
-        $this->assertCount(2, $this->sent);
+        $this->assertCount(3, $this->sent);
     }
 
     public function test_a_forged_notification_does_not_mark_the_order_paid(): void

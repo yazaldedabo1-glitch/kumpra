@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\CheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -139,6 +140,47 @@ class CheckoutTest extends TestCase
         // SMS au client + un SMS par vendeur
         $this->assertCount(3, $this->sent);
         $this->assertStringContainsString('24 000 XOF', $this->sent[0]['message']);
+    }
+
+    public function test_seller_is_warned_once_when_stock_runs_low_then_out(): void
+    {
+        $variant = $this->variant(5000, 4);
+        $variant->update(['attributes' => ['color' => 'Preto']]);
+        $shopPhone = $variant->product->shop->phone;
+        $sellerMessages = fn () => collect($this->sent)->where('phone', $shopPhone)->pluck('message')->values();
+
+        // 4 → 3 : au-dessus du seuil (2), pas d'alerte
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->checkout()->assertCreated();
+        $this->assertCount(1, $sellerMessages()); // seulement « nouvelle commande »
+
+        // 3 → 2 : passage du seuil
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->checkout()->assertCreated();
+        $this->assertCount(3, $sellerMessages());
+        $this->assertStringContainsString('stock baixo para '.$variant->product->name.' (Preto), restam 2', $sellerMessages()[2]);
+
+        // 2 → 1 : déjà prévenu, pas de nouvelle alerte
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->checkout()->assertCreated();
+        $this->assertCount(4, $sellerMessages());
+
+        // 1 → 0 : rupture
+        $this->postJson('/api/v1/cart/items', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->checkout()->assertCreated();
+        $this->assertCount(6, $sellerMessages());
+        $this->assertStringContainsString('esgotou', $sellerMessages()[5]);
+    }
+
+    public function test_low_stock_threshold_crossing(): void
+    {
+        $this->assertFalse(CheckoutService::crossesLowStock(10, 5));
+        $this->assertTrue(CheckoutService::crossesLowStock(5, 2));
+        $this->assertFalse(CheckoutService::crossesLowStock(2, 1));
+        $this->assertTrue(CheckoutService::crossesLowStock(1, 0));
+        config(['kumpra.orders.low_stock_threshold' => -1]);
+        $this->assertFalse(CheckoutService::crossesLowStock(5, 1));
+        $this->assertTrue(CheckoutService::crossesLowStock(1, 0));
     }
 
     public function test_order_items_give_product_slug_to_order_again(): void

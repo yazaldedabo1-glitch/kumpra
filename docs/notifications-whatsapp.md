@@ -28,6 +28,6 @@ Si un client n'a pas WhatsApp, si un modèle manque ou si Meta refuse l'envoi, l
 | `kumpra_entrega_feita` | 1 référence | Encomenda {{1}} entregue. Obrigado pela confiança! |
 | `kumpra_entrega_falhada` | 1 référence | Não conseguimos entregar a encomenda {{1}}. Vamos contactá-lo para uma nova entrega. |
 
-Les messages aux vendeurs sur leur boutique (validée, refusée, suspendue) restent en SMS : ils sont rares.
+Les messages aux vendeurs sur leur boutique (validée, refusée, suspendue) et les alertes de stock bas (seuil `LOW_STOCK_THRESHOLD`, 2 par défaut, puis rupture) restent en SMS : ils sont rares.
 
 La correspondance clé de message → modèle est dans `backend/config/services.php` (`whatsapp.templates`).
