@@ -20,9 +20,13 @@ class OrderController extends Controller
     {
         $shop = $this->shop($request);
 
-        return Order::whereHas('items', fn ($q) => $q->where('shop_id', $shop->id))
+        // ?to_handle=1 : seulement les commandes où le vendeur a encore à confirmer ou préparer, les plus anciennes d'abord
+        $toHandle = $request->boolean('to_handle');
+
+        return Order::whereHas('items', fn ($q) => $q->where('shop_id', $shop->id)
+            ->when($toHandle, fn ($q) => $q->whereIn('status', [OrderItemStatus::Pending, OrderItemStatus::Confirmed])))
             ->with(['items' => fn ($q) => $q->where('shop_id', $shop->id)])
-            ->latest('id')
+            ->when($toHandle, fn ($q) => $q->oldest('id'), fn ($q) => $q->latest('id'))
             ->paginate(20)
             ->through(fn (Order $order) => [
                 'reference' => $order->reference,
