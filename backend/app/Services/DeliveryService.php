@@ -74,6 +74,7 @@ class DeliveryService
             if (! $delivery || $delivery->status === DeliveryStatus::Failed) {
                 $delivery = $order->deliveries()->create([
                     'cash_to_collect' => $order->payment_method === PaymentMethod::CashOnDelivery ? $order->total : 0,
+                    'delivery_code' => self::newCode(),
                 ]);
             } elseif (! in_array($delivery->status, [DeliveryStatus::Pending, DeliveryStatus::Assigned], true)) {
                 $this->invalid($order);
@@ -109,27 +110,39 @@ class DeliveryService
             ]);
         });
 
+        // course créée avant les codes de remise : on en donne un maintenant
+        if ($delivery->delivery_code === null) {
+            $delivery->update(['delivery_code' => self::newCode()]);
+        }
+
         $this->notify($delivery->order->customer, 'delivery.sms_on_the_way', [
             'reference' => $delivery->order->reference,
             'courier' => $delivery->courier->name ?? '',
             'phone' => $delivery->courier->phone,
+            'code' => $delivery->delivery_code,
         ]);
 
         return $delivery;
     }
 
-    /** Livraison faite ; le livreur déclare le cash reçu (comparé au montant attendu lors du rapprochement). */
-    public function deliver(Delivery $delivery, int $cashCollected, ?CarbonInterface $at = null): Delivery
+    /**
+     * Livraison faite ; le livreur déclare le cash reçu (comparé au montant attendu lors du rapprochement)
+     * et le code donné par le client. Un code faux ou absent ne bloque pas la livraison (l'app peut
+     * l'envoyer plus tard, hors ligne) : il est signalé à l'admin.
+     */
+    public function deliver(Delivery $delivery, int $cashCollected, ?CarbonInterface $at = null, ?string $code = null): Delivery
     {
         $this->ensureStatus($delivery, [DeliveryStatus::PickedUp]);
         $at = $this->clampTime($at, $delivery->picked_up_at ?? $delivery->assigned_at);
+        $code = $code === null ? '' : preg_replace('/\D/', '', $code);
 
-        DB::transaction(function () use ($delivery, $cashCollected, $at) {
+        DB::transaction(function () use ($delivery, $cashCollected, $at, $code) {
             $order = $delivery->order;
             $delivery->update([
                 'status' => DeliveryStatus::Delivered,
                 'delivered_at' => $at,
                 'cash_collected' => $cashCollected,
+                'code_confirmed' => $code === '' || $delivery->delivery_code === null ? null : hash_equals($delivery->delivery_code, $code),
             ]);
             $order->items()->where('status', '!=', OrderItemStatus::Cancelled)->update(['status' => OrderItemStatus::Delivered]);
             $order->update(['status' => OrderStatus::Delivered]);
@@ -176,6 +189,12 @@ class DeliveryService
     }
 
     /** @param  array<int, DeliveryStatus>  $allowed */
+    /** Code de remise à 4 chiffres (0000 à 9999). */
+    public static function newCode(): string
+    {
+        return str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+    }
+
     private function ensureStatus(Delivery $delivery, array $allowed): void
     {
         if (! in_array($delivery->status, $allowed, true)) {

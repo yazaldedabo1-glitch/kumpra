@@ -76,7 +76,11 @@ class Delivery {
     this.failureReason,
     this.assignedAt,
     this.deliveredAt,
+    this.codeConfirmed,
   });
+
+  /// Preuve de remise : true code du client juste, false code faux, null livrée sans code (ou pas encore).
+  final bool? codeConfirmed;
 
   final int id;
   final DeliveryStatus status;
@@ -117,6 +121,7 @@ class Delivery {
         failureReason: failureReason ?? this.failureReason,
         assignedAt: assignedAt,
         deliveredAt: deliveredAt ?? this.deliveredAt,
+        codeConfirmed: codeConfirmed,
       );
 
   /// Même forme que DeliveryResource : relu par [Delivery.fromJson] (cache du téléphone).
@@ -144,6 +149,7 @@ class Delivery {
         'failure_reason': failureReason,
         'assigned_at': assignedAt?.toIso8601String(),
         'delivered_at': deliveredAt?.toIso8601String(),
+        'code_confirmed': codeConfirmed,
       };
 
   int get itemCount => pickups.fold(0, (sum, p) => sum + p.items.fold(0, (s, i) => s + i.quantity));
@@ -170,6 +176,7 @@ class Delivery {
       failureReason: json['failure_reason'] as String?,
       assignedAt: DateTime.tryParse(json['assigned_at'] as String? ?? ''),
       deliveredAt: DateTime.tryParse(json['delivered_at'] as String? ?? ''),
+      codeConfirmed: json['code_confirmed'] as bool?,
     );
   }
 }

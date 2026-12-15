@@ -214,7 +214,11 @@ class PlacedOrder {
     this.items = const [],
     this.etaFrom,
     this.etaTo,
+    this.deliveryCode,
   });
+
+  /// Code à 4 chiffres à donner au livreur à la remise du colis (pendant la course seulement).
+  final String? deliveryCode;
 
   /// Arrivée prévue chez le client (fenêtre), absente une fois la commande terminée.
   final DateTime? etaFrom;
@@ -230,6 +234,8 @@ class PlacedOrder {
     List<OrderLine>? items,
     ({DateTime from, DateTime to})? eta,
     bool clearEta = false,
+    String? deliveryCode,
+    bool clearCode = false,
   }) =>
       PlacedOrder(
         reference: reference,
@@ -245,6 +251,7 @@ class PlacedOrder {
         items: items ?? this.items,
         etaFrom: clearEta ? null : (eta?.from ?? etaFrom),
         etaTo: clearEta ? null : (eta?.to ?? etaTo),
+        deliveryCode: clearCode ? null : (deliveryCode ?? this.deliveryCode),
       );
 
   /// Livreur en route (nom, téléphone), seulement pendant la course.
@@ -451,6 +458,7 @@ Map<String, Object?> storedOrderToJson(PlacedOrder o) => {
       'payment_state': o.paymentState?.name,
       'status': o.status,
       'courier': o.courier == null ? null : {'name': o.courier!.name, 'phone': o.courier!.phone},
+      'delivery_code': o.deliveryCode,
       'cancellation_reason': o.cancellationReason,
       'eta_from': o.etaFrom?.toIso8601String(),
       'eta_to': o.etaTo?.toIso8601String(),
@@ -471,6 +479,7 @@ PlacedOrder storedOrderFromJson(Map<String, dynamic> j) {
     paymentState: j['payment_state'] == null ? null : PaymentState.values.byName(j['payment_state'] as String),
     status: j['status'] as String? ?? 'pending',
     courier: courier == null ? null : (name: courier['name'] as String, phone: courier['phone'] as String),
+    deliveryCode: j['delivery_code'] as String?,
     cancellationReason: j['cancellation_reason'] as String?,
     etaFrom: DateTime.tryParse(j['eta_from'] as String? ?? ''),
     etaTo: DateTime.tryParse(j['eta_to'] as String? ?? ''),

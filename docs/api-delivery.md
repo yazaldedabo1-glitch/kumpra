@@ -30,8 +30,14 @@ SMS au client (dans sa langue) : commande confirmée, en route (nom et télépho
 | `GET` | `/api/v1/courier/deliveries` (`?history=1`) | Courses en cours (ou terminées) : client, téléphone, point GPS, repère, lien Google Maps, boutiques où récupérer les articles, cash à encaisser. |
 | `GET` | `/api/v1/courier/cash` | Cash encaissé pas encore remis. |
 | `POST` | `/api/v1/courier/deliveries/{id}/pickup` | Articles récupérés : la commande part en livraison. |
-| `POST` | `/api/v1/courier/deliveries/{id}/deliver` | `{ "cash_collected": 14000 }` : livré ; le paiement passe à `paid`. |
+| `POST` | `/api/v1/courier/deliveries/{id}/deliver` | `{ "cash_collected": 14000, "delivery_code": "0427" }` : livré ; le paiement passe à `paid`. |
 | `POST` | `/api/v1/courier/deliveries/{id}/fail` | `{ "reason": "Cliente ausente" }`. |
+
+**Code de remise (preuve de livraison).** Chaque course a un code à 4 chiffres. Le client le voit dans
+son app (`delivery.code` de sa commande, tant que la course est en cours) et le reçoit dans le SMS « en
+route ». Le livreur ne le voit jamais : il le demande au client et l'envoie avec `deliver`. Un code faux
+ou absent ne bloque pas la livraison (l'action peut partir plus tard, hors ligne) ; le résultat
+`code_confirmed` (`true`, `false`, `null` sans code) est montré à l'admin dans la caisse, pour les litiges.
 
 **Hors ligne.** Sans réseau, l'app livreur garde la course et l'action sur le téléphone, puis l'envoie
 au retour du réseau. `pickup` et `deliver` acceptent alors `occurred_at` (ISO 8601) : l'heure réelle de

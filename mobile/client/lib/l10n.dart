@@ -352,6 +352,12 @@ class S {
     'order_again_done': {'pt': '{n} artigo(s) no carrinho.', 'kea': '{n} kusa na karinhu.', 'fr': '{n} article(s) dans le panier.'},
     'order_again_missing': {'pt': '{n} produto(s) já não disponível(is).', 'kea': '{n} produtu ka ten mas.', 'fr': '{n} produit(s) plus disponible(s).'},
     'order_again_none': {'pt': 'Estes produtos já não estão disponíveis.', 'kea': 'Es produtu ka ten mas.', 'fr': 'Ces produits ne sont plus disponibles.'},
+    'delivery_code': {'pt': 'Código de entrega', 'kea': 'Kodigu di entrega', 'fr': 'Code de livraison'},
+    'delivery_code_hint': {
+      'pt': 'Dê este código ao estafeta só quando receber a encomenda.',
+      'kea': 'Da intregador es kodigu son ora ku bu risibi bu ingomenda.',
+      'fr': 'Donnez ce code au livreur seulement à la remise du colis.',
+    },
     'no_results': {'pt': 'Nenhum produto encontrado.', 'kea': 'Ka atcha nenhun produtu.', 'fr': 'Aucun produit trouvé.'},
   };
 

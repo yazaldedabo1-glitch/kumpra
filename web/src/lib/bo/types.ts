@@ -64,6 +64,8 @@ export interface CourierDetail extends User {
 
 export interface CashDelivery {
   id: number; order_reference: string; cash_to_collect: number; cash_collected: number | null; delivered_at: string | null;
+  /** Preuve de remise : code du client juste (true), faux (false), absent (null). */
+  code_confirmed?: boolean | null;
   courier: { id: number; name: string | null; phone: string } | null; customer: { name: string | null; phone: string };
 }
 

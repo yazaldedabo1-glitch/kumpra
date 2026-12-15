@@ -188,7 +188,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> pickUp(int id) => _apply(repository.pickUp(id));
 
-  Future<void> deliver(int id, int cashCollected) => _apply(repository.deliver(id, cashCollected));
+  Future<void> deliver(int id, int cashCollected, {String? code}) => _apply(repository.deliver(id, cashCollected, code: code));
 
   Future<void> fail(int id, String reason) => _apply(repository.fail(id, reason));
 

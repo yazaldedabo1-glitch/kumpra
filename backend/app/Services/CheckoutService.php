@@ -110,6 +110,7 @@ class CheckoutService
             $order->deliveries()->create([
                 'status' => DeliveryStatus::Pending,
                 'cash_to_collect' => $method === PaymentMethod::CashOnDelivery ? $order->total : 0,
+                'delivery_code' => DeliveryService::newCode(),
             ]);
 
             $cart->items()->delete();

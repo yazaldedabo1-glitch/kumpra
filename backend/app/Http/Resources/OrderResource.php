@@ -81,6 +81,12 @@ class OrderResource extends JsonResource
                     in_array($delivery->status, [DeliveryStatus::Assigned, DeliveryStatus::PickedUp], true) && $delivery->relationLoaded('courier') && $delivery->courier !== null,
                     fn () => ['name' => $delivery->courier->name, 'phone' => $delivery->courier->phone],
                 ),
+                // code de remise, montré au client seul tant que la course est en cours (il le donne au livreur)
+                'code' => $this->when(
+                    $request->is('api/v1/orders*') && in_array($delivery->status, [DeliveryStatus::Assigned, DeliveryStatus::PickedUp], true),
+                    fn () => $delivery->delivery_code,
+                ),
+                'code_confirmed' => $delivery->code_confirmed,
             ]),
             'cancelled_at' => $this->cancelled_at,
             'cancellation_reason' => $this->cancellation_reason,

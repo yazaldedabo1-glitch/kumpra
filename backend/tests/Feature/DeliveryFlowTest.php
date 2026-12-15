@@ -154,6 +154,59 @@ class DeliveryFlowTest extends TestCase
         $this->assertNotNull($response->json('data.delivery.picked_up_at'));
     }
 
+    public function test_delivery_code_proves_the_handover(): void
+    {
+        $order = $this->placeOrder();
+        $this->confirmBySellers($order);
+        $deliveryId = $this->assign($order);
+
+        // le client voit son code ; le livreur et le vendeur, jamais
+        Sanctum::actingAs($this->customer);
+        $code = $this->getJson("/api/v1/orders/{$order->reference}")->json('data.delivery.code');
+        $this->assertMatchesRegularExpression('/^\d{4}$/', $code);
+
+        Sanctum::actingAs($this->courier);
+        $course = $this->getJson("/api/v1/courier/deliveries/{$deliveryId}")->assertOk();
+        $this->assertStringNotContainsString('"'.$code.'"', $course->getContent());
+        $this->assertArrayNotHasKey('delivery_code', $course->json('data'));
+        Sanctum::actingAs($this->shops[0]->owner);
+        $this->assertStringNotContainsString('delivery_code', $this->getJson('/api/v1/seller/orders')->getContent());
+
+        // « en route » : le code part par SMS
+        Sanctum::actingAs($this->courier);
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup")->assertOk();
+        $this->assertStringContainsString($code, end($this->sent)['message']);
+
+        // code juste (espaces tolérés) : remise confirmée, visible par l'admin
+        $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", ['cash_collected' => 14000, 'delivery_code' => substr($code, 0, 2).' '.substr($code, 2)])
+            ->assertOk()
+            ->assertJsonPath('data.code_confirmed', true);
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/v1/admin/deliveries/pending-cash')->assertJsonPath('data.0.code_confirmed', true);
+
+        // livrée : le code n'est plus montré au client
+        Sanctum::actingAs($this->customer);
+        $this->assertNull($this->getJson("/api/v1/orders/{$order->reference}")->json('data.delivery.code'));
+    }
+
+    public function test_wrong_or_missing_code_does_not_block_the_delivery_but_is_flagged(): void
+    {
+        foreach ([['0000x', false], [null, null]] as [$typed, $expected]) {
+            $order = $this->placeOrder();
+            $this->confirmBySellers($order);
+            $deliveryId = $this->assign($order);
+            $delivery = $order->deliveries()->first();
+            $delivery->update(['delivery_code' => '1234']);
+
+            Sanctum::actingAs($this->courier);
+            $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/pickup")->assertOk();
+            $this->postJson("/api/v1/courier/deliveries/{$deliveryId}/deliver", array_filter(['cash_collected' => 14000, 'delivery_code' => $typed], fn ($v) => $v !== null))
+                ->assertOk()
+                ->assertJsonPath('data.status', 'delivered')
+                ->assertJsonPath('data.code_confirmed', $expected);
+        }
+    }
+
     public function test_offline_actions_keep_the_time_they_happened(): void
     {
         $this->travelTo(now()->setTime(9, 0));

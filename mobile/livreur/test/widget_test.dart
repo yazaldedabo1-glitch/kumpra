@@ -147,6 +147,10 @@ void main() {
     expect(confirm().onPressed, isNull);
     await tester.tap(find.byKey(const Key('cash_checked')));
     await tester.pump();
+    // code du client pas encore saisi
+    expect(confirm().onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('delivery_code')), '1234');
+    await tester.pump();
     expect(confirm().onPressed, isNotNull);
     await tester.tap(find.byKey(const Key('confirm_deliver')));
     await tester.pumpAndSettle();
@@ -154,6 +158,7 @@ void main() {
     final d = state.find(1)!;
     expect(d.status, DeliveryStatus.delivered);
     expect(d.cashCollected, 95000);
+    expect(d.codeConfirmed, isTrue);
     expect(state.active.any((x) => x.id == 1), isFalse);
     // 18 000 déjà encaissés hier + 95 000
     expect(state.cash.cashInHand, 113000);
@@ -169,12 +174,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('prepaid')), findsOneWidget);
     expect(find.byKey(const Key('cash')), findsNothing);
+    // client sans code : le livreur le coche, la remise est signalée à l'admin
+    expect(tester.widget<FilledButton>(find.byKey(const Key('confirm_deliver'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('no_code')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('confirm_deliver')));
     await tester.pumpAndSettle();
 
     final d = state.find(2)!;
     expect(d.status, DeliveryStatus.delivered);
     expect(d.cashCollected, 0);
+    expect(d.codeConfirmed, isNull);
   });
 
   testWidgets('échec avec motif libre', (tester) async {

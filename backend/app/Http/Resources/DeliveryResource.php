@@ -42,6 +42,8 @@ class DeliveryResource extends JsonResource
             'notes' => $order->notes,
             'courier' => $this->courier ? ['id' => $this->courier->id, 'name' => $this->courier->name, 'phone' => $this->courier->phone] : null,
             'failure_reason' => $this->failure_reason,
+            // preuve de remise : true code juste, false code faux, null sans code (jamais le code lui-même)
+            'code_confirmed' => $this->code_confirmed,
             'assigned_at' => $this->assigned_at,
             'picked_up_at' => $this->picked_up_at,
             'delivered_at' => $this->delivered_at,

@@ -65,9 +65,14 @@ class DeliveryController extends Controller
     public function deliver(Request $request, Delivery $delivery): DeliveryResource
     {
         $this->authorizeDelivery($request, $delivery);
-        $data = $request->validate(['cash_collected' => ['required', 'integer', 'min:0'], ...self::OCCURRED_AT]);
+        $data = $request->validate([
+            'cash_collected' => ['required', 'integer', 'min:0'],
+            // code donné par le client à la remise (absent : client sans code)
+            'delivery_code' => ['nullable', 'string', 'max:10'],
+            ...self::OCCURRED_AT,
+        ]);
 
-        return new DeliveryResource($this->deliveries->deliver($delivery->load(self::RELATIONS), $data['cash_collected'], $this->occurredAt($data))->fresh(self::RELATIONS));
+        return new DeliveryResource($this->deliveries->deliver($delivery->load(self::RELATIONS), $data['cash_collected'], $this->occurredAt($data), $data['delivery_code'] ?? null)->fresh(self::RELATIONS));
     }
 
     public function fail(Request $request, Delivery $delivery): DeliveryResource

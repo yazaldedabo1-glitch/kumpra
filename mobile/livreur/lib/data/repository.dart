@@ -29,7 +29,8 @@ abstract class CourierRepository {
   /// [at] : heure réelle d'une action faite hors ligne et envoyée plus tard.
   Future<Delivery> pickUp(int id, {DateTime? at});
 
-  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at});
+  /// Remise du colis : cash reçu et [code] donné par le client (null : client sans code).
+  Future<Delivery> deliver(int id, int cashCollected, {DateTime? at, String? code});
 
   Future<Delivery> fail(int id, String reason);
 
