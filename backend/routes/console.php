@@ -2,7 +2,9 @@
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\Ops\DatabaseBackup;
 use App\Services\PaymentService;
+use App\Support\Heartbeat;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -39,3 +41,18 @@ Schedule::command('kumpra:expire-payments')->everyFiveMinutes()->withoutOverlapp
 
 // jetons de connexion expirés (TOKEN_IDLE_DAYS sans utilisation) : effacés chaque nuit
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Sauvegarde de la base : chaque nuit à 3 h (heure de Bissau = UTC), BACKUP_KEEP_DAYS jours gardés
+Artisan::command('kumpra:backup-db', function (DatabaseBackup $backup) {
+    $file = $backup->run();
+    $this->info('Sauvegarde : '.$file.' ('.number_format((is_file($file) ? filesize($file) : 0) / 1024, 0, ',', ' ').' Ko)');
+    $this->info($backup->prune().' ancienne(s) sauvegarde(s) effacée(s).');
+})->purpose('Sauvegarde compressée de la base MySQL');
+
+Schedule::command('kumpra:backup-db')->dailyAt('03:00')->withoutOverlapping();
+
+// battement lu par /api/v1/health : montre que le cron du serveur fait bien tourner le planificateur
+Schedule::call(fn () => Heartbeat::beat())->name('heartbeat')->everyMinute();
+
+// file d'attente : traitée par le cron (pas de processus permanent sur un hébergement mutualisé)
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()->when(fn () => config('queue.default') !== 'sync');

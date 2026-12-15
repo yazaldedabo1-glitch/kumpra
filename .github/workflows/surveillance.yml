@@ -1,0 +1,76 @@
+name: Surveillance (API et site)
+
+# Toutes les 15 minutes, vérifie que l'API, sa base, son planificateur et le site répondent.
+# En cas de panne : une issue « [Surveillance] » est ouverte et assignée au propriétaire du dépôt
+# (GitHub prévient par e-mail et dans l'app mobile GitHub). Au retour à la normale : elle est fermée.
+# Adresses réglables dans Settings > Secrets and variables > Actions > Variables.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: surveillance
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_HEALTH_URL: ${{ vars.MONITOR_API_URL || 'http://api.kumpra.ipdozepedras.com/api/v1/health' }}
+      SITE_URL: ${{ vars.MONITOR_SITE_URL || 'http://kumpra.ipdozepedras.com/pt' }}
+      GH_TOKEN: ${{ github.token }}
+      TITLE: '[Surveillance] Kumpra ne répond pas correctement'
+    steps:
+      - name: Vérifier l'API et le site (3 essais espacés)
+        id: check
+        run: |
+          problems=""
+          for attempt in 1 2 3; do
+            problems=""
+            body=$(curl -sS -m 20 -w '\n%{http_code}' "$API_HEALTH_URL" 2>&1) || true
+            code=$(printf '%s' "$body" | tail -n1)
+            json=$(printf '%s' "$body" | sed '$d')
+            if [ "$code" != "200" ]; then
+              problems="$problems- API : code HTTP $code ($API_HEALTH_URL)\n"
+            else
+              db=$(printf '%s' "$json" | jq -r '.database // "?"' 2>/dev/null || echo '?')
+              sched=$(printf '%s' "$json" | jq -r '.scheduler // "?"' 2>/dev/null || echo '?')
+              [ "$db" = "ok" ] || problems="$problems- API : base de données « $db »\n"
+              [ "$sched" = "ok" ] || problems="$problems- API : tâches planifiées « $sched » (cron du serveur arrêté ?)\n"
+            fi
+            site=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "$SITE_URL" 2>/dev/null) || site="000"
+            [ "$site" = "200" ] || problems="$problems- Site : code HTTP $site ($SITE_URL)\n"
+            [ -z "$problems" ] && break
+            [ "$attempt" -lt 3 ] && sleep 60
+          done
+          printf 'problems<<EOF\n%b\nEOF\n' "$problems" >> "$GITHUB_OUTPUT"
+          printf '%b' "${problems:-Tout répond.\n}"
+
+      - name: Ouvrir ou fermer l'alerte
+        env:
+          PROBLEMS: ${{ steps.check.outputs.problems }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          now=$(TZ=Africa/Bissau date '+%d/%m/%Y %H:%M')
+          if [ -n "$(printf '%s' "$PROBLEMS" | tr -d '[:space:]')" ]; then
+            if [ -z "$open" ]; then
+              printf 'Panne détectée le %s (heure de Bissau), après 3 essais à une minute d'"'"'intervalle :\n\n%s\n\nCette issue se fermera toute seule quand tout répondra de nouveau. Marche à suivre : docs/exploitation.md.\n' "$now" "$PROBLEMS" > body.md
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -F body=@body.md -f "assignees[]=$OWNER" >/dev/null
+              echo "Alerte ouverte."
+            else
+              echo "Alerte #$open déjà ouverte."
+            fi
+            exit 1
+          elif [ -n "$open" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Tout répond de nouveau ($now, heure de Bissau)." >/dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null
+            echo "Alerte #$open fermée."
+          fi
