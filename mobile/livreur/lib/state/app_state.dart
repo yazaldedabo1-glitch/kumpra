@@ -7,6 +7,7 @@ import '../data/local_store.dart';
 import '../data/offline_repository.dart';
 import '../data/repository.dart';
 import '../l10n.dart';
+import '../theme.dart';
 import '../models.dart';
 import '../push/push_service.dart';
 
@@ -21,6 +22,7 @@ class AppState extends ChangeNotifier {
       });
     }
     locale = this.store.read('locale') ?? 'pt';
+    K.use(this.store.read('theme'));
     _restoreSession();
     _offlineRepo?.offline.addListener(notifyListeners);
     _offlineRepo?.pending.addListener(notifyListeners);
@@ -114,6 +116,15 @@ class AppState extends ChangeNotifier {
   S get s => S(locale);
   bool get signedIn => courier != null;
   int get cashToCollectToday => active.fold(0, (sum, d) => sum + d.cashToCollect);
+
+  /// Thème choisi avec le bouton palette (voir kThemes dans theme.dart), gardé sur le téléphone.
+  String get theme => K.palette.id;
+
+  void setTheme(String id) {
+    K.use(id);
+    unawaited(store.write('theme', theme));
+    notifyListeners();
+  }
 
   void setLocale(String value) {
     locale = value;

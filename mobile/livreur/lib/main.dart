@@ -36,15 +36,42 @@ Future<void> main() async {
   ));
 }
 
-class CourierApp extends StatelessWidget {
+class CourierApp extends StatefulWidget {
   const CourierApp({super.key, required this.state});
 
   final AppState state;
 
   @override
+  State<CourierApp> createState() => _CourierAppState();
+}
+
+class _CourierAppState extends State<CourierApp> {
+  late String _theme;
+
+  @override
+  void initState() {
+    super.initState();
+    _theme = widget.state.theme;
+    widget.state.addListener(_onState);
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onState);
+    super.dispose();
+  }
+
+  /// Thème changé : nouveau ThemeData, et tout l'arbre redessiné avec les couleurs de K.
+  void _onState() {
+    if (widget.state.theme == _theme) return;
+    setState(() => _theme = widget.state.theme);
+    rebuildAll(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AppScope(
-      state: state,
+      state: widget.state,
       child: MaterialApp(
         title: 'Kumpra Estafeta',
         debugShowCheckedModeBanner: false,
@@ -83,16 +110,16 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        backgroundColor: Colors.white,
+        backgroundColor: K.surface,
         indicatorColor: K.verdeClaro,
         height: 64,
         destinations: [
           NavigationDestination(
-            icon: Badge(isLabelVisible: app.active.isNotEmpty, label: Text('${app.active.length}'), backgroundColor: K.caju, textColor: K.noite, child: const Icon(Icons.two_wheeler)),
+            icon: Badge(isLabelVisible: app.active.isNotEmpty, label: Text('${app.active.length}'), backgroundColor: K.caju, textColor: K.onAccent, child: const Icon(Icons.two_wheeler)),
             label: s.t('tab_route'),
           ),
           NavigationDestination(icon: const Icon(Icons.history), label: s.t('tab_history')),
-          NavigationDestination(icon: const Icon(Icons.payments_outlined), selectedIcon: const Icon(Icons.payments, color: K.verde), label: s.t('tab_cash')),
+          NavigationDestination(icon: const Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments, color: K.verde), label: s.t('tab_cash')),
         ],
       ),
     );

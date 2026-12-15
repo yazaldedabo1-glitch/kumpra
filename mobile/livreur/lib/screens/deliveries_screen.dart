@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/theme_button.dart';
 import 'delivery_screen.dart';
 
 /// Courses du jour (en cours) ou historique.
@@ -25,8 +26,9 @@ class DeliveriesScreen extends StatelessWidget {
             : Row(children: [
                 const KumpraLogo(height: 22),
                 const SizedBox(width: 8),
-                Text(s.t('courier_app'), style: const TextStyle(color: K.caju, fontWeight: FontWeight.w700)),
+                Text(s.t('courier_app'), style: TextStyle(color: K.caju, fontWeight: FontWeight.w700)),
               ]),
+        actions: const [ThemeButton()],
       ),
       body: RefreshIndicator(
         color: K.verde,
@@ -59,7 +61,7 @@ class DeliveriesScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: K.gap),
                 child: KCard(
                   child: Row(children: [
-                    const Icon(Icons.wifi_off, color: K.terra),
+                    Icon(Icons.wifi_off, color: K.terra),
                     const SizedBox(width: 10),
                     Expanded(child: Text(s.error(app.error!))),
                     TextButton(onPressed: app.refresh, child: Text(s.t('retry'))),
@@ -73,7 +75,7 @@ class DeliveriesScreen extends StatelessWidget {
                 child: Column(children: [
                   Icon(history ? Icons.history : Icons.two_wheeler, size: 48, color: K.linha),
                   const SizedBox(height: 10),
-                  Text(s.t(history ? 'no_history' : 'no_deliveries'), textAlign: TextAlign.center, style: const TextStyle(color: K.cinza)),
+                  Text(s.t(history ? 'no_history' : 'no_deliveries'), textAlign: TextAlign.center, style: TextStyle(color: K.cinza)),
                 ]),
               ),
             for (final d in rows) Padding(padding: const EdgeInsets.only(bottom: K.gap), child: DeliveryCard(delivery: d)),
@@ -133,7 +135,7 @@ class _Summary extends StatelessWidget {
   }
 
   Widget _figure(String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: const TextStyle(color: K.caju, fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(value, style: TextStyle(color: K.caju, fontSize: 22, fontWeight: FontWeight.w800)),
         Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
       ]);
 }
@@ -157,22 +159,22 @@ class DeliveryCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.place, color: K.terra, size: 20),
+          Icon(Icons.place, color: K.terra, size: 20),
           const SizedBox(width: 6),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(d.neighborhood, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(d.landmark, style: const TextStyle(color: K.cinza)),
+              Text(d.landmark, style: TextStyle(color: K.cinza)),
             ]),
           ),
         ]),
-        const Divider(height: 22, color: K.linha),
+        Divider(height: 22, color: K.linha),
         Row(children: [
-          const Icon(Icons.storefront_outlined, size: 18, color: K.cinza),
+          Icon(Icons.storefront_outlined, size: 18, color: K.cinza),
           const SizedBox(width: 4),
           Expanded(
             child: Text('${s.count(d.pickups.length, 'shop', 'shops')} · ${s.count(d.itemCount, 'item', 'items')}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: K.cinza, fontSize: 13)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: K.cinza, fontSize: 13)),
           ),
           const SizedBox(width: 8),
           if (d.status.active)
@@ -182,7 +184,7 @@ class DeliveryCard extends StatelessWidget {
             Text('${s.t('collected')} ${fcfa(d.cashCollected!)}', style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
         if (d.status == DeliveryStatus.failed && d.failureReason != null)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text(d.failureReason!, style: const TextStyle(color: K.terra, fontSize: 13))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(d.failureReason!, style: TextStyle(color: K.terra, fontSize: 13))),
       ]),
     );
   }

@@ -4,6 +4,7 @@ import '../l10n.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/theme_button.dart';
 
 /// Cash encaissé à remettre à Kumpra, langue, déconnexion.
 class CashScreen extends StatelessWidget {
@@ -15,7 +16,7 @@ class CashScreen extends StatelessWidget {
     final s = app.s;
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('tab_cash'))),
+      appBar: AppBar(title: Text(s.t('tab_cash')), actions: const [ThemeButton()]),
       body: RefreshIndicator(
         color: K.verde,
         onRefresh: app.refresh,
@@ -29,7 +30,7 @@ class CashScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.t('cash_in_hand'), style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 6),
-                Text(fcfa(app.cash.cashInHand), key: const Key('cash_in_hand'), style: const TextStyle(color: K.caju, fontSize: 32, fontWeight: FontWeight.w800)),
+                Text(fcfa(app.cash.cashInHand), key: const Key('cash_in_hand'), style: TextStyle(color: K.caju, fontSize: 32, fontWeight: FontWeight.w800)),
                 Text(s.count(app.cash.deliveries, 'deliveries_unreconciled_one', 'deliveries_unreconciled'), style: const TextStyle(color: Colors.white)),
                 const SizedBox(height: 12),
                 Text(s.t('cash_hand_note'), style: const TextStyle(color: Colors.white, fontSize: 13)),
@@ -45,7 +46,7 @@ class CashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (app.courier != null)
-              Text('${app.courier!.name} · ${displayPhone(app.courier!.phone)}', textAlign: TextAlign.center, style: const TextStyle(color: K.cinza)),
+              Text('${app.courier!.name} · ${displayPhone(app.courier!.phone)}', textAlign: TextAlign.center, style: TextStyle(color: K.cinza)),
             const SizedBox(height: 8),
             if (app.courier != null)
               TextButton.icon(
@@ -74,7 +75,7 @@ class CashScreen extends StatelessWidget {
             if (app.demo)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: Text(s.t('demo_mode'), textAlign: TextAlign.center, style: const TextStyle(color: K.cinza, fontSize: 12)),
+                child: Text(s.t('demo_mode'), textAlign: TextAlign.center, style: TextStyle(color: K.cinza, fontSize: 12)),
               ),
           ],
         ),
@@ -152,7 +153,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(_error!, key: const Key('password_error'), style: const TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
+              child: Text(_error!, key: const Key('password_error'), style: TextStyle(color: K.terra, fontWeight: FontWeight.w600)),
             ),
         ]),
       ),
