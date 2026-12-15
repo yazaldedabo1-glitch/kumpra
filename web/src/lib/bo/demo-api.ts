@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDay, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -743,6 +743,34 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     const o = orders.find((x) => x.delivery?.id === Number(r![1])) ?? fail(404, 'Entrega não encontrada.');
     o.delivery!.reconciled = true;
     return { data: { id: o.delivery!.id } };
+  }
+
+  if (route === '/admin/cash/daily' && method === 'GET') {
+    const to = params.get('to') ?? new Date().toISOString().slice(0, 10);
+    const from = params.get('from') ?? new Date(Date.parse(to) - 13 * 864e5).toISOString().slice(0, 10);
+    const rows = new Map<string, CashDay>();
+    for (const o of orders) {
+      const d = o.delivery;
+      if (d?.status !== 'delivered' || !d.delivered_at) continue;
+      const day = d.delivered_at.slice(0, 10);
+      if (day < from || day > to) continue;
+      const courier = users.find((u) => u.id === d.courier_id);
+      const key = `${day}-${d.courier_id}`;
+      const r = rows.get(key) ?? { day, courier: courier ? { id: courier.id, name: courier.name, phone: courier.phone } : null, deliveries: 0, expected: 0, collected: 0, difference: 0, pending_deliveries: 0, pending_amount: 0 };
+      const expected = adminOrder(o).total;
+      r.deliveries++; r.expected += expected; r.collected += d.cash_collected ?? 0; r.difference = r.collected - r.expected;
+      if (!d.reconciled) { r.pending_deliveries++; r.pending_amount += d.cash_collected ?? 0; }
+      rows.set(key, r);
+    }
+    return { from, to, data: [...rows.values()].sort((a, b) => b.day.localeCompare(a.day)) };
+  }
+  if (route === '/admin/cash/reconcile-day' && method === 'POST') {
+    let n = 0;
+    for (const o of orders) {
+      const d = o.delivery;
+      if (d?.status === 'delivered' && !d.reconciled && d.courier_id === Number(body.courier_id) && d.delivered_at?.slice(0, 10) === body.day) { d.reconciled = true; n++; }
+    }
+    return { reconciled: n };
   }
 
   fail(404, `Rota de demonstração inexistente: ${method} ${route}`);

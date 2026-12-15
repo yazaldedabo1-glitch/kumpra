@@ -67,6 +67,12 @@ export interface CourierDetail extends User {
     reconciled_at: string | null; failure_reason: string | null; at: string | null }[];
 }
 
+/** Rapprochement du cash : une ligne par livreur et par jour (GET /admin/cash/daily). */
+export interface CashDay {
+  day: string; courier: { id: number; name: string | null; phone: string } | null;
+  deliveries: number; expected: number; collected: number; difference: number; pending_deliveries: number; pending_amount: number;
+}
+
 export interface CashDelivery {
   id: number; order_reference: string; cash_to_collect: number; cash_collected: number | null; delivered_at: string | null;
   /** Preuve de remise : code du client juste (true), faux (false), absent (null). */

@@ -232,3 +232,8 @@ input[type=file] { padding: 8px; }
 .bo-section { margin: 4px 0 20px; }
 .bo-card.today { border-left: 4px solid var(--caju); }
 .bo-warn { color: var(--caju-ink); }
+.bo-inline-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; font-size: 14px; }
+.bo-inline-form input { margin-left: 4px; }
+.bo-neg { color: var(--terra); }
+.bo-table tr.bo-row-alert td { background: var(--err-bg); }
+.bo-table tfoot th { background: var(--surface-2); color: var(--noite); }
