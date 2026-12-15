@@ -25,6 +25,11 @@ export interface SellerProduct {
   favorites_count?: number;
 }
 
+export interface RestockLine {
+  variant_id: number; product_id: number; product_name: string; product_status: ProductStatus;
+  attributes: Record<string, string> | null; stock: number; sold_30d: number;
+}
+
 export interface SellerOrderItem { id: number; product_name: string; variant_attributes: Record<string, string> | null; unit_price: number; quantity: number; line_total: number; status: ItemStatus }
 export interface SellerOrder {
   reference: string; status: OrderStatus; payment_method: string; delivery_neighborhood: string;

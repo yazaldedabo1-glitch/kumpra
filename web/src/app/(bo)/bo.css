@@ -229,3 +229,6 @@ input[type=file] { padding: 8px; }
 .bo-top h1 { min-width: 0; }
 .bo-login { position: relative; }
 .bo-login-theme { position: absolute; top: 16px; right: 16px; }
+.bo-section { margin: 4px 0 20px; }
+.bo-card.today { border-left: 4px solid var(--caju); }
+.bo-warn { color: var(--caju-ink); }

@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\PayoutController as SellerPayoutController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
 use App\Http\Controllers\Api\V1\Seller\ProductImageController;
+use App\Http\Controllers\Api\V1\Seller\RestockController as SellerRestockController;
 use App\Http\Controllers\Api\V1\SellerShopController;
 use App\Support\Heartbeat;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,7 @@ Route::prefix('v1')->group(function () {
             Route::apiResource('products', SellerProductController::class);
             Route::post('/products/{product}/promotion', [SellerProductController::class, 'promote']);
             Route::delete('/products/{product}/promotion', [SellerProductController::class, 'unpromote']);
+            Route::get('/restock', SellerRestockController::class);
             Route::get('/orders', [SellerOrderController::class, 'index']);
             Route::get('/payouts', [SellerPayoutController::class, 'index']);
             Route::post('/orders/{order}/confirm', [SellerOrderController::class, 'confirm']);

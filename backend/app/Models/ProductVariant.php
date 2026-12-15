@@ -38,6 +38,11 @@ class ProductVariant extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class);
