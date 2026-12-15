@@ -95,13 +95,14 @@ class OfflineRepository implements Repository {
       );
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query}) {
+  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) {
     final q = query?.trim() ?? '';
     final key = 'c${categoryId ?? 0}';
     return _read(
-      () => inner.products(categoryId: categoryId, query: query),
+      () => inner.products(categoryId: categoryId, query: query, filter: filter),
       (list) {
-        if (q.isNotEmpty) return; // les recherches ne sont pas gardées : on cherche dans les listes connues
+        // les recherches et listes filtrées ne sont pas gardées : on les refait sur les listes connues
+        if (q.isNotEmpty || !filter.isDefault) return;
         final catalog = _catalog();
         final lists = Map<String, dynamic>.from(catalog['products'] as Map? ?? {})..remove(key);
         lists[key] = [for (final p in list) productToJson(p)];
@@ -122,17 +123,17 @@ class OfflineRepository implements Repository {
           }
         }
         if (q.isEmpty && lists[key] == null && categoryId != null) {
-          return known.values.where((p) => p.categoryId == categoryId).toList();
+          return filter.apply(known.values.where((p) => p.categoryId == categoryId).toList());
         }
         if (q.isEmpty) {
           final own = lists[key] as List?;
-          return own == null ? known.values.toList() : [for (final raw in own) known[(raw as Map)['id']]!];
+          return filter.apply(own == null ? known.values.toList() : [for (final raw in own) known[(raw as Map)['id']]!]);
         }
         final words = foldText(q).split(' ').where((w) => w.isNotEmpty);
-        return known.values
+        return filter.apply(known.values
             .where((p) => categoryId == null || p.categoryId == categoryId)
             .where((p) => words.every(foldText('${p.name} ${p.description} ${p.shop.name}').contains))
-            .toList();
+            .toList());
       },
     );
   }

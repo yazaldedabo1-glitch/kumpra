@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/theme_button.dart';
 import '../widgets/common.dart';
+import '../widgets/filter_bar.dart';
 import '../widgets/promo_carousel.dart';
 import 'categories_screen.dart';
 import 'favorites_screen.dart';
@@ -30,6 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Product> _products = [];
   List<PromoBanner> _banners = [];
   String _query = '';
+
+  /// Tri et filtres des résultats de recherche (remis à zéro à chaque nouvelle recherche).
+  ProductFilter _filter = const ProductFilter();
 
   /// Filtre du bloc « Mais vendidos » (null : Todos).
   int? _bestCategory;
@@ -56,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadBanners(repo);
     try {
       // accueil : un seul appel pour les plus vendus, regroupés ensuite par catégorie ; recherche : résultats
-      final results = await Future.wait([repo.categories(), _query.isEmpty ? repo.bestSellers() : repo.products(query: _query)]);
+      final results = await Future.wait([repo.categories(), _query.isEmpty ? repo.bestSellers() : repo.products(query: _query, filter: _filter)]);
       if (!mounted) return;
       setState(() {
         _categories = results[0] as List<Category>;
@@ -95,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'search':
         _search.text = value;
         _query = value;
+        _filter = const ProductFilter();
         _load();
       case 'category':
         final all = [for (final c in _categories) ...[c, ...c.children]];
@@ -263,6 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller: _search,
                 onSubmitted: (value) {
                   _query = value.trim();
+                  _filter = const ProductFilter();
                   _load();
                 },
                 textInputAction: TextInputAction.search,
@@ -361,7 +367,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
+                  FilterBar(
+                    filter: _filter,
+                    onChanged: (filter) {
+                      setState(() => _filter = filter);
+                      _load();
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   if (_products.isEmpty)
                     Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.t('no_results'), style: TextStyle(color: K.cinza)))),
                   _grid(context, _products),

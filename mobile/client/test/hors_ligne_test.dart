@@ -19,7 +19,7 @@ class _Flaky extends DemoRepository {
   Future<List<Category>> categories() => _net(super.categories);
 
   @override
-  Future<List<Product>> products({int? categoryId, String? query}) => _net(() => super.products(categoryId: categoryId, query: query));
+  Future<List<Product>> products({int? categoryId, String? query, ProductFilter filter = const ProductFilter()}) => _net(() => super.products(categoryId: categoryId, query: query, filter: filter));
 
   @override
   Future<List<Product>> bestSellers() => _net(super.bestSellers);

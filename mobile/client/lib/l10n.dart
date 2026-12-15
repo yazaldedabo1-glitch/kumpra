@@ -336,6 +336,17 @@ class S {
     'simulate_offline': {'pt': 'Simular sem rede', 'kea': 'Simula sin rede', 'fr': 'Simuler sans réseau'},
     'my_orders': {'pt': 'As minhas encomendas', 'kea': 'Nha ingomendas', 'fr': 'Mes commandes'},
     'no_orders': {'pt': 'Ainda não fez encomendas.', 'kea': 'Bu inda ka fasi ingomenda.', 'fr': 'Aucune commande pour l\'instant.'},
+    'sort_label': {'pt': 'Ordenar', 'kea': 'Ordena', 'fr': 'Trier'},
+    'sort_newest': {'pt': 'Mais recentes', 'kea': 'Mas novu', 'fr': 'Plus récents'},
+    'sort_price_asc': {'pt': 'Preço mais baixo', 'kea': 'Presu mas baxu', 'fr': 'Prix croissant'},
+    'sort_price_desc': {'pt': 'Preço mais alto', 'kea': 'Presu mas altu', 'fr': 'Prix décroissant'},
+    'sort_best_selling': {'pt': 'Mais vendidos', 'kea': 'Mas bendidu', 'fr': 'Meilleures ventes'},
+    'filters': {'pt': 'Filtros', 'kea': 'Filtru', 'fr': 'Filtres'},
+    'price_min': {'pt': 'Preço mínimo (FCFA)', 'kea': 'Presu mínimu (FCFA)', 'fr': 'Prix minimum (FCFA)'},
+    'price_max': {'pt': 'Preço máximo (FCFA)', 'kea': 'Presu máximu (FCFA)', 'fr': 'Prix maximum (FCFA)'},
+    'in_stock_only': {'pt': 'Só produtos em stock', 'kea': 'Son produtu ku ten', 'fr': 'Seulement en stock'},
+    'filters_apply': {'pt': 'Ver produtos', 'kea': 'Odja produtu', 'fr': 'Voir les produits'},
+    'filters_clear': {'pt': 'Limpar', 'kea': 'Limpa', 'fr': 'Effacer'},
     'no_results': {'pt': 'Nenhum produto encontrado.', 'kea': 'Ka atcha nenhun produtu.', 'fr': 'Aucun produit trouvé.'},
   };
 
