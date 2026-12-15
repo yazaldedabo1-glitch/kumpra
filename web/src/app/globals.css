@@ -156,6 +156,8 @@ svg { vertical-align: -0.2em; flex-shrink: 0; }
 .stars { color: var(--caju, #f2b705); display: inline-flex; gap: 1px; vertical-align: -2px; }
 .rating-line { margin: 2px 0 6px; }
 .reviews { margin-top: 28px; max-width: 760px; }
+.related { margin-top: 28px; }
+.related h2 a { font-weight: 400; margin-left: 6px; }
 .reviews h2 { font-size: 18px; margin-bottom: 10px; }
 .review p { margin: 6px 0 0; }
 
