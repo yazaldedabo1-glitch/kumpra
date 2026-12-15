@@ -356,7 +356,7 @@ class AppState extends ChangeNotifier {
       if (v == null) continue;
       // même objet boutique que les autres lignes : le panier regroupe par boutique
       final product = Product(id: fresh.id, slug: fresh.slug, name: fresh.name, description: fresh.description, categoryId: fresh.categoryId,
-          shop: line.product.shop, variants: fresh.variants, photos: fresh.photos, rating: fresh.rating, ratingCount: fresh.ratingCount);
+          shop: line.product.shop, variants: fresh.variants, photos: fresh.photos, images: fresh.images, rating: fresh.rating, ratingCount: fresh.ratingCount);
       cart[j] = CartLine(product: product, variant: v, quantity: line.quantity);
       changed = true;
     }

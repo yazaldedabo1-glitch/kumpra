@@ -72,6 +72,8 @@ class _ProductScreenState extends State<ProductScreen> {
     final s = app.s;
     final p = _product;
     final favorite = app.isFavorite(p);
+    // vraies photos du vendeur ; en mode démo, des emplacements rayés (au moins un)
+    final photoCount = p.images.isNotEmpty ? p.images.length : (p.photos > 0 ? p.photos : 1);
 
     return Scaffold(
       appBar: AppBar(
@@ -93,22 +95,25 @@ class _ProductScreenState extends State<ProductScreen> {
             child: Stack(
               children: [
                 PageView.builder(
-                  itemCount: p.photos,
+                  itemCount: photoCount,
                   onPageChanged: (i) => setState(() => _photo = i),
-                  itemBuilder: (_, i) => PhotoPlaceholder(icon: categoryIcon(widget.categoryKey), label: 'foto ${i + 1}/${p.photos}'),
+                  itemBuilder: (_, i) => p.images.isEmpty
+                      ? PhotoPlaceholder(icon: categoryIcon(widget.categoryKey), label: 'foto ${i + 1}/$photoCount')
+                      // grande photo ; la miniature déjà vue dans la liste s'affiche en attendant
+                      : ProductImage(url: p.images[i].url, preview: p.images[i].thumbUrl, icon: categoryIcon(widget.categoryKey)),
                 ),
                 Positioned(
                   left: 12,
                   bottom: 12,
                   child: Pill(s.t('real_photo'), icon: Icons.photo_camera_outlined, background: Colors.white),
                 ),
-                if (p.photos > 1)
+                if (photoCount > 1)
                   Positioned(
                     right: 12,
                     bottom: 16,
                     child: Row(
                       children: [
-                        for (var i = 0; i < p.photos; i++)
+                        for (var i = 0; i < photoCount; i++)
                           Container(
                             width: 7,
                             height: 7,

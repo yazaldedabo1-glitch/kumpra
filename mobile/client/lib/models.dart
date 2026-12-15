@@ -58,6 +58,14 @@ class Variant {
   final int stock;
 }
 
+/// Photo d'un produit : grande taille pour la fiche, miniature carrée pour les listes (WebP compressé côté serveur).
+class ProductPhoto {
+  const ProductPhoto({required this.url, required this.thumbUrl});
+
+  final String url;
+  final String thumbUrl;
+}
+
 class Product {
   const Product({
     required this.id,
@@ -68,6 +76,7 @@ class Product {
     required this.shop,
     required this.variants,
     required this.photos,
+    this.images = const [],
     this.rating,
     this.ratingCount = 0,
   });
@@ -83,7 +92,14 @@ class Product {
   final int categoryId;
   final Shop shop;
   final List<Variant> variants;
+  /// Nombre de photos (sans adresse en mode démo : rayures à la place).
   final int photos;
+
+  /// Vraies photos envoyées par le vendeur, dans l'ordre choisi.
+  final List<ProductPhoto> images;
+
+  /// Miniature de la première photo, pour les cartes et le panier.
+  String? get thumbUrl => images.isEmpty ? null : images.first.thumbUrl;
 
   int get priceFrom => variants.map((v) => v.price).reduce((a, b) => a < b ? a : b);
   bool get inStock => variants.any((v) => v.stock > 0);
@@ -312,6 +328,7 @@ Map<String, Object?> productToJson(Product p) => {
       'shop': shopToJson(p.shop),
       'variants': [for (final v in p.variants) variantToJson(v)],
       'photos': p.photos,
+      'images': [for (final i in p.images) {'url': i.url, 'thumb_url': i.thumbUrl}],
       'rating': p.rating,
       'rating_count': p.ratingCount,
     };
@@ -328,10 +345,19 @@ Product productFromJson(Map<String, dynamic> j, Map<int, Shop> shops) {
     shop: shops.putIfAbsent(shop.id, () => shop),
     variants: [for (final v in j['variants'] as List) variantFromJson(Map<String, dynamic>.from(v as Map))],
     photos: (j['photos'] as num?)?.toInt() ?? 0,
+    images: productPhotosFromJson(j['images']),
     rating: (j['rating'] as num?)?.toDouble(),
     ratingCount: (j['rating_count'] as num?)?.toInt() ?? 0,
   );
 }
+
+/// Photos d'un produit telles que l'API les renvoie (`images` : url, thumb_url) ; ignore les entrées sans adresse.
+List<ProductPhoto> productPhotosFromJson(Object? raw) => [
+      if (raw is List)
+        for (final i in raw)
+          if (i is Map && i['url'] is String && (i['url'] as String).isNotEmpty)
+            ProductPhoto(url: i['url'] as String, thumbUrl: i['thumb_url'] as String? ?? i['url'] as String),
+    ];
 
 Map<String, Object?> addressToJson(DeliveryAddress a) =>
     {'neighborhood': a.neighborhood, 'landmark': a.landmark, 'phone': a.phone, 'latitude': a.latitude, 'longitude': a.longitude, 'whatsapp': a.hasWhatsapp, 'accuracy': a.accuracy};

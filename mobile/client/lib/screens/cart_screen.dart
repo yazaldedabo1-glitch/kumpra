@@ -47,7 +47,7 @@ class CartScreen extends StatelessWidget {
               for (final line in entry.value) ...[
                 const SizedBox(height: 10),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const SizedBox(width: 64, height: 64, child: PhotoPlaceholder(icon: Icons.image_outlined, radius: 8)),
+                  SizedBox(width: 64, height: 64, child: ProductImage(url: line.product.thumbUrl, icon: Icons.image_outlined, radius: 8)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
