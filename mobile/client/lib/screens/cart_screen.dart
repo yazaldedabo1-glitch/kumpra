@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/product_row.dart';
 import 'delivery_screen.dart';
 
 /// Écran 3 « Carrinho » : regroupé par vendeur, un seul livreur.
@@ -17,26 +18,40 @@ class CartScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final s = app.s;
 
+    // sous le panier (ou à la place quand il est vide) : favoris et vus récemment, hors articles déjà au panier
+    final inCart = {for (final l in app.cart) l.product.id};
+    final favorites = app.favorites.where((p) => !inCart.contains(p.id) && p.inStock).take(10).toList();
+    final recent = app.recent.where((p) => !inCart.contains(p.id) && p.inStock).take(10).toList();
+    final suggestions = [
+      if (favorites.isNotEmpty) ...[const SizedBox(height: 20), ProductRow(key: const Key('cart_favorites'), title: s.t('cart_your_favorites'), icon: Icons.favorite_border, products: favorites)],
+      if (recent.isNotEmpty) ...[const SizedBox(height: 20), ProductRow(key: const Key('cart_recent'), title: s.t('recently_viewed'), icon: Icons.history, products: recent)],
+    ];
+
     if (app.cart.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(s.t('cart'))),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.shopping_cart_outlined, size: 56, color: K.cinza),
-                const SizedBox(height: 12),
-                Text(s.t('cart_empty'), style: TextStyle(color: K.cinza)),
-                const SizedBox(height: 16),
-                FilledButton(onPressed: onBrowse, child: Text(s.t('see_products'))),
-              ],
+        body: ListView(
+          padding: const EdgeInsets.all(K.screen),
+          children: [
+            const SizedBox(height: 24),
+            Icon(Icons.shopping_cart_outlined, size: 56, color: K.cinza),
+            const SizedBox(height: 12),
+            Text(
+              s.t('cart_empty'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: K.cinza),
             ),
-          ),
+            const SizedBox(height: 16),
+            Center(
+              child: FilledButton(onPressed: onBrowse, child: Text(s.t('see_products'))),
+            ),
+            ...suggestions,
+          ],
         ),
       );
     }
+
+    final savings = app.cart.fold(0, (sum, l) => sum + ((l.variant.compareAtPrice ?? 0) > l.variant.price ? (l.variant.compareAtPrice! - l.variant.price) * l.quantity : 0));
 
     return Scaffold(
       appBar: AppBar(title: Text('${s.t('cart')} (${app.cartCount})')),
@@ -83,7 +98,34 @@ class CartScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('${line.product.name} · ${line.variant.label}', style: const TextStyle(fontSize: 13)),
-                                Text(fcfa(line.variant.price), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                Wrap(
+                                  spacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(fcfa(line.variant.price), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                    if ((line.variant.compareAtPrice ?? 0) > line.variant.price) ...[
+                                      Text(
+                                        fcfa(line.variant.compareAtPrice!),
+                                        style: TextStyle(fontSize: 12, color: K.cinza, decoration: TextDecoration.lineThrough),
+                                      ),
+                                      Container(
+                                        key: Key('line_discount_${line.variant.id}'),
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                        decoration: BoxDecoration(color: K.caju, borderRadius: BorderRadius.circular(999)),
+                                        child: Text(
+                                          '-${((line.variant.compareAtPrice! - line.variant.price) * 100 / line.variant.compareAtPrice!).round()} %',
+                                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                if (line.variant.stock <= 3)
+                                  Text(
+                                    line.variant.stock <= 0 ? s.t('out_of_stock') : s.tf('stock_left', {'n': line.variant.stock}),
+                                    key: Key('line_stock_${line.variant.id}'),
+                                    style: TextStyle(fontSize: 12, color: K.terra, fontWeight: FontWeight.w600),
+                                  ),
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
@@ -123,18 +165,38 @@ class CartScreen extends StatelessWidget {
                 LineRow(s.t('products'), fcfa(app.subtotal)),
                 const SizedBox(height: 6),
                 LineRow(s.t('delivery'), fcfa(app.deliveryFee)),
+                if (savings > 0) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    key: const Key('cart_savings'),
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.t('cart_savings'),
+                          style: TextStyle(color: K.verde, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        '- ${fcfa(savings)}',
+                        style: TextStyle(color: K.verde, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ],
                 Divider(color: K.linha, height: 16),
                 LineRow(s.t('total'), fcfa(app.total), bold: true),
               ],
             ),
           ),
+          ...suggestions,
         ],
       ),
       bottomNavigationBar: BottomBar(
         children: [
           FilledButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeliveryScreen())),
-            child: Text(s.t('choose_place')),
+            key: const Key('cart_continue'),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s.t('choose_place')} · ${fcfa(app.total)}')),
           ),
         ],
       ),
