@@ -181,17 +181,73 @@ class Delivery {
   }
 }
 
-/// Cash encaissé pas encore remis à Kumpra (GET /courier/cash).
+/// Cash encaissé pas encore remis à Kumpra et bilan du jour (GET /courier/cash).
 class CashSummary {
-  const CashSummary({required this.cashInHand, required this.deliveries});
+  const CashSummary({required this.cashInHand, required this.deliveries, this.todayDelivered = 0, this.todayFailed = 0, this.todayCash = 0});
 
+  /// Argent à rendre à Kumpra (toutes les livraisons pas encore rapprochées).
   final int cashInHand;
   final int deliveries;
 
-  factory CashSummary.fromJson(Map<String, dynamic> json) =>
-      CashSummary(cashInHand: (json['cash_in_hand'] as num?)?.toInt() ?? 0, deliveries: (json['deliveries'] as num?)?.toInt() ?? 0);
+  /// Bilan d'aujourd'hui : courses livrées, échouées, argent encaissé.
+  final int todayDelivered;
+  final int todayFailed;
+  final int todayCash;
 
-  Map<String, dynamic> toJson() => {'cash_in_hand': cashInHand, 'deliveries': deliveries};
+  factory CashSummary.fromJson(Map<String, dynamic> json) {
+    final today = Map<String, dynamic>.from(json['today'] as Map? ?? const {});
+    int n(Object? v) => (v as num?)?.toInt() ?? 0;
+    return CashSummary(
+      cashInHand: n(json['cash_in_hand']),
+      deliveries: n(json['deliveries']),
+      todayDelivered: n(today['delivered']),
+      todayFailed: n(today['failed']),
+      todayCash: n(today['cash_collected']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'cash_in_hand': cashInHand,
+        'deliveries': deliveries,
+        'today': {'delivered': todayDelivered, 'failed': todayFailed, 'cash_collected': todayCash},
+      };
+
+  /// Après une action faite hors ligne (pas encore envoyée).
+  CashSummary afterOffline(Delivery d) => switch (d.status) {
+        DeliveryStatus.delivered => CashSummary(
+            cashInHand: cashInHand + (d.cashCollected ?? 0),
+            deliveries: deliveries + 1,
+            todayDelivered: todayDelivered + 1,
+            todayFailed: todayFailed,
+            todayCash: todayCash + (d.cashCollected ?? 0)),
+        DeliveryStatus.failed =>
+          CashSummary(cashInHand: cashInHand, deliveries: deliveries, todayDelivered: todayDelivered, todayFailed: todayFailed + 1, todayCash: todayCash),
+        _ => this,
+      };
+}
+
+/// Itinéraire Google Maps passant par toutes les courses en cours, en un seul lien.
+/// Ordre : celles dont les articles sont déjà récupérés d'abord, puis la plus proche à chaque fois.
+/// Google Maps accepte au plus 9 étapes intermédiaires : on garde les 10 premiers arrêts.
+String? routeUrl(List<Delivery> deliveries) {
+  final stops = [for (final d in deliveries) if (d.status.active && (d.latitude != 0 || d.longitude != 0)) d];
+  if (stops.isEmpty) return null;
+  int rank(Delivery d) => d.status == DeliveryStatus.pickedUp ? 0 : 1;
+  stops.sort((a, b) => rank(a).compareTo(rank(b)));
+  final ordered = <Delivery>[stops.removeAt(0)];
+  while (stops.isNotEmpty && ordered.length < 10) {
+    final last = ordered.last;
+    double dist(Delivery d) => (d.latitude - last.latitude) * (d.latitude - last.latitude) + (d.longitude - last.longitude) * (d.longitude - last.longitude);
+    stops.sort((a, b) => dist(a).compareTo(dist(b)));
+    ordered.add(stops.removeAt(0));
+  }
+  String point(Delivery d) => '${d.latitude},${d.longitude}';
+  return Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': point(ordered.last),
+    if (ordered.length > 1) 'waypoints': ordered.sublist(0, ordered.length - 1).map(point).join('|'),
+    'travelmode': 'driving',
+  }).toString();
 }
 
 class Courier {

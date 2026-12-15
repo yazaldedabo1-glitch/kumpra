@@ -43,7 +43,21 @@ class DeliveryController extends Controller
             ->where('status', DeliveryStatus::Delivered)
             ->whereNull('cash_reconciled_at');
 
-        return ['cash_in_hand' => (int) $pending->sum('cash_collected'), 'deliveries' => $pending->count(), 'currency' => 'XOF'];
+        // bilan du jour (fuseau de l'app : Bissau = UTC)
+        $since = now()->startOfDay();
+        $deliveredToday = $request->user()->deliveries()->where('status', DeliveryStatus::Delivered)->where('delivered_at', '>=', $since);
+        $failedToday = $request->user()->deliveries()->where('status', DeliveryStatus::Failed)->where('updated_at', '>=', $since);
+
+        return [
+            'cash_in_hand' => (int) $pending->sum('cash_collected'),
+            'deliveries' => $pending->count(),
+            'currency' => 'XOF',
+            'today' => [
+                'delivered' => (clone $deliveredToday)->count(),
+                'failed' => $failedToday->count(),
+                'cash_collected' => (int) $deliveredToday->sum('cash_collected'),
+            ],
+        ];
     }
 
     public function show(Request $request, Delivery $delivery): DeliveryResource

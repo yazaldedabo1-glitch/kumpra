@@ -36,6 +36,17 @@ class CashScreen extends StatelessWidget {
                 Text(s.t('cash_hand_note'), style: const TextStyle(color: Colors.white, fontSize: 13)),
               ]),
             ),
+            SectionTitle(s.t('today_report')),
+            KCard(
+              key: const Key('cash_today'),
+              child: Column(children: [
+                _line(s.t('done_today'), '${app.cash.todayDelivered}'),
+                _line(s.t('failed_today'), '${app.cash.todayFailed}', color: app.cash.todayFailed > 0 ? K.terra : null),
+                _line(s.t('collected_today'), fcfa(app.cash.todayCash)),
+                Divider(color: K.linha),
+                _line(s.t('to_hand_back'), fcfa(app.cash.cashInHand), bold: true),
+              ]),
+            ),
             SectionTitle(s.t('language')),
             KCard(
               padding: const EdgeInsets.all(10),
@@ -164,3 +175,11 @@ class _PasswordDialogState extends State<PasswordDialog> {
     );
   }
 }
+
+Widget _line(String label, String value, {Color? color, bool bold = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        Expanded(child: Text(label[0].toUpperCase() + label.substring(1), style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.normal))),
+        Text(value, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: bold ? 18 : 15)),
+      ]),
+    );

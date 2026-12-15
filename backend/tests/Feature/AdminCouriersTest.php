@@ -49,6 +49,19 @@ class AdminCouriersTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_courier_sees_today_summary_and_cash_to_hand_back(): void
+    {
+        // une livraison d'hier, pas encore remise : comptée dans le cash à rendre, pas dans le bilan du jour
+        $order = Order::factory()->create();
+        Delivery::create(['order_id' => $order->id, 'courier_id' => $this->courier->id, 'status' => DeliveryStatus::Delivered,
+            'cash_to_collect' => 5000, 'cash_collected' => 5000, 'assigned_at' => now()->subDay(), 'delivered_at' => now()->subDay()]);
+
+        Sanctum::actingAs($this->courier);
+        $this->getJson('/api/v1/courier/cash')
+            ->assertOk()
+            ->assertJson(['cash_in_hand' => 16000, 'deliveries' => 2, 'today' => ['delivered' => 1, 'failed' => 1, 'cash_collected' => 11000]]);
+    }
+
     public function test_courier_list_shows_load_zones_and_cash(): void
     {
         $this->getJson('/api/v1/admin/couriers')
