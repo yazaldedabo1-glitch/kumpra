@@ -247,6 +247,13 @@ class S {
       'kea': 'Entra ku bu numeru pa odja bu favoritus na utru telefoni.',
       'fr': 'Connectez-vous pour retrouver vos favoris sur un autre téléphone.',
     },
+    'cart_remove': {'pt': 'Retirar do carrinho', 'kea': 'Tira na karinhu', 'fr': 'Retirer du panier'},
+    'cart_removed': {'pt': 'Artigo retirado do carrinho', 'kea': 'Artigu tiradu na karinhu', 'fr': 'Article retiré du panier'},
+    'cart_removed_favorite': {'pt': 'Retirado do carrinho e guardado nos favoritos', 'kea': 'Tiradu na karinhu i guardadu na favoritus', 'fr': 'Retiré du panier et gardé dans les favoris'},
+    'cart_remove_title': {'pt': 'Retirar este artigo?', 'kea': 'Tira es artigu?', 'fr': 'Retirer cet article ?'},
+    'cart_remove_to_favorites': {'pt': 'Guardar nos favoritos e retirar', 'kea': 'Guarda na favoritus i tira', 'fr': 'Garder dans les favoris et retirer'},
+    'cart_remove_only': {'pt': 'Só retirar', 'kea': 'Tira só', 'fr': 'Retirer seulement'},
+    'undo': {'pt': 'Anular', 'kea': 'Disfasi', 'fr': 'Annuler'},
     'cart_empty': {'pt': 'O seu carrinho está vazio.', 'kea': 'Bu karinhu sta limpu.', 'fr': 'Votre panier est vide.'},
     'see_products': {'pt': 'Ver produtos', 'kea': 'Odja produtus', 'fr': 'Voir les produits'},
     'multi_seller_note': {

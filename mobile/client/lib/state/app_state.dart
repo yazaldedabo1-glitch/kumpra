@@ -467,6 +467,29 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Retire la ligne du panier ; renvoie sa place pour pouvoir l'annuler.
+  int removeLine(CartLine line) {
+    _pendingKey = null;
+    final index = cart.indexOf(line);
+    if (index >= 0) {
+      cart.removeAt(index);
+      notifyListeners();
+    }
+    return index;
+  }
+
+  /// Annule un retrait : la ligne revient à sa place (ou se fond dans une ligne ajoutée entre-temps).
+  void restoreLine(CartLine line, int index) {
+    _pendingKey = null;
+    final existing = cart.where((l) => l.variant.id == line.variant.id).firstOrNull;
+    if (existing != null) {
+      existing.quantity = (existing.quantity + line.quantity).clamp(1, line.variant.stock);
+    } else {
+      cart.insert(index.clamp(0, cart.length), line);
+    }
+    notifyListeners();
+  }
+
   void setAddress(DeliveryAddress value) {
     _pendingKey = null;
     address = value;
