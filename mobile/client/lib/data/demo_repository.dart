@@ -315,8 +315,7 @@ class DemoRepository implements Repository {
     final rnd = Random();
     final reference = 'KP-${List.generate(6, (_) => alphabet[rnd.nextInt(alphabet.length)]).join()}';
     final subtotal = lines.fold<int>(0, (sum, l) => sum + l.total);
-    final estimate = DeliveryZones.initial.forNeighborhood(address.neighborhood);
-    final now = DateTime.now();
+    final window = deliveryWindow(DeliveryZones.initial.forNeighborhood(address.neighborhood), DateTime.now());
 
     return _put(idempotencyKey, PlacedOrder(
       reference: reference,
@@ -330,13 +329,8 @@ class DemoRepository implements Repository {
           OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity, productSlug: l.product.slug, variantId: l.variant.id),
       ],
       // après 16 h (ou avant 8 h) : livraison au prochain matin, dès 8 h
-      etaFrom: now.hour >= 8 && now.hour < 16 ? now.add(Duration(minutes: estimate.min)) : _nextOpening(now),
-      etaTo: (now.hour >= 8 && now.hour < 16 ? now : _nextOpening(now)).add(Duration(minutes: estimate.max)),
+      etaFrom: window.from,
+      etaTo: window.to,
     ));
-  }
-
-  static DateTime _nextOpening(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day, 8);
-    return now.hour < 8 ? today : DateTime(now.year, now.month, now.day + 1, 8);
   }
 }

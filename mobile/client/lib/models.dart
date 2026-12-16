@@ -585,6 +585,16 @@ class DeliveryEstimate {
       );
 }
 
+/// Fenêtre d'arrivée d'une commande passée à [now] (même règle que le serveur) : de 8 h à 16 h,
+/// délais du quartier à partir de maintenant ; après 16 h ou avant 8 h, le prochain matin dès 8 h.
+({DateTime from, DateTime to}) deliveryWindow(DeliveryEstimate estimate, DateTime now) {
+  if (now.hour >= 8 && now.hour < 16) {
+    return (from: now.add(Duration(minutes: estimate.min)), to: now.add(Duration(minutes: estimate.max)));
+  }
+  final start = DateTime(now.year, now.month, now.hour < 8 ? now.day : now.day + 1, 8);
+  return (from: start, to: start.add(Duration(minutes: estimate.max)));
+}
+
 /// Délais par quartier de Bissau, avec celui des quartiers non listés.
 class DeliveryZones {
   const DeliveryZones(this.zones, {this.fallback = const DeliveryEstimate(min: 60, max: 180)});
