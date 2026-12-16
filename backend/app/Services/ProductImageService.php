@@ -44,8 +44,17 @@ class ProductImageService
         $image->delete();
     }
 
+    /**
+     * Adresse publique d'une photo. Sur le disque local (« public »), l'adresse suit
+     * le domaine et le protocole de la requête (url()) plutôt que APP_URL : si APP_URL
+     * dit https alors que le site n'est servi qu'en http, les photos restaient cassées.
+     */
     public function url(string $path): string
     {
+        if (config('filesystems.disks.'.config('kumpra.images.disk').'.driver') === 'local') {
+            return url('storage/'.ltrim($path, '/'));
+        }
+
         return $this->disk()->url($path);
     }
 

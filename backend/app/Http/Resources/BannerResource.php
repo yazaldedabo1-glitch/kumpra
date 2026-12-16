@@ -6,7 +6,6 @@ use App\Models\Banner;
 use App\Services\ProductImageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /** @mixin Banner */
 class BannerResource extends JsonResource
@@ -23,7 +22,7 @@ class BannerResource extends JsonResource
             'subtitle' => $promo['subtitle'] ?? $this->subtitle,
             'cta' => $promo['cta'] ?? $this->cta,
             'color' => $this->color,
-            'image_url' => $promo['image_url'] ?? ($this->image_path ? Storage::disk(config('kumpra.images.disk'))->url($this->image_path) : null),
+            'image_url' => $promo['image_url'] ?? ($this->image_path ? app(ProductImageService::class)->url($this->image_path) : null),
             'link_type' => $this->link_type,
             'link_value' => $this->link_value,
             'position' => $this->position,

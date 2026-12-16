@@ -96,4 +96,17 @@ class ProductImagesTest extends TestCase
 
         $this->upload(100, 100)->assertNotFound();
     }
+
+    public function test_photo_url_follows_the_request_address_not_app_url(): void
+    {
+        // Serveur de test : APP_URL en https alors que seul http répond.
+        config(['app.url' => 'https://api.exemple.test']);
+
+        $response = $this->post('http://api.exemple.test/api/v1/seller/products/'.$this->product->id.'/images', [
+            'image' => UploadedFile::fake()->image('photo.jpg', 800, 600),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $this->assertStringStartsWith('http://api.exemple.test/storage/products/', $response->json('data.images.0.url'));
+        $this->assertStringStartsWith('http://api.exemple.test/storage/products/', $response->json('data.images.0.thumb_url'));
+    }
 }
