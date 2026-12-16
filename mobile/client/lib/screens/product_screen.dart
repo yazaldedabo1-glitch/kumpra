@@ -9,6 +9,7 @@ import '../share.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/product_gallery.dart';
 import '../widgets/product_row.dart';
 import 'favorites_screen.dart';
 import 'shop_screen.dart';
@@ -29,7 +30,6 @@ class _ProductScreenState extends State<ProductScreen> {
   /// Produit affiché, relu au serveur à l'ouverture puis toutes les 30 secondes (stock en temps réel).
   late Product _product = widget.product;
   late Variant _variant = _product.variants.firstWhere((v) => v.stock > 0, orElse: () => _product.variants.first);
-  int _photo = 0;
   late final Future<List<Review>> _reviews = AppScope.of(context).repository.reviews(widget.product.slug).catchError((_) => <Review>[]);
 
   /// « Produtos semelhantes » : même catégorie, en stock, du prix le plus proche au plus éloigné.
@@ -88,8 +88,6 @@ class _ProductScreenState extends State<ProductScreen> {
     final s = app.s;
     final p = _product;
     final favorite = app.isFavorite(p);
-    // vraies photos du vendeur ; en mode démo, des emplacements rayés (au moins un)
-    final photoCount = p.images.isNotEmpty ? p.images.length : (p.photos > 0 ? p.photos : 1);
 
     return Scaffold(
       appBar: AppBar(
@@ -111,41 +109,11 @@ class _ProductScreenState extends State<ProductScreen> {
       ),
       body: ListView(
         children: [
-          SizedBox(
-            height: 230,
-            child: Stack(
-              children: [
-                PageView.builder(
-                  itemCount: photoCount,
-                  onPageChanged: (i) => setState(() => _photo = i),
-                  itemBuilder: (_, i) => p.images.isEmpty
-                      ? PhotoPlaceholder(icon: categoryIcon(widget.categoryKey), label: 'foto ${i + 1}/$photoCount')
-                      // grande photo ; la miniature déjà vue dans la liste s'affiche en attendant
-                      : ProductImage(url: p.images[i].url, preview: p.images[i].thumbUrl, icon: categoryIcon(widget.categoryKey)),
-                ),
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: Pill(s.t('real_photo'), icon: Icons.photo_camera_outlined, background: Colors.white),
-                ),
-                if (photoCount > 1)
-                  Positioned(
-                    right: 12,
-                    bottom: 16,
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < photoCount; i++)
-                          Container(
-                            width: 7,
-                            height: 7,
-                            margin: const EdgeInsets.only(left: 4),
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: i == _photo ? K.verde : Colors.white),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+          ProductGallery(
+            images: p.images,
+            placeholderCount: p.photos,
+            icon: categoryIcon(widget.categoryKey),
+            s: s,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, K.screen),
