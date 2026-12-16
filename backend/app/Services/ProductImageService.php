@@ -48,11 +48,14 @@ class ProductImageService
      * Adresse publique d'une photo. Sur le disque local (« public »), l'adresse suit
      * le domaine et le protocole de la requête (url()) plutôt que APP_URL : si APP_URL
      * dit https alors que le site n'est servi qu'en http, les photos restaient cassées.
+     * On lit la requête elle-même et pas url() : en production, URL::forceHttps()
+     * imposerait https à url() même quand la requête est arrivée en http.
      */
     public function url(string $path): string
     {
         if (config('filesystems.disks.'.config('kumpra.images.disk').'.driver') === 'local') {
-            return url('storage/'.ltrim($path, '/'));
+            // en console (tâches planifiées), Laravel fabrique la requête à partir d'APP_URL
+            return request()->getSchemeAndHttpHost().'/storage/'.ltrim($path, '/');
         }
 
         return $this->disk()->url($path);

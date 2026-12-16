@@ -8,6 +8,7 @@ use App\Models\Shop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -101,6 +102,20 @@ class ProductImagesTest extends TestCase
     {
         // Serveur de test : APP_URL en https alors que seul http répond.
         config(['app.url' => 'https://api.exemple.test']);
+
+        $response = $this->post('http://api.exemple.test/api/v1/seller/products/'.$this->product->id.'/images', [
+            'image' => UploadedFile::fake()->image('photo.jpg', 800, 600),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $this->assertStringStartsWith('http://api.exemple.test/storage/products/', $response->json('data.images.0.url'));
+        $this->assertStringStartsWith('http://api.exemple.test/storage/products/', $response->json('data.images.0.thumb_url'));
+    }
+
+    public function test_photo_url_stays_http_even_when_production_forces_https_links(): void
+    {
+        // En production, AppServiceProvider appelle URL::forceHttps() : les photos ne doivent pas en dépendre.
+        config(['app.url' => 'https://api.exemple.test']);
+        URL::forceHttps();
 
         $response = $this->post('http://api.exemple.test/api/v1/seller/products/'.$this->product->id.'/images', [
             'image' => UploadedFile::fake()->image('photo.jpg', 800, 600),
