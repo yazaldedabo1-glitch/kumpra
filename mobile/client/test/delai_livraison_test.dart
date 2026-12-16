@@ -68,12 +68,28 @@ void main() {
   test('commande de démo : estimation du quartier, puis trajet du livreur', () async {
     final repo = DemoRepository();
     final before = DateTime.now();
+    final expected = deliveryWindow(DeliveryZones.initial.forNeighborhood('Antula'), before);
     final placed = await repo.placeOrder(const [], const DeliveryAddress(neighborhood: 'Antula', landmark: 'x', phone: '+245955000000', latitude: 0, longitude: 0, hasWhatsapp: false),
         PaymentMethod.cashOnDelivery, 1000, idempotencyKey: 'k1');
-    expect(placed.etaTo!.difference(before).inMinutes, closeTo(180, 1));
+    expect(placed.etaTo!.difference(expected.to).inMinutes, closeTo(0, 1));
     await repo.refreshOrder(placed.reference); // confirmée
     final onTheWay = await repo.refreshOrder(placed.reference); // en route
     expect(onTheWay.status, 'out_for_delivery');
     expect(onTheWay.etaTo!.difference(DateTime.now()).inMinutes, closeTo(50, 1));
+  });
+
+  test('après 16 h, livraison le lendemain dès 8 h ; avant 8 h, le matin même', () {
+    const e = DeliveryEstimate(min: 40, max: 90);
+    final avant = deliveryWindow(e, DateTime(2026, 12, 16, 15, 59));
+    expect(avant.from, DateTime(2026, 12, 16, 16, 39));
+    expect(avant.to, DateTime(2026, 12, 16, 17, 29));
+    for (final soir in [DateTime(2026, 12, 16, 16), DateTime(2026, 12, 16, 19, 55), DateTime(2026, 12, 31, 23, 59)]) {
+      final w = deliveryWindow(e, soir);
+      expect(w.from, DateTime(soir.year, soir.month, soir.day + 1, 8));
+      expect(w.to, DateTime(soir.year, soir.month, soir.day + 1, 9, 30));
+    }
+    final nuit = deliveryWindow(e, DateTime(2026, 12, 17, 3));
+    expect(nuit.from, DateTime(2026, 12, 17, 8));
+    expect(nuit.to, DateTime(2026, 12, 17, 9, 30));
   });
 }
