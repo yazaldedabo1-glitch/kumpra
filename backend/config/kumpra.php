@@ -66,6 +66,11 @@ return [
         'extra_shop_fee' => (int) env('DELIVERY_EXTRA_SHOP_FEE', 500), // XOF par boutique supplémentaire
         // délai (minutes) d'un quartier sans réglage : commande → porte, et trajet à moto après récupération
         'default_estimate' => ['min' => 60, 'max' => 180, 'ride' => 30],
+        // heures de livraison (heure de Bissau) : une commande passée à partir de l'heure limite
+        // (ou avant l'ouverture) est livrée le jour suivant à partir de l'heure d'ouverture
+        'timezone' => env('DELIVERY_TIMEZONE', 'Africa/Bissau'),
+        'opening_hour' => (int) env('DELIVERY_OPENING_HOUR', 8),
+        'cutoff_hour' => (int) env('DELIVERY_CUTOFF_HOUR', 16),
     ],
 
     // tableau admin du jour : fuseau de Bissau et seuils de retard (minutes)

@@ -328,6 +328,33 @@ class DeliveryFlowTest extends TestCase
             ->assertJsonPath('data.phone', '+245955443322');
     }
 
+    public function test_order_after_cutoff_is_delivered_next_morning_from_opening(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $zone = $this->getJson('/api/v1/admin/delivery-zones')->assertOk()->collect('data')->firstWhere('neighborhood', 'Bandim');
+        $this->patchJson("/api/v1/admin/delivery-zones/{$zone['id']}", ['min_minutes' => 40, 'max_minutes' => 90])->assertOk();
+
+        // 15:59 : encore livrée le jour même
+        $this->travelTo(now()->setDate(2026, 12, 16)->setTime(15, 59));
+        $order = $this->placeOrderAt('Bandim');
+        $this->assertSame('2026-12-16 16:39', $order->eta_from->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-16 17:29', $order->eta_to->format('Y-m-d H:i'));
+
+        // 16:00 et le soir : le lendemain entre 8:00 et 9:30
+        foreach ([[16, 0], [19, 55], [23, 59]] as [$h, $m]) {
+            $this->travelTo(now()->setDate(2026, 12, 16)->setTime($h, $m));
+            $order = $this->placeOrderAt('Bandim');
+            $this->assertSame('2026-12-17 08:00', $order->eta_from->format('Y-m-d H:i'));
+            $this->assertSame('2026-12-17 09:30', $order->eta_to->format('Y-m-d H:i'));
+        }
+
+        // dans la nuit, avant l'ouverture : le matin même dès 8:00
+        $this->travelTo(now()->setDate(2026, 12, 17)->setTime(3, 0));
+        $order = $this->placeOrderAt('Bandim');
+        $this->assertSame('2026-12-17 08:00', $order->eta_from->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-17 09:30', $order->eta_to->format('Y-m-d H:i'));
+    }
+
     public function test_delivery_estimate_by_neighborhood_then_by_ride_after_pickup(): void
     {
         $this->travelTo(now()->setTime(10, 0));

@@ -60,7 +60,7 @@ class CheckoutService
 
             $subtotal = collect($lines)->sum(fn ($line) => $line[0]->price * $line[1]);
             $shopCount = collect($lines)->map(fn ($line) => $line[0]->product->shop_id)->unique()->count();
-            $estimate = DeliveryZone::estimateFor($address->neighborhood);
+            $window = DeliveryZone::windowFor($address->neighborhood);
             $deliveryFee = config('kumpra.delivery.base_fee') + ($shopCount - 1) * config('kumpra.delivery.extra_shop_fee');
 
             $order = $user->orders()->create([
@@ -77,9 +77,9 @@ class CheckoutService
                 'subtotal' => $subtotal,
                 'delivery_fee' => $deliveryFee,
                 'total' => $subtotal + $deliveryFee,
-                // fenêtre d'arrivée estimée selon le quartier (réglée par l'admin)
-                'eta_from' => now()->addMinutes($estimate['min']),
-                'eta_to' => now()->addMinutes($estimate['max']),
+                // fenêtre d'arrivée selon le quartier (réglée par l'admin) ; après 16 h, le lendemain dès 8 h
+                'eta_from' => $window['from'],
+                'eta_to' => $window['to'],
                 'notes' => $notes,
             ]);
 

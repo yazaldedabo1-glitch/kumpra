@@ -329,8 +329,14 @@ class DemoRepository implements Repository {
         for (final l in lines)
           OrderLine(id: l.variant.id, name: l.product.name, label: l.variant.label, quantity: l.quantity, productSlug: l.product.slug, variantId: l.variant.id),
       ],
-      etaFrom: now.add(Duration(minutes: estimate.min)),
-      etaTo: now.add(Duration(minutes: estimate.max)),
+      // après 16 h (ou avant 8 h) : livraison au prochain matin, dès 8 h
+      etaFrom: now.hour >= 8 && now.hour < 16 ? now.add(Duration(minutes: estimate.min)) : _nextOpening(now),
+      etaTo: (now.hour >= 8 && now.hour < 16 ? now : _nextOpening(now)).add(Duration(minutes: estimate.max)),
     ));
+  }
+
+  static DateTime _nextOpening(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day, 8);
+    return now.hour < 8 ? today : DateTime(now.year, now.month, now.day + 1, 8);
   }
 }
