@@ -45,4 +45,19 @@ class ShopFactory extends Factory
             'submitted_at' => now(),
         ]));
     }
+
+    /** Avec le contrat vendeur accepté dans la version en vigueur. */
+    public function withContract(): static
+    {
+        return $this->afterCreating(fn (Shop $shop) => $shop->agreements()->create([
+            'user_id' => $shop->user_id,
+            'version' => config('kumpra.seller_contract.version'),
+            'locale' => 'pt',
+            'signer_name' => 'Vendedor Teste',
+            'phone' => $shop->owner->phone,
+            'body' => '# Contrato',
+            'body_sha256' => hash('sha256', '# Contrato'),
+            'accepted_at' => now(),
+        ]));
+    }
 }

@@ -36,7 +36,9 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   }
 
   const verified = shop.status === 'verified';
-  const needsIdentity = (shop.status === 'pending' || shop.status === 'rejected') && !shop.identity?.complete;
+  const inReview = shop.status === 'pending' || shop.status === 'rejected';
+  const needsIdentity = inReview && !shop.identity?.complete;
+  const needsContract = !shop.contract?.current;
   const [orders, products, todo, restock] = await Promise.all([
     // l'API refuse ces listes (403) tant que la boutique n'est pas validée
     verified ? api<Page<SellerOrder>>('GET', '/seller/orders') : Promise.resolve<Page<SellerOrder>>({ data: [] }),
@@ -52,9 +54,11 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   return (
     <Shell user={user} locale={l} area="seller" path={path} title={shop.name} flash={flash}>
       <p><Badge tone={tone}>{tb(l, label)}</Badge> <span className="muted">{shop.neighborhood}</span></p>
-      {needsIdentity ? (
-        <p className="bo-flash err bo-id-todo">{tb(l, 'id_todo')} <Link className="btn btn-primary btn-sm" href="/vendedor/identidade">{tb(l, 'id_start')}</Link></p>
-      ) : shop.status === 'pending' && <p className="bo-flash info">{tb(l, 'shop_pending_note')}</p>}
+      {needsIdentity && <p className="bo-flash err bo-id-todo">{tb(l, 'id_todo')} <Link className="btn btn-primary btn-sm" href="/vendedor/identidade">{tb(l, 'id_start')}</Link></p>}
+      {needsContract && (
+        <p className="bo-flash err bo-id-todo">{tb(l, inReview || !shop.contract ? 'ct_todo' : 'ct_new_version')} <Link className="btn btn-primary btn-sm" href="/vendedor/contrato">{tb(l, 'ct_start')}</Link></p>
+      )}
+      {!needsIdentity && !needsContract && shop.status === 'pending' && <p className="bo-flash info">{tb(l, 'shop_pending_note')}</p>}
       {shop.status_reason && <p className="bo-flash err">{tl(l, 'reason')} {shop.status_reason}</p>}
       {todo && todo.data.length > 0 && (
         <section className="bo-section">

@@ -27,6 +27,8 @@ class ShopResource extends JsonResource
             'owner' => new UserResource($this->whenLoaded('owner')),
             // dossier d'identité : seulement pour le vendeur lui-même et l'admin (relation chargée par eux)
             'identity' => $this->whenLoaded('identity', fn () => new ShopIdentityResource($this->identity ?? $this->identity()->make())),
+            // contrat vendeur accepté (même visibilité que le dossier d'identité)
+            'contract' => $this->whenLoaded('agreement', fn () => $this->agreement ? new SellerAgreementResource($this->agreement) : null),
             'created_at' => $this->created_at,
         ];
     }

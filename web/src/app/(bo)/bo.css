@@ -277,3 +277,10 @@ input[type=file] { padding: 8px; }
   .bo-shop-tags { grid-column: 1; grid-row: 2; justify-content: flex-start; }
   .bo-shop-actions { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* contrat vendeur */
+.bo-contract { max-height: 60vh; overflow-y: auto; }
+.bo-contract h2 { margin-top: 0; }
+.bo-contract-text h3 { font-size: 1rem; margin: 1.1em 0 .3em; color: var(--verde, #0f6b4f); }
+.bo-contract-text p, .bo-contract-text li { line-height: 1.5; }
+.bo-contract-text ul { padding-left: 1.2em; margin: 0 0 .6em; }

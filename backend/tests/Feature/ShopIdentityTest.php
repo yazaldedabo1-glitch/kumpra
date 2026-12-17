@@ -175,6 +175,21 @@ class ShopIdentityTest extends TestCase
         }
 
         $this->get("/api/v1/admin/shops/{$this->shop->id}/identity/passport")->assertNotFound();
+        // dossier complet, mais contrat pas encore accepté
+        $this->postJson("/api/v1/admin/shops/{$this->shop->id}/approve")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('contract');
+
+        $this->shop->agreements()->create([
+            'user_id' => $this->shop->user_id,
+            'version' => config('kumpra.seller_contract.version'),
+            'locale' => 'pt',
+            'signer_name' => 'Vendedor',
+            'phone' => $this->shop->owner->phone,
+            'body' => 'x',
+            'body_sha256' => hash('sha256', 'x'),
+            'accepted_at' => now(),
+        ]);
         $this->postJson("/api/v1/admin/shops/{$this->shop->id}/approve")->assertOk();
     }
 

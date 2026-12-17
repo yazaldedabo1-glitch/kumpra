@@ -54,6 +54,22 @@ class Shop extends Model
         return $this->hasOne(ShopIdentity::class);
     }
 
+    /** Dernier contrat vendeur accepté (la version courante est exigée pour la validation). */
+    public function agreement(): HasOne
+    {
+        return $this->hasOne(SellerAgreement::class)->latestOfMany('accepted_at');
+    }
+
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(SellerAgreement::class);
+    }
+
+    public function hasCurrentAgreement(): bool
+    {
+        return (bool) $this->agreement?->isCurrent();
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

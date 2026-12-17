@@ -38,6 +38,7 @@ backend/          API Laravel
 web/              Next.js : vitrine publique, espace vendeur, dashboard admin
 mobile/client/    App Flutter client
 mobile/livreur/   App Flutter livreur
+mobile/vendeur/   App Flutter vendeur (ouverture de boutique, commandes, produits)
 docs/             Brief, décisions d'architecture, spécifications API
 ```
 

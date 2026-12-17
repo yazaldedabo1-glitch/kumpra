@@ -42,3 +42,20 @@ Le dossier figure aussi dans `GET /admin/shops` et `GET /admin/shops/{id}` (`ide
 **Confidentialité** : fichiers sur le disque privé (`storage/app/private/identity/{shop_id}/`, réglable par `IDENTITY_DISK`), jamais servis par `/storage`. Photos redressées et réduites à 1600 px (JPEG). La sauvegarde nocturne les copie hors du serveur **chiffrés** (`deploy/backup.sh`).
 
 Côté site : le vendeur remplit `/vendedor/identidade` (photos réduites dans le téléphone, vidéo enregistrée dans le navigateur avec la caméra frontale et le compte 1, 2, 3 à l'écran ; à défaut, choix d'une vidéo du téléphone). L'admin consulte chaque dossier sur `/admin/lojas/{id}`.
+
+## Contrat vendeur
+Avant la validation, le vendeur lit le contrat vendeur (portugais, kriol ou français), écrit son nom complet, coche « Li e aceito este contrato » et valide. L'admin ne peut pas valider une boutique `pending` ou `rejected` sans contrat accepté dans la version en vigueur (`422` sur le champ `contract`). Mêmes exceptions que pour le dossier d'identité.
+
+Textes : `backend/resources/contracts/seller/{version}/{pt,kea,fr}.md` (`{company}`, `{commission}` et `{confirm_hours}` sont remplacés ; la commission est celle de la boutique). Version en vigueur : `SELLER_CONTRACT_VERSION` (défaut `2026-12`). Nouvelle version = nouveau dossier + nouvelle valeur : chaque vendeur voit un bandeau jusqu'à l'acceptation. Raison sociale : `SELLER_CONTRACT_COMPANY`.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `GET` | `/api/v1/seller/contract` | `version`, `texts.{pt,kea,fr}.{title,body}` (markdown simple), `accepted` (dernière acceptation), `needs_acceptance`. Accessible aussi sans boutique (commission par défaut). |
+| `POST` | `/api/v1/seller/contract` | `version`, `locale`, `signer_name` (3 caractères min.), `accepted: true`, `channel` (`app-vendeur`, `web`). `201` ; une seconde acceptation de la même version renvoie la première (`200`). Version périmée : `422` sur `version`. |
+| `GET` | `/api/v1/seller/contract/copy` | Copie PDF du contrat accepté. |
+| `GET` | `/api/v1/seller/contract/copy-link` | `{url}` : lien signé valable 15 min vers la copie PDF (ouvert dans le navigateur du téléphone). |
+| `GET` | `/api/v1/admin/shops/{id}/contract[?version=…]` | Admin : copie PDF. Résumé aussi dans `GET /admin/shops[/{id}]` (`contract`). |
+
+**Preuve gardée** (`seller_agreements`) : texte exact présenté (commission comprise) et son empreinte SHA-256, langue lue, nom saisi, téléphone du compte, date, adresse IP, navigateur, canal. La copie PDF reprend le texte et ce bloc de signature.
+
+Côté site : `/vendedor/contrato` (vendeur), bloc « Contrato de vendedor » sur `/admin/lojas/{id}` avec la copie PDF, badge dans la liste des boutiques. Côté mobile : app `mobile/vendeur`.

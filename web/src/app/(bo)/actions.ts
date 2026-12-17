@@ -184,6 +184,17 @@ export async function saveIdentity(f: FormData) {
   });
 }
 
+/** Contrat vendeur : case cochée, nom, langue lue, version lue (refusée si le contrat a changé entre-temps). */
+export async function acceptContract(f: FormData) {
+  await run(f, () => api('POST', '/seller/contract', {
+    version: str(f, 'version'),
+    locale: str(f, 'locale'),
+    signer_name: str(f, 'signer_name'),
+    accepted: f.get('accepted') === 'on',
+    channel: 'web',
+  }));
+}
+
 /** Fichiers choisis dans un champ « file » (un champ vide envoie un fichier sans nom ni contenu). */
 const files = (f: FormData, key: string) => f.getAll(key).filter((v): v is File => v instanceof File && v.size > 0).slice(0, 8);
 

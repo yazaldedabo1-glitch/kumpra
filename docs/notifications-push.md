@@ -17,6 +17,8 @@ dans MySQL sur notre serveur. FCM est gratuit et sans limite de messages (plan �
 2. Ajouter deux apps Android :
    - `gw.kumpra.kumpra_client` (Kumpra)
    - `gw.kumpra.kumpra_livreur` (Kumpra Livreur)
+   - `gw.kumpra.kumpra_vendeur` (Kumpra Vendedor) → `mobile/vendeur/lib/firebase_config.dart`
+     (tant qu'elle n'y est pas, l'app vendeur regarde les commandes chaque minute et le serveur envoie le SMS)
    Recopier les valeurs de chaque `google-services.json` (project_id, project_number,
    mobilesdk_app_id, api_key) dans `mobile/client/lib/firebase_config.dart` et
    `mobile/livreur/lib/firebase_config.dart`. Ces valeurs ne sont pas secrètes.

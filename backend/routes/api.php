@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\Seller\ContractController as SellerContractController;
 use App\Http\Controllers\Api\V1\Seller\IdentityController as SellerIdentityController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\PayoutController as SellerPayoutController;
@@ -75,6 +76,11 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:60,1')
         ->name('payments.orange-money.notify');
 
+    // copie PDF du contrat vendeur par lien temporaire signé (ouvert dans le navigateur du téléphone)
+    Route::get('/contracts/{agreement}/copy', [SellerContractController::class, 'signedCopy'])
+        ->middleware(['signed', 'throttle:30,1'])
+        ->name('contracts.copy');
+
     Route::prefix('auth')->middleware('throttle:auth')->group(function () {
         Route::post('/otp/request', [AuthController::class, 'requestCode']);
         Route::post('/otp/verify', [AuthController::class, 'verifyCode']);
@@ -115,6 +121,10 @@ Route::prefix('v1')->group(function () {
             Route::patch('/shop', [SellerShopController::class, 'update']);
             Route::get('/shop/identity', [SellerIdentityController::class, 'show']);
             Route::post('/shop/identity', [SellerIdentityController::class, 'store'])->middleware('throttle:30,1');
+            Route::get('/contract', [SellerContractController::class, 'show']);
+            Route::post('/contract', [SellerContractController::class, 'accept'])->middleware('throttle:20,1');
+            Route::get('/contract/copy', [SellerContractController::class, 'copy'])->middleware('throttle:30,1');
+            Route::get('/contract/copy-link', [SellerContractController::class, 'copyLink'])->middleware('throttle:30,1');
             Route::get('/products/import/template', [SellerProductController::class, 'importTemplate']);
             Route::post('/products/import', [SellerProductController::class, 'import'])->middleware('throttle:10,1');
             Route::apiResource('products', SellerProductController::class);
@@ -139,6 +149,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/shops/{shop}/approve', [AdminShopController::class, 'approve']);
             Route::post('/shops/{shop}/reject', [AdminShopController::class, 'reject']);
             Route::post('/shops/{shop}/suspend', [AdminShopController::class, 'suspend']);
+            Route::get('/shops/{shop}/contract', [AdminShopController::class, 'contract']);
             Route::get('/shops/{shop}/identity/{file}', [AdminShopController::class, 'identityFile'])->whereIn('file', ['front', 'back', 'selfie']);
 
             Route::get('/products', [AdminProductController::class, 'index']);

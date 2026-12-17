@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { api, locale, requireUser } from '@/lib/bo/api.ts';
 import { tb } from '@/lib/bo/i18n.ts';
@@ -22,6 +23,7 @@ export default async function IdentityPage({ searchParams }: { searchParams: Pro
         <>
           <p className="muted">{tb(l, 'id_intro')}</p>
           {identity.complete && <p className="bo-flash ok">✓ {tb(l, 'id_done')}</p>}
+          {identity.complete && !shop.contract?.current && <p className="bo-flash info bo-id-todo">{tb(l, 'ct_todo')} <Link className="btn btn-primary btn-sm" href="/vendedor/contrato">{tb(l, 'ct_start')}</Link></p>}
           <IdentityForm locale={l} identity={identity} back={path} />
         </>
       )}

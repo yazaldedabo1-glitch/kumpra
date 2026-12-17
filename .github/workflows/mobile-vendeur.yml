@@ -1,0 +1,26 @@
+name: App vendeur (Flutter)
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/vendeur/**', '.github/workflows/mobile-vendeur.yml']
+  pull_request:
+    paths: ['mobile/vendeur/**', '.github/workflows/mobile-vendeur.yml']
+
+jobs:
+  analyze-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/vendeur
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release --no-web-resources-cdn
