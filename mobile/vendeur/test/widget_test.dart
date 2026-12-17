@@ -142,6 +142,11 @@ void main() {
     expect(state.shop!.name, 'Loja Aua');
     expect(state.shop!.contract!.locale, 'kea');
     expect(state.shop!.contract!.signerName, 'Aua Djaló');
+    // l'app ouvre directement le scan de la pièce d'identité
+    expect(find.byKey(const Key('slot_front')), findsOneWidget);
+    expect(find.byKey(const Key('slot_selfie')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     // il ne reste que l'identité
     expect(find.text('Abertura da loja'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('step_contract')), matching: find.text('Feito')), findsOneWidget);

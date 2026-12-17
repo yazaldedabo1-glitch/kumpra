@@ -260,7 +260,7 @@ class S {
     'demo_verify': {'pt': 'Demonstração: validar a loja', 'kea': 'Demonstrason: valida loja', 'fr': 'Démonstration : valider la boutique'},
     'cancel': {'pt': 'Cancelar', 'kea': 'Kansela', 'fr': 'Annuler'},
     'register_title': {'pt': 'Criar conta de vendedor', 'kea': 'Kria konta di bindidur', 'fr': 'Créer un compte vendeur'},
-    'register_intro': {'pt': 'Preencha o formulário: a sua conta, a sua loja e as condições. Depois só falta a verificação de identidade.', 'kea': 'Inxi formulariu: bu konta, bu loja ku kondisons. Dipus i falta son verifikason di identidadi.', 'fr': "Remplissez le formulaire : votre compte, votre boutique et les conditions. Il ne restera que la vérification d'identité."},
+    'register_intro': {'pt': 'Preencha o formulário: a sua conta, a sua loja e as condições. A seguir: foto do bilhete de identidade (frente e verso) e um vídeo selfie.', 'kea': 'Inxi formulariu: bu konta, bu loja ku kondisons. Dipus: foto di bilheti di identidadi (frenti ku tras) ku un vídeo selfie.', 'fr': "Remplissez le formulaire : votre compte, votre boutique et les conditions. Ensuite : photo de la pièce d'identité (recto et verso) et une vidéo selfie."},
     'section_account': {'pt': 'A sua conta', 'kea': 'Bu konta', 'fr': 'Votre compte'},
     'section_shop': {'pt': 'A sua loja', 'kea': 'Bu loja', 'fr': 'Votre boutique'},
     'section_terms': {'pt': 'Condições de utilização', 'kea': 'Kondisons di uzu', 'fr': "Conditions d'utilisation"},
