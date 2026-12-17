@@ -116,7 +116,7 @@ class SellerOnboardingTest extends TestCase
     public function test_admin_approves_shop_owner_becomes_seller_and_gets_sms(): void
     {
         $owner = User::factory()->create(['locale' => 'fr']);
-        $shop = Shop::factory()->for($owner, 'owner')->create();
+        $shop = Shop::factory()->withIdentity()->for($owner, 'owner')->create();
         $admin = User::factory()->admin()->create();
         Sanctum::actingAs($admin);
 

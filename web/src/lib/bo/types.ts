@@ -12,6 +12,16 @@ export interface Shop {
   id: number; name: string; slug: string; description: string | null; phone: string | null; whatsapp: string | null;
   neighborhood: string | null; status: ShopStatus; status_reason: string | null; verified_at: string | null;
   owner?: User; created_at: string;
+  /** dossier d'identité : vendeur lui-même et admin seulement */
+  identity?: ShopIdentity;
+}
+
+export type IdentityDocumentType = 'national_id' | 'passport';
+export type IdentityPart = 'document_type' | 'front' | 'back' | 'selfie';
+export interface ShopIdentity {
+  document_type: IdentityDocumentType | null; document_number: string | null;
+  has_front: boolean; has_back: boolean; has_selfie: boolean;
+  complete: boolean; missing: IdentityPart[]; submitted_at: string | null; updated_at: string | null;
 }
 
 export interface ApiVariant { id?: number; sku?: string | null; attributes: Record<string, string> | null; price: number; compare_at_price: number | null; stock: number }

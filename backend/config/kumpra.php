@@ -40,6 +40,15 @@ return [
         'max_upload_kb' => 8192,
     ],
 
+    // dossier d'identité des vendeurs : disque PRIVÉ (jamais servi publiquement)
+    'identity' => [
+        'disk' => env('IDENTITY_DISK', 'local'),
+        'image_max_px' => 1600, // assez pour lire le nom et le numéro de la pièce
+        'image_quality' => 82, // JPEG
+        'max_image_kb' => 8192,
+        'max_video_kb' => 10240, // limite d'envoi du serveur : 10 Mo par fichier
+    ],
+
     'orders' => [
         'default_commission_bps' => (int) env('DEFAULT_COMMISSION_BPS', 1000), // 10 %
         // moyens de paiement proposés au client (séparés par des virgules)

@@ -3,6 +3,7 @@ import { api, locale, requireUser, tempPassword } from '@/lib/bo/api.ts';
 import { tb, tf, tl } from '@/lib/bo/i18n.ts';
 import type { Page, Shop, ShopStatus } from '@/lib/bo/types.ts';
 import { Back, Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
+import { IdentityBadge } from '@/components/bo/IdentityDossier.tsx';
 import { shopStatus, shortDate } from '@/components/bo/status.ts';
 import { createSeller, resetUserPassword, reviewShop } from '../../actions.ts';
 
@@ -26,11 +27,13 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: P
           const [label, tone] = shopStatus[s.status];
           return (
             <article key={s.id} className="bo-card">
-              <header className="row"><div><strong>{s.name}</strong> <Badge tone={tone}>{tb(l, label)}</Badge></div><span className="small muted">{shortDate(s.created_at, l)}</span></header>
+              <header className="row"><div><strong>{s.name}</strong> <Badge tone={tone}>{tb(l, label)}</Badge>{' '}
+                <IdentityBadge l={l} shop={s} /></div><span className="small muted">{shortDate(s.created_at, l)}</span></header>
               <p className="small">{s.neighborhood} · {s.phone}{s.whatsapp ? ` · WhatsApp ${s.whatsapp}` : ''}{s.owner ? ` · ${tl(l, 'owner')} ${s.owner.name ?? s.owner.phone}` : ''}</p>
               {s.description && <p className="small muted">{s.description}</p>}
               {s.status_reason && <p className="small">{tl(l, 'reason')} {s.status_reason}</p>}
               <div className="bo-inline">
+                <Link className="btn btn-primary btn-sm" href={`${path}/${s.id}`}>{tb(l, 'id_view')}</Link>
                 <Link className="btn btn-outline btn-sm" href={`/admin/produtos?loja=${s.id}`}>{tb(l, 'shop_products')}</Link>
                 {s.owner && (
                   <form action={resetUserPassword}><Back path={status ? `${path}?status=${status}` : path} /><input type="hidden" name="user_id" value={s.owner.id} />

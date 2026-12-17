@@ -27,3 +27,18 @@ Chaque décision envoie un SMS au vendeur, dans sa langue. Une transition imposs
 php artisan kumpra:make-admin 955123456 "Nom"
 ```
 L'admin se connecte ensuite comme tout le monde, avec son numéro et le code SMS.
+
+## Vérification d'identité du vendeur
+Avant la validation, chaque vendeur fournit un dossier : pièce d'identité (carte d'identité recto **et** verso, ou page photo du passeport) et un **selfie vidéo de 3 secondes** où il dit « 1, 2, 3 ». L'admin ne peut pas valider une boutique `pending` ou `rejected` sans dossier complet (`422` sur le champ `identity`). Exceptions : réactiver une boutique suspendue, et le compte vendeur créé par l'admin lui-même (`POST /admin/sellers`).
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `GET` | `/api/v1/seller/shop/identity` | Résumé : `document_type`, `document_number`, `has_front`, `has_back`, `has_selfie`, `complete`, `missing`, `submitted_at`. Aussi dans `GET /seller/shop` (`identity`). |
+| `POST` | `/api/v1/seller/shop/identity` | Multipart, champs tous facultatifs (au moins un) : `document_type` (`national_id`, `passport`), `document_number`, `front`, `back` (JPEG/PNG/WebP, 8 Mo), `selfie` (MP4, WebM, MOV, 3GP, 10 Mo). Un fichier par requête conseillé (limite serveur de 12 Mo par envoi). Un nouvel envoi remplace l'ancien fichier. Refusé (`403`) une fois la boutique validée. Un dossier complété après un refus remet la boutique en `pending`. |
+| `GET` | `/api/v1/admin/shops/{id}/identity/{front\|back\|selfie}` | Admin seulement : le fichier, `Cache-Control: private, no-store`, requêtes partielles acceptées (vidéo). |
+
+Le dossier figure aussi dans `GET /admin/shops` et `GET /admin/shops/{id}` (`identity`), jamais dans les routes publiques.
+
+**Confidentialité** : fichiers sur le disque privé (`storage/app/private/identity/{shop_id}/`, réglable par `IDENTITY_DISK`), jamais servis par `/storage`. Photos redressées et réduites à 1600 px (JPEG). La sauvegarde nocturne les copie hors du serveur **chiffrés** (`deploy/backup.sh`).
+
+Côté site : le vendeur remplit `/vendedor/identidade` (photos réduites dans le téléphone, vidéo enregistrée dans le navigateur avec la caméra frontale et le compte 1, 2, 3 à l'écran ; à défaut, choix d'une vidéo du téléphone). L'admin consulte chaque dossier sur `/admin/lojas/{id}`.

@@ -237,3 +237,20 @@ input[type=file] { padding: 8px; }
 .bo-neg { color: var(--terra); }
 .bo-table tr.bo-row-alert td { background: var(--err-bg); }
 .bo-table tfoot th { background: var(--surface-2); color: var(--noite); }
+
+/* vérification d'identité du vendeur */
+.bo-id-todo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.bo-id-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.bo-id-slot { display: grid; gap: 8px; justify-items: start; border: 1px dashed var(--linha); border-radius: 10px; padding: 12px; }
+.bo-id-slot img { width: 100%; max-height: 180px; object-fit: contain; border-radius: 6px; background: var(--fundo, #f4f4f4); }
+.bo-form .bo-id-slot label.btn, .bo-form .bo-id-selfie label.btn { display: inline-flex; font-weight: 600; }
+.bo-id-live { position: relative; max-width: 360px; }
+.bo-id-live video { width: 100%; border-radius: 10px; transform: scaleX(-1); background: #000; }
+.bo-id-count { position: absolute; inset: auto 0 12px; text-align: center; color: #fff; font-size: 48px; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.bo-id-count.small { font-size: 20px; }
+.bo-id-count small { font-size: 18px; font-weight: 600; }
+.bo-id-play { width: 100%; max-width: 360px; border-radius: 10px; background: #000; }
+.bo-id-docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
+.bo-id-doc { margin: 0; display: grid; gap: 6px; align-content: start; }
+.bo-id-doc figcaption { font-weight: 700; font-size: 14px; }
+.bo-id-doc img, .bo-id-doc video { width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; background: #111; }

@@ -10,7 +10,10 @@ const config: NextConfig = {
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      // caméra et micro pour ce site seulement (jamais pour un cadre externe) : selfie vidéo
+      // de vérification d'identité du vendeur. La règle vaut pour la page chargée en premier,
+      // pas pour celle où l'on arrive par un lien interne, d'où une règle commune à tout le site.
+      { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
     ];
     // HTTPS obligatoire pendant un an une fois en ligne (ignoré par le navigateur en http://localhost)
     if (process.env.NODE_ENV === 'production') {
