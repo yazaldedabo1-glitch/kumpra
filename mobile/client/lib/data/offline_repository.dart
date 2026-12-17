@@ -184,6 +184,37 @@ class OfflineRepository implements Repository {
     return inner.favorites();
   }
 
+  /// « Para si » : la dernière liste reçue reste affichée sans réseau.
+  @override
+  Future<List<Product>> recommendations({String? visitorId, bool personalized = true}) => _read(
+        () => inner.recommendations(visitorId: visitorId, personalized: personalized),
+        (list) => _saveCatalog({..._catalog(), 'for_you': [for (final p in list) productToJson(p)]}),
+        () {
+          final raw = _catalog()['for_you'] as List?;
+          if (raw == null) return null;
+          final shops = <int, Shop>{};
+          return [for (final p in raw) productFromJson(Map<String, dynamic>.from(p as Map), shops)];
+        },
+      );
+
+  @override
+  Future<List<Product>> similar(Product product) {
+    if (simulateOffline) return Future.error(ApiFailure('network'));
+    return inner.similar(product);
+  }
+
+  @override
+  Future<void> sendEvents(String? visitorId, List<Map<String, dynamic>> events) {
+    if (simulateOffline) return Future.error(ApiFailure('network'));
+    return inner.sendEvents(visitorId, events);
+  }
+
+  @override
+  Future<void> forgetHistory(String? visitorId) {
+    if (simulateOffline) return Future.error(ApiFailure('network'));
+    return inner.forgetHistory(visitorId);
+  }
+
   @override
   Future<void> setFavorite(int productId, bool favorite) {
     if (simulateOffline) throw ApiFailure('network');

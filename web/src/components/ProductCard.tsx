@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { fcfa } from '@/lib/format.ts';
 import { type Locale, t } from '@/lib/i18n.ts';
-import { type Product, inStock, priceFrom } from '@/lib/catalog.ts';
+import { type Product, inStock, priceFrom } from '@/lib/product.ts';
 import { Icon } from './Icon.tsx';
 import { Photo } from './Photo.tsx';
 

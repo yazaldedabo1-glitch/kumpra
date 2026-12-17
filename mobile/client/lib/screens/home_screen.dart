@@ -154,15 +154,22 @@ class _HomeScreenState extends State<HomeScreen> {
       final results = await Future.wait([repo.categories(), _query.isEmpty ? repo.bestSellers() : repo.products(query: _query, filter: _filter)]);
       // nouveautés : ne bloquent jamais l'accueil (copie hors ligne absente au premier lancement)
       List<Product> newest = const [];
+      List<Product> suggested = const [];
       if (_query.isEmpty) {
         try {
           newest = await repo.products();
+        } catch (_) {}
+        // « Para si » : suggestions personnalisées d'abord (gestes en attente envoyés avant), puis les nouveautés
+        try {
+          await app.flushEvents();
+          suggested = await repo.recommendations(visitorId: app.visitorId, personalized: app.personalized);
         } catch (_) {}
       }
       if (!mounted) return;
       setState(() {
         _newest = newest;
-        _forYou = newest;
+        final known = suggested.map((p) => p.id).toSet();
+        _forYou = [...suggested.where((p) => p.inStock), ...newest.where((p) => known.add(p.id))];
         _forYouPage = 1;
         _forYouHasMore = newest.length >= Repository.pageSize;
         _categories = results[0] as List<Category>;

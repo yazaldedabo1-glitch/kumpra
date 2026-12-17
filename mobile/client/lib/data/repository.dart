@@ -21,6 +21,19 @@ abstract class Repository {
   /// Les plus vendus (tous rayons, 50 au plus) : l'accueil les regroupe par catégorie, en un seul appel.
   Future<List<Product>> bestSellers();
 
+  /// « Para si » : suggestions selon ce que le client a vu, cherché, mis au panier, aimé et acheté
+  /// ([visitorId] : identifiant anonyme du téléphone). [personalized] à false : les plus populaires.
+  Future<List<Product>> recommendations({String? visitorId, bool personalized = true});
+
+  /// Produits semblables à une fiche (appris des clients qui regardent les mêmes produits).
+  Future<List<Product>> similar(Product product);
+
+  /// Envoie un lot de gestes ({type: view|search|cart, product_id, query, at}) pour les suggestions.
+  Future<void> sendEvents(String? visitorId, List<Map<String, dynamic>> events);
+
+  /// Efface l'historique de navigation sur le serveur (suggestions personnalisées coupées).
+  Future<void> forgetHistory(String? visitorId);
+
   /// Fiche d'un produit relue au serveur (stock à jour).
   Future<Product> product(String slug);
 

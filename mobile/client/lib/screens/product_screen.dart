@@ -32,12 +32,9 @@ class _ProductScreenState extends State<ProductScreen> {
   late Variant _variant = _product.variants.firstWhere((v) => v.stock > 0, orElse: () => _product.variants.first);
   late final Future<List<Review>> _reviews = AppScope.of(context).repository.reviews(widget.product.slug).catchError((_) => <Review>[]);
 
-  /// « Produtos semelhantes » : même catégorie, en stock, du prix le plus proche au plus éloigné.
-  late final Future<List<Product>> _similar = AppScope.of(context).repository.products(categoryId: widget.product.categoryId).then((list) {
-    final price = widget.product.priceFrom;
-    final others = [for (final p in list) if (p.id != widget.product.id && p.inStock) p]..sort((a, b) => (a.priceFrom - price).abs().compareTo((b.priceFrom - price).abs()));
-    return others.take(10).toList();
-  }).catchError((_) => <Product>[]);
+  /// « Produtos semelhantes » : appris des clients qui regardent et achètent les mêmes produits,
+  /// complétés par la même catégorie au prix le plus proche.
+  late final Future<List<Product>> _similar = AppScope.of(context).repository.similar(widget.product).then((list) => [for (final p in list) if (p.id != widget.product.id && p.inStock) p].take(10).toList()).catchError((_) => <Product>[]);
 
   /// « Mais desta loja » : les autres produits en stock de la même boutique.
   late final Future<List<Product>> _sameShop = widget.product.shop.slug.isEmpty

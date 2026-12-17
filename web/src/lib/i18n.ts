@@ -83,6 +83,21 @@ const dictionary = {
   no_reviews: { pt: 'Ainda sem avaliações', kea: 'Inda ka tene avaliason', fr: 'Pas encore d’avis' },
   verified_buyer: { pt: 'Compra verificada', kea: 'Kumpra konfirmadu', fr: 'Achat vérifié' },
   sales: { pt: 'vendas', kea: 'bendas', fr: 'ventes' },
+  for_you: { pt: 'Escolhidos para si', kea: 'Kuledu pa bo', fr: 'Choisis pour vous' },
+  for_you_sub: {
+    pt: 'Segundo o que viu e procurou na Kumpra',
+    kea: 'Konformi kusa ku bu odja ku bu buska na Kumpra',
+    fr: 'Selon ce que vous avez regardé et cherché sur Kumpra',
+  },
+  popular: { pt: 'Populares agora', kea: 'Ku mas na moda gosi', fr: 'Populaires en ce moment' },
+  cookies_text: {
+    pt: 'Usamos um cookie para lembrar os produtos que vê e sugerir outros do seu gosto. Nada é vendido a terceiros e pode mudar de ideia a qualquer momento.',
+    kea: 'No ta usa un cookie pa lembra produtu ku bu odja i mostra utrus ku bu na gosta. Nada ka ta bindidu pa utrus i bu pudi muda di ideia na kualker ora.',
+    fr: 'Nous utilisons un cookie pour retenir les produits que vous regardez et vous en suggérer d’autres à votre goût. Rien n’est vendu à des tiers et vous pouvez changer d’avis à tout moment.',
+  },
+  cookies_accept: { pt: 'Aceitar', kea: 'Aseta', fr: 'Accepter' },
+  cookies_refuse: { pt: 'Recusar', kea: 'Ka aseta', fr: 'Refuser' },
+  cookies_settings: { pt: 'Cookies e sugestões', kea: 'Cookies ku sujeston', fr: 'Cookies et suggestions' },
 } satisfies Record<string, Record<Locale, string>>;
 
 export type MessageKey = keyof typeof dictionary;

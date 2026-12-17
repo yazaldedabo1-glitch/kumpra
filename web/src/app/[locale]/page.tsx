@@ -3,6 +3,7 @@ import { Header } from '@/components/Header.tsx';
 import { Footer } from '@/components/Footer.tsx';
 import { Icon } from '@/components/Icon.tsx';
 import { ProductCard } from '@/components/ProductCard.tsx';
+import { ForYou } from '@/components/ForYou.tsx';
 import { getCategories, getProducts } from '@/lib/catalog.ts';
 import { type Locale, locales, t } from '@/lib/i18n.ts';
 import { androidAppUrl } from '@/lib/site.ts';
@@ -54,6 +55,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             ))}
           </div>
         </section>
+
+        <ForYou locale={locale} icons={Object.fromEntries(categories.map((c) => [c.slug, c.icon]))} />
 
         <section className="wrap section">
           <h2>{t(locale, 'best_sellers')}</h2>

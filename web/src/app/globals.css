@@ -178,3 +178,10 @@ svg { vertical-align: -0.2em; flex-shrink: 0; }
 .theme-swatch i:first-child { width: 16px; }
 .theme-check { margin-left: auto; color: var(--ink); font-weight: 800; }
 @media (max-width: 760px) { .theme-picker-text { display: none; } .theme-picker summary { padding: 0 9px; } }
+
+/* bandeau cookies (suggestions personnalisées) */
+.cookie-banner { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; max-width: 640px; margin: 0 auto; background: var(--surface); border: 1px solid var(--linha); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); padding: 14px 16px; }
+.cookie-banner p { margin: 0 0 10px; font-size: 14px; }
+.cookie-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.section-sub { margin: -8px 0 12px; }

@@ -1,4 +1,4 @@
-import type { Product } from '@/lib/catalog.ts';
+import type { Product } from '@/lib/product.ts';
 import { Icon } from './Icon.tsx';
 
 // Photo réelle du vendeur (WebP compressé par l'API) ou motif d'attente.

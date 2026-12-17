@@ -1,5 +1,6 @@
 import { type Locale, t } from '@/lib/i18n.ts';
 import { usingDemoData } from '@/lib/catalog.ts';
+import { CookieSettingsLink } from './CookieConsent.tsx';
 import { whatsappLink } from '@/lib/format.ts';
 import { whatsappNumber } from '@/lib/site.ts';
 import { Icon } from './Icon.tsx';
@@ -12,6 +13,7 @@ export function Footer({ locale }: { locale: Locale }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="Kumpra" width={110} height={30} />
           <p>{t(locale, 'tagline')}</p>
+          <p><CookieSettingsLink locale={locale} /></p>
         </div>
         <div className="sell">
           <strong>{t(locale, 'sell_title')}</strong>

@@ -210,6 +210,7 @@ class AuthController extends Controller
         DB::transaction(function () use ($user) {
             $user->deviceTokens()->delete();
             $user->favoriteProducts()->detach();
+            DB::table('product_events')->where('user_id', $user->id)->delete(); // historique des suggestions
             $user->addresses()->delete();
             $user->tokens()->delete();
             $user->update(['name' => null, 'email' => null, 'phone' => 'deleted-'.$user->id, 'phone_verified_at' => null, 'is_active' => false]);

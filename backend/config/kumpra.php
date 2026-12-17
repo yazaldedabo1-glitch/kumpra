@@ -109,4 +109,9 @@ return [
 
     // planificateur en retard au-delà de ce délai (secondes) : signalé par /api/v1/health
     'scheduler_late_after' => 600,
+
+    // suggestions de produits (docs/suggestions.md) : historique de navigation gardé N jours puis effacé
+    'recommendations' => [
+        'keep_days' => (int) env('RECOMMENDATIONS_KEEP_DAYS', 180),
+    ],
 ];

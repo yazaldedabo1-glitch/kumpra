@@ -128,9 +128,78 @@ class AppState extends ChangeNotifier {
 
   S get s => S(locale);
 
+  /// Suggestions personnalisées (réglage dans Conta). Coupées : rien n'est envoyé, l'historique est effacé
+  /// sur le serveur et « Para si » montre les produits populaires.
+  bool personalized = true;
+
+  /// Identifiant anonyme du téléphone pour les suggestions, même sans compte ; renouvelé quand on coupe.
+  String visitorId = '';
+
+  /// Gestes pas encore envoyés (produit vu, recherche, panier) : gardés sur le téléphone sans réseau.
+  final List<Map<String, dynamic>> _events = [];
+  static const _maxEvents = 100;
+  bool _flushing = false;
+
+  /// Note un geste pour les suggestions ; envoyé par lots (au retour à l'accueil, ou tous les 10 gestes).
+  void track(String type, {int? productId, String? query}) {
+    if (!personalized) return;
+    _events.add({'type': type, 'product_id': ?productId, 'query': ?query, 'at': DateTime.now().toUtc().toIso8601String()});
+    if (_events.length > _maxEvents) _events.removeRange(0, _events.length - _maxEvents);
+    store.write('events_queue', jsonEncode(_events));
+    if (_events.length >= 10) unawaited(flushEvents());
+  }
+
+  /// Envoie les gestes en attente ; sans réseau, ils restent sur le téléphone pour la prochaine fois.
+  Future<void> flushEvents() async {
+    if (_events.isEmpty || _flushing || !personalized) return;
+    _flushing = true;
+    final batch = _events.take(50).toList();
+    try {
+      await repository.sendEvents(visitorId, batch);
+      _events.removeRange(0, batch.length.clamp(0, _events.length));
+      store.write('events_queue', jsonEncode(_events));
+    } catch (_) {
+      // hors ligne : nouvel essai au prochain envoi
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  /// Coupe ou remet les suggestions personnalisées. Coupées : historique effacé sur le serveur, nouvel identifiant.
+  Future<void> setPersonalized(bool on) async {
+    if (on == personalized) return;
+    personalized = on;
+    store.write('personalized', on ? '1' : '0');
+    if (on) {
+      notifyListeners();
+      return;
+    }
+    final old = visitorId;
+    _events.clear();
+    store.write('events_queue', null);
+    visitorId = _newKey();
+    store.write('visitor_id', visitorId);
+    notifyListeners();
+    try {
+      await repository.forgetHistory(old);
+    } catch (_) {}
+  }
+
   /// Relit ce qui a été gardé sur le téléphone ; une donnée illisible est simplement ignorée.
   void _restore() {
     locale = store.read('locale') ?? locale;
+    personalized = store.read('personalized') != '0';
+    visitorId = store.read('visitor_id') ?? '';
+    if (visitorId.length < 16) {
+      visitorId = _newKey();
+      store.write('visitor_id', visitorId);
+    }
+    try {
+      final q = store.read('events_queue');
+      if (q != null) _events.addAll([for (final e in jsonDecode(q) as List) Map<String, dynamic>.from(e as Map)]);
+    } catch (_) {
+      _events.clear();
+    }
     K.use(store.read('theme'));
     try {
       final a = store.read('address');
@@ -242,11 +311,13 @@ class AppState extends ChangeNotifier {
     recent.removeWhere((r) => r.id == p.id);
     recent.insert(0, p);
     if (recent.length > maxRecent) recent.removeRange(maxRecent, recent.length);
+    track('view', productId: p.id);
     notifyListeners();
   }
 
   void rememberSearch(String query) {
     final q = query.trim();
+    if (q.isNotEmpty) track('search', query: q);
     if (q.isEmpty || q == lastSearch) return;
     lastSearch = q;
     notifyListeners();
@@ -290,6 +361,10 @@ class AppState extends ChangeNotifier {
     favorites.clear();
     recent.clear();
     address = null;
+    _events.clear();
+    store.write('events_queue', null);
+    visitorId = _newKey();
+    store.write('visitor_id', visitorId);
     notifyListeners();
   }
 
@@ -424,6 +499,7 @@ class AppState extends ChangeNotifier {
     } else {
       cart.add(CartLine(product: product, variant: variant, quantity: 1));
     }
+    track('cart', productId: product.id);
     notifyListeners();
     return true;
   }

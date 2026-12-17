@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\RecommendationController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\Seller\ContractController as SellerContractController;
 use App\Http\Controllers\Api\V1\Seller\IdentityController as SellerIdentityController;
@@ -70,6 +71,12 @@ Route::prefix('v1')->group(function () {
     Route::get('/products/{slug}', [CatalogController::class, 'product']);
     Route::get('/products/{slug}/reviews', [ReviewController::class, 'index']);
     Route::get('/shops/{slug}', [CatalogController::class, 'shop']);
+
+    // suggestions de produits : connecté ou non (en-tête X-Visitor-Id), voir docs/suggestions.md
+    Route::get('/products/{slug}/similar', [RecommendationController::class, 'similar']);
+    Route::get('/recommendations', [RecommendationController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/events', [RecommendationController::class, 'store'])->middleware('throttle:60,1');
+    Route::delete('/events', [RecommendationController::class, 'destroy'])->middleware('throttle:10,1');
 
     // notification serveur à serveur d'Orange Money (le statut est revérifié chez Orange)
     Route::post('/payments/orange-money/notify', [OrangeMoneyController::class, 'notify'])
