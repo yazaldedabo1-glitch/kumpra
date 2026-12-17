@@ -3,7 +3,7 @@ import { api, locale, requireUser, tempPassword } from '@/lib/bo/api.ts';
 import { tb, tf, tl } from '@/lib/bo/i18n.ts';
 import type { Page, Shop, ShopStatus } from '@/lib/bo/types.ts';
 import { Back, Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
-import { IdentityBadge } from '@/components/bo/IdentityDossier.tsx';
+import { ContractBadge, IdentityBadge } from '@/components/bo/IdentityDossier.tsx';
 import { shopStatus, shortDate } from '@/components/bo/status.ts';
 import { createSeller, resetUserPassword } from '../../actions.ts';
 
@@ -38,6 +38,7 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: P
                 <Badge tone={tone}>{tb(l, label)}</Badge>
                 {/* boutiques validées avant les dossiers : pas de badge « Sem dossier » inutile */}
                 {(s.status !== 'verified' || s.identity?.complete) && <IdentityBadge l={l} shop={s} />}
+                {(s.status !== 'verified' || s.contract) && <> <ContractBadge l={l} shop={s} /></>}
               </div>
               <div className="bo-shop-actions">
                 <Link className={`btn btn-sm ${s.status === 'pending' ? 'btn-primary' : 'btn-outline'}`} href={`${path}/${s.id}`}>

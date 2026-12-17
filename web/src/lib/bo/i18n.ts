@@ -437,6 +437,23 @@ const dict = {
   id_check_tip: d('Compare o rosto do vídeo com a foto do documento, e o nome com o da conta. Recuse se o vídeo não mostra uma pessoa real a dizer « 1, 2, 3 ».', 'Kompara rostu di vídeu ku fotu di dukumentu, i nomi ku di konta. Ka aseita si vídeu ka mostra un pesoa di verdadi ta fala « 1, 2, 3 ».', 'Comparez le visage de la vidéo avec la photo de la pièce, et le nom avec celui du compte. Refusez si la vidéo ne montre pas une vraie personne qui dit « 1, 2, 3 ».'),
   id_not_sent: d('Ainda não enviado', 'Inda ka mandadu', 'Pas encore envoyé'),
   id_open_full: d('Abrir em tamanho real', 'Abri na tamañu real', 'Ouvrir en grand'),
+  // contrat vendeur
+  ct_title: d('Contrato de vendedor', 'Kontratu di bindidur', 'Contrat vendeur'),
+  ct_intro: d('Leia o contrato na língua que preferir (os três textos dizem o mesmo), escreva o seu nome, marque a caixa e valide.', 'Lei kontratu na lingua ku bu misti (tres testu ta fala mesmu kusa), skirbi bu nomi, marka kaixa i valida.', 'Lisez le contrat dans la langue de votre choix (les trois textes disent la même chose), écrivez votre nom, cochez la case et validez.'),
+  ct_todo: d('Falta aceitar o contrato de vendedor: sem ele, a loja não pode ser aprovada.', 'Falta aseita kontratu di bindidur: sin el, loja ka pudi aprovadu.', 'Contrat vendeur à accepter : sans lui, la boutique ne peut pas être validée.'),
+  ct_start: d('Ler e aceitar o contrato', 'Lei i aseita kontratu', 'Lire et accepter le contrat'),
+  ct_new_version: d('O contrato foi atualizado. Leia e aceite a nova versão.', 'Kontratu muda. Lei i aseita nobu versan.', 'Le contrat a été mis à jour. Lisez et acceptez la nouvelle version.'),
+  ct_name: d('O seu nome completo (assinatura)', 'Bu nomi kumpletu (sinatura)', 'Votre nom complet (signature)'),
+  ct_check: d('Li e aceito este contrato', 'N lei i n aseita es kontratu', 'J’ai lu et j’accepte ce contrat'),
+  ct_accept: d('Aceitar e validar', 'Aseita i valida', 'Accepter et valider'),
+  ct_accepted: d('Contrato aceite', 'Kontratu aseitadu', 'Contrat accepté'),
+  ct_accepted_by: d('Aceite por', 'Aseitadu pa', 'Accepté par'),
+  ct_download: d('Descarregar a cópia (PDF)', 'Baixa kopia (PDF)', 'Télécharger la copie (PDF)'),
+  ct_version: d('versão', 'versan', 'version'),
+  ct_none: d('Contrato não aceite', 'Kontratu ka aseitadu', 'Contrat non accepté'),
+  ct_old: d('Versão antiga', 'Versan bedju', 'Ancienne version'),
+  ct_admin_tip: d('O vendedor leu o contrato, escreveu o seu nome e marcou «Li e aceito». A cópia PDF guarda o texto exato, a data, o número e o endereço de ligação.', 'Bindidur lei kontratu, i skirbi si nomi i i marka «N lei i n aseita». Kopia PDF ta guarda testu sertu, dia, numeru ku ndirisu di koneson.', 'Le vendeur a lu le contrat, écrit son nom et coché « J’ai lu et j’accepte ». La copie PDF garde le texte exact, la date, le numéro et l’adresse de connexion.'),
+  ct_language: d('Língua lida', 'Lingua ku i lei', 'Langue lue'),
 } satisfies Record<string, Entry>;
 
 export type BoKey = keyof typeof dict;

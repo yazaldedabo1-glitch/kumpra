@@ -46,3 +46,34 @@ export function IdentityDossier({ l, shop }: { l: string; shop: Shop }) {
     </section>
   );
 }
+
+const LANGS: Record<string, string> = { pt: 'Português', kea: 'Kriol', fr: 'Français' };
+
+export function ContractBadge({ l, shop }: { l: string; shop: Shop }) {
+  const c = shop.contract;
+  if (!c) return <Badge tone="grey">{tb(l, 'ct_none')}</Badge>;
+  return c.current ? <Badge tone="green">{tb(l, 'ct_accepted')}</Badge> : <Badge tone="yellow">{tb(l, 'ct_old')}</Badge>;
+}
+
+/** Contrat vendeur accepté : qui, quand, langue, et la copie PDF (texte exact). */
+export function ContractDossier({ l, shop }: { l: string; shop: Shop }) {
+  const c = shop.contract;
+  return (
+    <section className="bo-card">
+      <header className="row">
+        <h2>{tb(l, 'ct_title')} <ContractBadge l={l} shop={shop} /></h2>
+        {c && <span className="small muted">{tb(l, 'ct_version')} {c.version}</span>}
+      </header>
+      {c ? (
+        <>
+          <p className="small">
+            {tl(l, 'ct_accepted_by')} <strong>{c.signer_name}</strong> · {shortDate(c.accepted_at, l)} · <span className="mono">{c.phone}</span>
+            {' · '}{tl(l, 'ct_language')} {LANGS[c.locale] ?? c.locale}{c.ip ? <> · IP <span className="mono">{c.ip}</span></> : null}{c.channel ? ` · ${c.channel}` : ''}
+          </p>
+          <p><a className="btn btn-outline btn-sm" href={`/admin/lojas/${shop.id}/documento/contrato`} target="_blank" rel="noopener">{tb(l, 'ct_download')}</a></p>
+          <p className="small muted">{tb(l, 'ct_admin_tip')}</p>
+        </>
+      ) : <p className="muted small">{tb(l, 'ct_todo')}</p>}
+    </section>
+  );
+}

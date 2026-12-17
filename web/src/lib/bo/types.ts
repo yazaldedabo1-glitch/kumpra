@@ -14,6 +14,17 @@ export interface Shop {
   owner?: User; created_at: string;
   /** dossier d'identité : vendeur lui-même et admin seulement */
   identity?: ShopIdentity;
+  /** contrat vendeur accepté (dernière version), même visibilité que le dossier */
+  contract?: SellerAgreement | null;
+}
+
+export interface SellerAgreement {
+  version: string; current: boolean; locale: string; signer_name: string; phone: string;
+  accepted_at: string; ip: string | null; channel: string | null; body_sha256: string;
+}
+export interface SellerContract {
+  version: string; texts: Record<string, { title: string; body: string }>;
+  accepted: SellerAgreement | null; needs_acceptance: boolean;
 }
 
 export type IdentityDocumentType = 'national_id' | 'passport';

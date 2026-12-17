@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDay, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, ShopIdentity, User } from './types.ts';
+import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDay, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, SellerAgreement, SellerContract, ShopIdentity, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -66,7 +66,17 @@ function refreshIdentity(id: ShopIdentity): ShopIdentity {
   id.updated_at = now();
   return id;
 }
-const withIdentity = (s: Shop): Shop => ({ ...s, identity: identities[s.id] ?? emptyIdentity() });
+/** Contrats vendeur acceptés (démonstration). */
+const CONTRACT_VERSION = '2026-12';
+const agreements: Record<number, SellerAgreement> = {
+  3: { version: CONTRACT_VERSION, current: true, locale: 'kea', signer_name: 'Fatumata Baldé', phone: '+245955000103', accepted_at: daysAgo(1), ip: '41.79.0.12', channel: 'app-vendeur', body_sha256: 'demo' },
+};
+const demoContractTexts: SellerContract['texts'] = {
+  pt: { title: 'Contrato de vendedor e política de utilização da Kumpra (demonstração)', body: '## 1. Inscrição e verificação\n- O Vendedor dá informações verdadeiras e envia um documento de identidade e um selfie em vídeo.\n\n## 2. Pagamento e comissão\n- O cliente paga à Kumpra. A Kumpra paga ao Vendedor o preço de venda menos uma comissão de 10 %.' },
+  kea: { title: 'Kontratu di bindidur ku regra di uzu di Kumpra (demonstrason)', body: '## 1. Inskrison ku verifikason\n- Bindidur ta da informason di bardadi i i ta manda dukumentu di identidadi ku selfie na vídeu.\n\n## 2. Pagamentu ku komison\n- Klienti ta paga Kumpra. Kumpra ta paga Bindidur presu di bindi menus un komison di 10 %.' },
+  fr: { title: 'Contrat vendeur et politique d’utilisation de Kumpra (démonstration)', body: '## 1. Inscription et vérification\n- Le Vendeur donne des informations exactes et envoie une pièce d’identité et un selfie vidéo.\n\n## 2. Paiement et commission\n- Le client paie Kumpra. Kumpra reverse au Vendeur le prix de vente moins une commission de 10 %.' },
+};
+const withIdentity = (s: Shop): Shop => ({ ...s, identity: identities[s.id] ?? emptyIdentity(), contract: agreements[s.id] ?? null });
 
 let nextId = 100;
 const v = (attributes: Record<string, string> | null, price: number, stock: number, compare: number | null = null): ApiVariant =>
@@ -435,6 +445,22 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   }
 
   // --- vendeur ---
+  if (route === '/seller/contract') {
+    const u = need();
+    const shopId = Number(Object.keys(shopOwner).find((id) => shopOwner[Number(id)] === u.id));
+    if (method === 'GET') {
+      const accepted = agreements[shopId] ?? null;
+      return { data: { version: CONTRACT_VERSION, texts: demoContractTexts, accepted, needs_acceptance: !accepted?.current } satisfies SellerContract };
+    }
+    if (method === 'POST') {
+      if (!shopId) fail(404, 'Crie primeiro a sua loja.');
+      if (!body.accepted) fail(422, 'Marque a caixa para aceitar.', 'accepted');
+      if (String(body.signer_name ?? '').trim().length < 3) fail(422, 'Escreva o seu nome completo.', 'signer_name');
+      if (body.version !== CONTRACT_VERSION) fail(422, 'O contrato foi atualizado.', 'version');
+      agreements[shopId] ??= { version: CONTRACT_VERSION, current: true, locale: String(body.locale ?? 'pt'), signer_name: String(body.signer_name).trim(), phone: u.phone, accepted_at: now(), ip: '127.0.0.1', channel: 'web', body_sha256: 'demo' };
+      return { data: agreements[shopId] };
+    }
+  }
   if (route === '/seller/shop/identity') {
     need();
     const shop = myShop();
@@ -576,6 +602,7 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
     const allowed = { approve: ['pending', 'rejected', 'suspended'], reject: ['pending'], suspend: ['verified'] }[r[2] as 'approve'];
     if (!allowed.includes(shop.status)) fail(422, 'Mudança de estado impossível.', 'status');
     if (r[2] === 'approve' && shop.status !== 'suspended' && !identities[shop.id]?.complete) fail(422, 'Dossier de identidade incompleto.', 'identity');
+    if (r[2] === 'approve' && shop.status !== 'suspended' && !agreements[shop.id]?.current) fail(422, 'Contrato de vendedor ainda não aceite.', 'contract');
     shop.status = ({ approve: 'verified', reject: 'rejected', suspend: 'suspended' } as const)[r[2] as 'approve'];
     shop.status_reason = (body.reason as string) ?? null;
     if (shop.status === 'verified') { shop.verified_at = now(); const owner = users.find((u) => u.id === shopOwner[shop.id]); if (owner && owner.role === 'customer') owner.role = 'seller'; }

@@ -15,7 +15,7 @@ class DeviceController extends Controller
     {
         $data = $request->validate([
             'token' => ['required', 'string', 'max:255'],
-            'app' => ['nullable', Rule::in(['client', 'courier'])],
+            'app' => ['nullable', Rule::in(['client', 'courier', 'seller'])],
             'platform' => ['nullable', Rule::in(['android', 'ios', 'web'])],
         ]);
 

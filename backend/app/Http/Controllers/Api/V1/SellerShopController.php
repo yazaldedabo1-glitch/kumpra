@@ -17,7 +17,7 @@ class SellerShopController extends Controller
 {
     public function show(Request $request): ShopResource
     {
-        return new ShopResource($this->ownShop($request)->load('identity'));
+        return new ShopResource($this->ownShop($request)->load(['identity', 'agreement']));
     }
 
     /** Demande d'ouverture de boutique ; elle reste « pending » jusqu'à la validation par l'admin. */

@@ -49,6 +49,14 @@ return [
         'max_video_kb' => 10240, // limite d'envoi du serveur : 10 Mo par fichier
     ],
 
+    // contrat vendeur (resources/contracts/seller/{version}/{pt,kea,fr}.md) : à accepter avant la validation.
+    // Nouvelle version = nouveau dossier + changer ici ; les vendeurs l'acceptent à leur prochaine connexion.
+    'seller_contract' => [
+        'version' => env('SELLER_CONTRACT_VERSION', '2026-12'),
+        'company' => env('SELLER_CONTRACT_COMPANY', 'Kumpra'), // raison sociale, NIF et adresse une fois la société créée
+        'confirm_hours' => 2, // délai pour confirmer une commande (voir dashboard.late_seller_minutes)
+    ],
+
     'orders' => [
         'default_commission_bps' => (int) env('DEFAULT_COMMISSION_BPS', 1000), // 10 %
         // moyens de paiement proposés au client (séparés par des virgules)

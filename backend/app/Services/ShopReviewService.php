@@ -28,6 +28,10 @@ class ShopReviewService
         if ($requireIdentity && $shop->status !== ShopStatus::Suspended && ! $shop->identity?->isComplete()) {
             throw ValidationException::withMessages(['identity' => __('shops.identity_incomplete')]);
         }
+        // … et avec le contrat vendeur accepté dans sa version en vigueur
+        if ($requireIdentity && $shop->status !== ShopStatus::Suspended && ! $shop->hasCurrentAgreement()) {
+            throw ValidationException::withMessages(['contract' => __('contracts.missing')]);
+        }
 
         DB::transaction(function () use ($shop, $admin) {
             $shop->update([
