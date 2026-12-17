@@ -50,6 +50,7 @@ Textes : `backend/resources/contracts/seller/{version}/{pt,kea,fr}.md` (`{compan
 
 | Méthode | Route | Rôle |
 |---|---|---|
+| `GET` | `/api/v1/seller-contract` | Public (sans jeton) : même texte, commission par défaut, pour le formulaire d'inscription. |
 | `GET` | `/api/v1/seller/contract` | `version`, `texts.{pt,kea,fr}.{title,body}` (markdown simple), `accepted` (dernière acceptation), `needs_acceptance`. Accessible aussi sans boutique (commission par défaut). |
 | `POST` | `/api/v1/seller/contract` | `version`, `locale`, `signer_name` (3 caractères min.), `accepted: true`, `channel` (`app-vendeur`, `web`). `201` ; une seconde acceptation de la même version renvoie la première (`200`). Version périmée : `422` sur `version`. |
 | `GET` | `/api/v1/seller/contract/copy` | Copie PDF du contrat accepté. |

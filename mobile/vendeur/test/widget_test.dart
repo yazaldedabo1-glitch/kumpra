@@ -22,6 +22,8 @@ void tallPhone(WidgetTester tester) {
 Future<void> signIn(WidgetTester tester, AppState state) async {
   tallPhone(tester);
   await tester.pumpWidget(SellerApp(state: state));
+  await tester.tap(find.byKey(const Key('toggle_login_mode')));
+  await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('phone')), DemoRepository.demoPhone);
   await tester.tap(find.text('Receber código'));
   await tester.pumpAndSettle();
@@ -103,6 +105,47 @@ void main() {
     await tapKey(tester, 'demo_verify');
     expect(find.text('Encomendas'), findsWidgets);
     expect(find.text('KMP-24017'), findsOneWidget);
+  });
+
+  testWidgets('inscription : compte, boutique et conditions dans un seul formulaire', (tester) async {
+    final state = demoState();
+    tallPhone(tester);
+    await tester.pumpWidget(SellerApp(state: state));
+    expect(find.byKey(const Key('login_id')), findsOneWidget); // téléphone ou e-mail + mot de passe par défaut
+    await tapKey(tester, 'open_register');
+
+    await tester.enterText(find.byKey(const Key('reg_name')), 'Aua Djaló');
+    await tester.enterText(find.byKey(const Key('reg_phone')), '955 44 33 22');
+    await tester.enterText(find.byKey(const Key('reg_email')), 'aua@exemplo.gw');
+    await tester.enterText(find.byKey(const Key('reg_password')), 'segredo123');
+    await tester.enterText(find.byKey(const Key('reg_password2')), 'segredo12');
+    await tester.enterText(find.byKey(const Key('reg_shop')), 'Loja Aua');
+    await tester.enterText(find.byKey(const Key('reg_neighborhood')), 'Bandim');
+    await tapKey(tester, 'reg_submit');
+    expect(find.text('As palavras-passe não são iguais.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('reg_password2')), 'segredo123');
+    await tapKey(tester, 'reg_submit');
+    expect(find.byKey(const Key('reg_error')), findsOneWidget); // conditions pas cochées
+    expect(state.signedIn, isFalse);
+
+    // lecture des conditions en kriol, puis case cochée
+    await tapKey(tester, 'read_terms');
+    await tester.tap(find.byKey(const Key('lang_kea')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kontratu di bindidur'), findsOneWidget);
+    await tapKey(tester, 'terms_close');
+    await tapKey(tester, 'reg_terms');
+    await tapKey(tester, 'reg_submit');
+
+    expect(state.signedIn, isTrue);
+    expect(state.shop!.name, 'Loja Aua');
+    expect(state.shop!.contract!.locale, 'kea');
+    expect(state.shop!.contract!.signerName, 'Aua Djaló');
+    // il ne reste que l'identité
+    expect(find.text('Abertura da loja'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('step_contract')), matching: find.text('Feito')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('step_identity')), matching: find.text('Por fazer')), findsOneWidget);
   });
 
   testWidgets('le vendeur confirme puis prépare une commande', (tester) async {

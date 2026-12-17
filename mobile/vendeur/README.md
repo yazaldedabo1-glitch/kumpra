@@ -3,7 +3,11 @@
 App Android pour que les vendeurs ouvrent eux-mêmes leur boutique sur Kumpra, puis la gèrent depuis leur téléphone.
 
 ## Ce qu'elle fait
-**Ouverture de la boutique** (n'importe quel numéro : le compte se crée à la première connexion par code SMS) :
+**Connexion** : téléphone ou e-mail + mot de passe (code SMS en option).
+
+**Inscription** (« Criar conta de vendedor ») : un seul formulaire avec le compte (nom complet, téléphone, e-mail facultatif, mot de passe répété), la boutique (nom, quartier, WhatsApp, description) et les conditions : bouton « Ler as condições » (contrat en pt, kriol ou fr, lisible sans compte via `GET /seller-contract`) et case à cocher obligatoire. L'acceptation est enregistrée comme le contrat signé (nom, langue lue, date, IP). Il ne reste ensuite que la vérification d'identité.
+
+**Ouverture de la boutique** (aussi pour un compte créé par code SMS) :
 1. **A sua loja** : nom, quartier, WhatsApp, ce qu'il vend.
 2. **Identidade** : bilhete d'identité recto et verso (ou page photo du passeport), pris avec l'appareil photo ou la galerie, et **selfie vidéo** de 3 secondes avec la caméra avant (« 1, 2, 3 »). Chaque pièce part seule dès qu'elle est prise.
 3. **Contrato** : contrat vendeur lu en portugais, kriol ou français, nom complet, case « Li e aceito este contrato », bouton « Aceitar e validar ». Copie PDF téléchargeable ensuite.

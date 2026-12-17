@@ -10,6 +10,12 @@ abstract class SellerRepository {
   /// Connexion par téléphone ou e-mail + mot de passe.
   Future<Seller> login(String login, String password);
 
+  /// Création du compte (nom, téléphone, e-mail facultatif, mot de passe).
+  Future<Seller> register({required String name, required String phone, String? email, required String password});
+
+  /// Contrat lisible avant la création du compte.
+  Future<ContractInfo> publicContract();
+
   void resume(Seller seller);
 
   Future<void> logout({String? deviceToken});

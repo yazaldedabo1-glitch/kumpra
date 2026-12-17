@@ -58,6 +58,20 @@ void main() {
     expect(id.missing, ['front']);
   });
 
+  test('inscription : nom, téléphone, e-mail, mot de passe confirmé', () async {
+    late Map<String, dynamic> sent;
+    final repo = ApiRepository('https://api.test', client: MockClient((req) async {
+      expect(req.url.path, '/api/v1/auth/register');
+      sent = jsonDecode(req.body) as Map<String, dynamic>;
+      return http.Response(jsonEncode({'token': 't1', 'user': {'name': 'Aua', 'phone': '+245955443322', 'role': 'customer'}}), 201);
+    }));
+    final seller = await repo.register(name: ' Aua ', phone: '+245955443322', email: 'aua@x.gw', password: 'segredo123');
+    expect(sent['password_confirmation'], 'segredo123');
+    expect(sent['name'], 'Aua');
+    expect(sent['device_name'], 'app-vendeur');
+    expect(seller.token, 't1');
+  });
+
   test('sans boutique : null, pas une erreur', () async {
     final repo = ApiRepository('https://api.test', client: MockClient((req) async => http.Response('{"message":"Loja não encontrada."}', 404)));
     expect(await repo.shop(), isNull);
