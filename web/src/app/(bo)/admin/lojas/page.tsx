@@ -5,7 +5,7 @@ import type { Page, Shop, ShopStatus } from '@/lib/bo/types.ts';
 import { Back, Badge, type Flash, Shell } from '@/components/bo/Shell.tsx';
 import { IdentityBadge } from '@/components/bo/IdentityDossier.tsx';
 import { shopStatus, shortDate } from '@/components/bo/status.ts';
-import { createSeller, resetUserPassword, reviewShop } from '../../actions.ts';
+import { createSeller, resetUserPassword } from '../../actions.ts';
 
 const filters: (ShopStatus | '')[] = ['pending', 'verified', 'rejected', 'suspended', ''];
 
@@ -25,32 +25,36 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: P
       <div className="bo-list">
         {data.map((s) => {
           const [label, tone] = shopStatus[s.status];
+          const here = status ? `${path}?status=${status}` : path;
           return (
-            <article key={s.id} className="bo-card">
-              <header className="row"><div><strong>{s.name}</strong> <Badge tone={tone}>{tb(l, label)}</Badge>{' '}
-                <IdentityBadge l={l} shop={s} /></div><span className="small muted">{shortDate(s.created_at, l)}</span></header>
-              <p className="small">{s.neighborhood} · {s.phone}{s.whatsapp ? ` · WhatsApp ${s.whatsapp}` : ''}{s.owner ? ` · ${tl(l, 'owner')} ${s.owner.name ?? s.owner.phone}` : ''}</p>
-              {s.description && <p className="small muted">{s.description}</p>}
-              {s.status_reason && <p className="small">{tl(l, 'reason')} {s.status_reason}</p>}
-              <div className="bo-inline">
-                <Link className="btn btn-primary btn-sm" href={`${path}/${s.id}`}>{tb(l, 'id_view')}</Link>
-                <Link className="btn btn-outline btn-sm" href={`/admin/produtos?loja=${s.id}`}>{tb(l, 'shop_products')}</Link>
-                {s.owner && (
-                  <form action={resetUserPassword}><Back path={status ? `${path}?status=${status}` : path} /><input type="hidden" name="user_id" value={s.owner.id} />
-                    <input type="hidden" name="who" value={s.owner.name ?? s.owner.phone} /><button className="bo-chip">{tb(l, 'new_password')}</button></form>
-                )}
+            <article key={s.id} className="bo-card bo-shop">
+              <Link className="bo-shop-main" href={`${path}/${s.id}`}>
+                <strong>{s.name}</strong>
+                <span className="small muted">
+                  {[s.neighborhood, s.owner?.name, s.phone].filter(Boolean).join(' · ')} · {shortDate(s.created_at, l)}
+                </span>
+              </Link>
+              <div className="bo-shop-tags">
+                <Badge tone={tone}>{tb(l, label)}</Badge>
+                {/* boutiques validées avant les dossiers : pas de badge « Sem dossier » inutile */}
+                {(s.status !== 'verified' || s.identity?.complete) && <IdentityBadge l={l} shop={s} />}
               </div>
-              <form action={reviewShop} className="bo-inline">
-                <Back path={status ? `${path}?status=${status}` : path} />
-                <input type="hidden" name="id" value={s.id} />
-                {s.status !== 'verified' && <button className="btn btn-primary btn-sm" name="action" value="approve">{tb(l, 'approve')}</button>}
-                {(s.status === 'pending' || s.status === 'verified') && (
-                  <>
-                    <input name="reason" placeholder={tb(l, 'reason')} aria-label={tb(l, 'reason')} maxLength={255} />
-                    <button className="btn btn-outline btn-sm" name="action" value={s.status === 'pending' ? 'reject' : 'suspend'}>{tb(l, s.status === 'pending' ? 'reject' : 'suspend')}</button>
-                  </>
-                )}
-              </form>
+              <div className="bo-shop-actions">
+                <Link className={`btn btn-sm ${s.status === 'pending' ? 'btn-primary' : 'btn-outline'}`} href={`${path}/${s.id}`}>
+                  {tb(l, s.status === 'pending' ? 'id_view' : 'open')}
+                </Link>
+                <details className="bo-more">
+                  <summary aria-label={tb(l, 'more_actions')}>⋯</summary>
+                  <div className="bo-more-menu">
+                    <Link href={`/admin/produtos?loja=${s.id}`}>{tb(l, 'shop_products')}</Link>
+                    {s.owner && (
+                      <form action={resetUserPassword}><Back path={here} /><input type="hidden" name="user_id" value={s.owner.id} />
+                        <input type="hidden" name="who" value={s.owner.name ?? s.owner.phone} /><button>{tb(l, 'new_password')}</button></form>
+                    )}
+                  </div>
+                </details>
+              </div>
+              {s.status_reason && <p className="small bo-shop-reason">{tl(l, 'reason')} {s.status_reason}</p>}
             </article>
           );
         })}

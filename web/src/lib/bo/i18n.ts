@@ -396,6 +396,8 @@ const dict = {
   seller_name: d('Nome do vendedor', 'Nomi di bendedor', 'Nom du vendeur'),
   create: d('Criar', 'Kria', 'Créer'),
   temp_password_for: d('Palavra-passe provisória de {who}: {password}. Transmita-a à pessoa (só aparece agora); ela pode mudá-la depois na sua conta.', 'Palavra-pasi provizoriu di {who}: {password}. Manda-l pa pesoa (i ta parsi so gosi); i pudi muda-l dipus na si konta.', 'Mot de passe provisoire de {who} : {password}. Transmettez-le à la personne (il n’apparaît qu’une fois) ; elle pourra le changer ensuite dans son compte.'),
+  open: d('Abrir', 'Abri', 'Ouvrir'),
+  more_actions: d('Mais ações', 'Mas asons', 'Autres actions'),
   // dossier d'identité du vendeur
   id_title: d('Verificação de identidade', 'Verifikason di identidadi', 'Vérification d’identité'),
   id_intro: d('Para proteger os clientes, cada vendedor mostra um documento de identidade e grava um vídeo selfie de 3 segundos. Só a equipa Kumpra vê estes ficheiros.', 'Pa proteje klientis, kada bendedor ta mostra un dukumentu di identidadi i ta grava un vídeu selfie di 3 sigundu. So ekipa di Kumpra ki ta oja es fixeru.', 'Pour protéger les clients, chaque vendeur montre une pièce d’identité et enregistre un selfie vidéo de 3 secondes. Seule l’équipe Kumpra voit ces fichiers.'),
