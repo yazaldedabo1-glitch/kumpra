@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/markdown_text.dart';
+import 'identity_screen.dart';
 
 /// Inscription du vendeur en un seul formulaire : compte (nom, téléphone, e-mail, mot de passe),
 /// boutique, et conditions (contrat vendeur) lues puis cochées. Reste ensuite la vérification d'identité.
@@ -73,6 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     setState(() => _busy = true);
+    final nav = Navigator.of(context);
     try {
       final contract = await _contract!;
       await app.register(
@@ -87,7 +89,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         contract: contract,
         contractLocale: _readLocale ?? app.locale,
       );
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      // Étape suivante directe : scan de la pièce d'identité et vidéo selfie.
+      nav.popUntil((r) => r.isFirst);
+      nav.push(MaterialPageRoute<void>(builder: (_) => const IdentityScreen()));
     } catch (e) {
       if (mounted) setState(() => _error = s.error(e));
     } finally {
