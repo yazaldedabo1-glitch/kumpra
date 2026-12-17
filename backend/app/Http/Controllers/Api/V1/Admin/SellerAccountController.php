@@ -62,7 +62,7 @@ class SellerAccountController extends Controller
             ]);
         });
 
-        $shop = $this->review->approve($shop, $request->user());
+        $shop = $this->review->approve($shop, $request->user(), requireIdentity: false);
 
         return (new ShopResource($shop->fresh()->load('owner')))
             ->additional(['password' => $password])

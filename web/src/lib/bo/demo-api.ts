@@ -1,6 +1,6 @@
 // Fausse API en mémoire, utilisée quand API_URL est vide (démonstration et préversion).
 // Elle imite les routes et les formes de réponse de l'API Laravel /api/v1.
-import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDay, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, User } from './types.ts';
+import type { AdminCategory, Banner, AdminOrder, AdminReview, Dashboard, Payout, PayoutBalance, ApiVariant, CashDay, CashDelivery, Courier, CourierDetail, DeliveryStatus, DeliveryZone, OrderStatus, SellerOrder, SellerProduct, Shop, ShopIdentity, User } from './types.ts';
 
 export class DemoApiError extends Error {
   constructor(public status: number, message: string, public errors: Record<string, string[]> = {}) { super(message); }
@@ -48,6 +48,25 @@ const shops: Shop[] = [
   { id: 4, name: 'Eletro Bairro Militar', slug: 'eletro-bairro-militar', description: 'Ventoinhas, panelas, pequenos eletrodomésticos.', phone: '+245955000202', whatsapp: null, neighborhood: 'Bairro Militar', status: 'pending', status_reason: null, verified_at: null, created_at: daysAgo(2) },
 ];
 const shopOwner: Record<number, number> = { 1: 2, 2: 7, 3: 4, 4: 3 };
+
+/** Dossiers d'identité de démonstration (les fichiers ne sont pas gardés). */
+const emptyIdentity = (): ShopIdentity => ({ document_type: null, document_number: null, has_front: false, has_back: false, has_selfie: false, complete: false, missing: ['document_type', 'front', 'back', 'selfie'], submitted_at: null, updated_at: null });
+const identities: Record<number, ShopIdentity> = {
+  3: { document_type: 'national_id', document_number: 'GB-1234567', has_front: true, has_back: true, has_selfie: true, complete: true, missing: [], submitted_at: daysAgo(1), updated_at: daysAgo(1) },
+};
+function refreshIdentity(id: ShopIdentity): ShopIdentity {
+  id.missing = [
+    ...(id.document_type ? [] : ['document_type' as const]),
+    ...(id.has_front ? [] : ['front' as const]),
+    ...(id.document_type !== 'passport' && !id.has_back ? ['back' as const] : []),
+    ...(id.has_selfie ? [] : ['selfie' as const]),
+  ];
+  id.complete = id.missing.length === 0;
+  id.submitted_at = id.complete ? now() : null;
+  id.updated_at = now();
+  return id;
+}
+const withIdentity = (s: Shop): Shop => ({ ...s, identity: identities[s.id] ?? emptyIdentity() });
 
 let nextId = 100;
 const v = (attributes: Record<string, string> | null, price: number, stock: number, compare: number | null = null): ApiVariant =>
@@ -416,9 +435,23 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   }
 
   // --- vendeur ---
+  if (route === '/seller/shop/identity') {
+    need();
+    const shop = myShop();
+    const id = (identities[shop.id] ??= emptyIdentity());
+    if (method === 'POST') {
+      if (shop.status === 'verified' || shop.status === 'suspended') fail(403, 'A loja já foi validada.');
+      if (body.document_type === 'national_id' || body.document_type === 'passport') id.document_type = body.document_type;
+      if ('document_number' in body) id.document_number = (body.document_number as string) || null;
+      for (const k of ['front', 'back', 'selfie'] as const) if (body[k]) id[`has_${k}`] = true;
+      refreshIdentity(id);
+      if (shop.status === 'rejected' && id.complete) { shop.status = 'pending'; shop.status_reason = null; }
+    }
+    return { data: id };
+  }
   if (route === '/seller/shop') {
     const u = need();
-    if (method === 'GET') return { data: myShop() };
+    if (method === 'GET') return { data: withIdentity(myShop()) };
     if (method === 'POST') {
       if (Object.values(shopOwner).includes(u.id)) fail(409, 'Já tem uma loja.');
       if (!body.name || !body.neighborhood) fail(422, 'Nome e bairro são obrigatórios.', 'name');
@@ -535,13 +568,14 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   if (route === '/admin/dashboard' && method === 'GET') return { data: demoDashboard(params.get('date'), params.get('from'), params.get('to')) };
   if (route === '/admin/shops' && method === 'GET') {
     const st = params.get('status');
-    return page(shops.filter((s) => !st || s.status === st).map((s) => ({ ...s, owner: users.find((u) => u.id === shopOwner[s.id]) })));
+    return page(shops.filter((s) => !st || s.status === st).map((s) => ({ ...withIdentity(s), owner: users.find((u) => u.id === shopOwner[s.id]) })));
   }
   if ((r = m(/^\/admin\/shops\/(\d+)\/(approve|reject|suspend)$/)) && method === 'POST') {
     const shop = shops.find((s) => s.id === Number(r![1])) ?? fail(404, 'Loja não encontrada.');
     if (r[2] !== 'approve' && !body.reason) fail(422, 'Indique o motivo.', 'reason');
     const allowed = { approve: ['pending', 'rejected', 'suspended'], reject: ['pending'], suspend: ['verified'] }[r[2] as 'approve'];
     if (!allowed.includes(shop.status)) fail(422, 'Mudança de estado impossível.', 'status');
+    if (r[2] === 'approve' && shop.status !== 'suspended' && !identities[shop.id]?.complete) fail(422, 'Dossier de identidade incompleto.', 'identity');
     shop.status = ({ approve: 'verified', reject: 'rejected', suspend: 'suspended' } as const)[r[2] as 'approve'];
     shop.status_reason = (body.reason as string) ?? null;
     if (shop.status === 'verified') { shop.verified_at = now(); const owner = users.find((u) => u.id === shopOwner[shop.id]); if (owner && owner.role === 'customer') owner.role = 'seller'; }
@@ -551,7 +585,7 @@ export function demoCall(method: string, path: string, body: Record<string, unkn
   if ((r = m(/^\/admin\/shops\/(\d+)$/)) && method === 'GET') {
     need('admin');
     const shop = shops.find((s) => s.id === Number(r![1])) ?? fail(404, 'Loja não encontrada.');
-    return { data: { ...shop, owner: users.find((u) => u.id === shopOwner[shop.id]) } };
+    return { data: { ...withIdentity(shop), owner: users.find((u) => u.id === shopOwner[shop.id]) } };
   }
   if ((r = m(/^\/admin\/shops\/(\d+)\/products$/))) {
     need('admin');

@@ -23,6 +23,8 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
         <p className="muted">{tb(l, 'shop_request_text')}</p>
         <form action={saveShop} className="bo-form bo-card narrow">
           <Back path={path} />
+          {/* étape suivante : la vérification d'identité */}
+          <input type="hidden" name="_done" value="/vendedor/identidade" />
           <label>{tb(l, 'shop_name')}<input name="name" required minLength={2} maxLength={100} /></label>
           <label>{tb(l, 'neighborhood')}<input name="neighborhood" required placeholder="Bandim, Pluba, Cuntum…" /></label>
           <label>{tb(l, 'whatsapp')}<input name="whatsapp" type="tel" inputMode="tel" /></label>
@@ -34,9 +36,11 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   }
 
   const verified = shop.status === 'verified';
+  const needsIdentity = (shop.status === 'pending' || shop.status === 'rejected') && !shop.identity?.complete;
   const [orders, products, todo, restock] = await Promise.all([
-    api<Page<SellerOrder>>('GET', '/seller/orders'),
-    api<Page<SellerProduct>>('GET', '/seller/products'),
+    // l'API refuse ces listes (403) tant que la boutique n'est pas validée
+    verified ? api<Page<SellerOrder>>('GET', '/seller/orders') : Promise.resolve<Page<SellerOrder>>({ data: [] }),
+    verified ? api<Page<SellerProduct>>('GET', '/seller/products') : Promise.resolve<Page<SellerProduct>>({ data: [] }),
     verified ? api<Page<SellerOrder>>('GET', '/seller/orders?to_handle=1') : Promise.resolve(null),
     verified ? api<{ threshold: number; data: RestockLine[] }>('GET', '/seller/restock') : Promise.resolve(null),
   ]);
@@ -48,7 +52,9 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   return (
     <Shell user={user} locale={l} area="seller" path={path} title={shop.name} flash={flash}>
       <p><Badge tone={tone}>{tb(l, label)}</Badge> <span className="muted">{shop.neighborhood}</span></p>
-      {shop.status === 'pending' && <p className="bo-flash info">{tb(l, 'shop_pending_note')}</p>}
+      {needsIdentity ? (
+        <p className="bo-flash err bo-id-todo">{tb(l, 'id_todo')} <Link className="btn btn-primary btn-sm" href="/vendedor/identidade">{tb(l, 'id_start')}</Link></p>
+      ) : shop.status === 'pending' && <p className="bo-flash info">{tb(l, 'shop_pending_note')}</p>}
       {shop.status_reason && <p className="bo-flash err">{tl(l, 'reason')} {shop.status_reason}</p>}
       {todo && todo.data.length > 0 && (
         <section className="bo-section">

@@ -166,6 +166,24 @@ export async function saveShop(f: FormData) {
   await run(f, () => api(str(f, '_method') === 'PATCH' ? 'PATCH' : 'POST', '/seller/shop', body));
 }
 
+/**
+ * Dossier d'identité : type de pièce, puis chaque fichier dans sa propre requête
+ * (le serveur limite la taille d'un envoi ; un réseau lent coupe moins souvent).
+ */
+export async function saveIdentity(f: FormData) {
+  await run(f, async () => {
+    const type = str(f, 'document_type');
+    if (type) await api('POST', '/seller/shop/identity', { document_type: type, document_number: str(f, 'document_number') || null });
+    for (const key of ['front', 'back', 'selfie']) {
+      const file = f.get(key);
+      if (!(file instanceof File) || file.size === 0) continue;
+      const data = new FormData();
+      data.set(key, file);
+      await api('POST', '/seller/shop/identity', data);
+    }
+  });
+}
+
 /** Fichiers choisis dans un champ « file » (un champ vide envoie un fichier sans nom ni contenu). */
 const files = (f: FormData, key: string) => f.getAll(key).filter((v): v is File => v instanceof File && v.size > 0).slice(0, 8);
 

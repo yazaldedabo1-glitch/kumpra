@@ -15,9 +15,19 @@ class ShopReviewService
 {
     public function __construct(private Notifier $notifier) {}
 
-    public function approve(Shop $shop, User $admin): Shop
+    /**
+     * @param  bool  $requireIdentity  false seulement quand l'admin crée lui-même le compte d'un vendeur
+     *                                 (rencontré en personne, il se porte garant)
+     */
+    public function approve(Shop $shop, User $admin, bool $requireIdentity = true): Shop
     {
         $this->ensureStatus($shop, [ShopStatus::Pending, ShopStatus::Rejected, ShopStatus::Suspended]);
+
+        // une nouvelle boutique n'est validée qu'avec un dossier d'identité complet
+        // (pièce recto/verso ou passeport + selfie vidéo) ; une boutique suspendue l'a déjà été
+        if ($requireIdentity && $shop->status !== ShopStatus::Suspended && ! $shop->identity?->isComplete()) {
+            throw ValidationException::withMessages(['identity' => __('shops.identity_incomplete')]);
+        }
 
         DB::transaction(function () use ($shop, $admin) {
             $shop->update([

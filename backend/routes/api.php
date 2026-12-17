@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\OrangeMoneyController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ReviewController;
+use App\Http\Controllers\Api\V1\Seller\IdentityController as SellerIdentityController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Api\V1\Seller\PayoutController as SellerPayoutController;
 use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
@@ -112,6 +113,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/shop', [SellerShopController::class, 'show']);
             Route::post('/shop', [SellerShopController::class, 'store']);
             Route::patch('/shop', [SellerShopController::class, 'update']);
+            Route::get('/shop/identity', [SellerIdentityController::class, 'show']);
+            Route::post('/shop/identity', [SellerIdentityController::class, 'store'])->middleware('throttle:30,1');
             Route::get('/products/import/template', [SellerProductController::class, 'importTemplate']);
             Route::post('/products/import', [SellerProductController::class, 'import'])->middleware('throttle:10,1');
             Route::apiResource('products', SellerProductController::class);
@@ -136,6 +139,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/shops/{shop}/approve', [AdminShopController::class, 'approve']);
             Route::post('/shops/{shop}/reject', [AdminShopController::class, 'reject']);
             Route::post('/shops/{shop}/suspend', [AdminShopController::class, 'suspend']);
+            Route::get('/shops/{shop}/identity/{file}', [AdminShopController::class, 'identityFile'])->whereIn('file', ['front', 'back', 'selfie']);
 
             Route::get('/products', [AdminProductController::class, 'index']);
             Route::post('/products/{product}/approve', [AdminProductController::class, 'approve']);

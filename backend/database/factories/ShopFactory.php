@@ -32,4 +32,17 @@ class ShopFactory extends Factory
             'verified_at' => now(),
         ]);
     }
+
+    /** Avec un dossier d'identité complet (carte d'identité + selfie), pour pouvoir être validée. */
+    public function withIdentity(): static
+    {
+        return $this->afterCreating(fn (Shop $shop) => $shop->identity()->create([
+            'document_type' => 'national_id',
+            'front_path' => "identity/{$shop->id}/front.jpg",
+            'back_path' => "identity/{$shop->id}/back.jpg",
+            'selfie_path' => "identity/{$shop->id}/selfie.mp4",
+            'selfie_mime' => 'video/mp4',
+            'submitted_at' => now(),
+        ]));
+    }
 }

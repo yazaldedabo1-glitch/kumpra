@@ -3,7 +3,7 @@
 #  1. Copie cohérente de la base MySQL (mysqldump --single-transaction, sans bloquer le site).
 #  2. Compression puis chiffrement (GPG, mot de passe BACKUP_PASSPHRASE de /root/kumpra-secrets.txt).
 #  3. Copie hors du serveur avec rclone si BACKUP_REMOTE est défini (ex. « s3:kumpra-sauvegardes »),
-#     ainsi que les photos (backend/storage/app/public).
+#     ainsi que les photos (backend/storage/app/public) et les pièces d'identité des vendeurs (chiffrées).
 #  4. Garde KEEP_DAYS jours en local et KEEP_REMOTE_DAYS jours hors du serveur.
 # Réglages facultatifs dans /root/kumpra-backup.env (voir deploy/README.md).
 set -euo pipefail
@@ -51,6 +51,16 @@ if [ -n "$BACKUP_REMOTE" ]; then
   if [ -d "$APP_DIR/backend/storage/app/public" ]; then
     # Les photos sont publiques : copie simple, les fichiers supprimés sont gardés hors du serveur.
     rclone copy "$APP_DIR/backend/storage/app/public" "$BACKUP_REMOTE/photos/"
+  fi
+  if [ -d "$APP_DIR/backend/storage/app/private/identity" ]; then
+    # Pièces d'identité des vendeurs : données sensibles, jamais copiées en clair hors du serveur.
+    ids="$BACKUP_DIR/kumpra-identite-$stamp.tar.gpg"
+    tar -C "$APP_DIR/backend/storage/app/private" -cf - identity \
+      | gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            --passphrase-fd 3 --output "$ids" 3<<<"$BACKUP_PASSPHRASE"
+    rclone copy --no-traverse "$ids" "$BACKUP_REMOTE/identite/"
+    rm -f "$ids"
+    rclone delete --min-age "${KEEP_REMOTE_DAYS}d" --include 'kumpra-identite-*.tar.gpg' "$BACKUP_REMOTE/identite/"
   fi
   echo "Copie hors du serveur faite : $BACKUP_REMOTE"
 else

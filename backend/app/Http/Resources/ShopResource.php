@@ -25,6 +25,8 @@ class ShopResource extends JsonResource
             'verified_at' => $this->verified_at,
             'rating' => $this->when(array_key_exists('rating', $this->getAttributes()), fn () => $this->getAttributes()['rating']),
             'owner' => new UserResource($this->whenLoaded('owner')),
+            // dossier d'identité : seulement pour le vendeur lui-même et l'admin (relation chargée par eux)
+            'identity' => $this->whenLoaded('identity', fn () => new ShopIdentityResource($this->identity ?? $this->identity()->make())),
             'created_at' => $this->created_at,
         ];
     }
