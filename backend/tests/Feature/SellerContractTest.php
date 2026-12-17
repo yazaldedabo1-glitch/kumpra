@@ -68,6 +68,15 @@ class SellerContractTest extends TestCase
         $this->accept()->assertNotFound();
     }
 
+    public function test_contract_can_be_read_before_signing_up(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $res = $this->getJson('/api/v1/seller-contract')->assertOk()
+            ->assertJsonPath('data.version', config('kumpra.seller_contract.version'))
+            ->assertJsonPath('data.accepted', null);
+        $this->assertStringContainsString('10 %', $res->json('data.texts.kea.body'));
+    }
+
     public function test_seller_must_tick_the_box_and_type_a_name(): void
     {
         $this->accept(['accepted' => false, 'signer_name' => ''])

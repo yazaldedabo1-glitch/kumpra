@@ -117,6 +117,36 @@ class AppState extends ChangeNotifier {
 
   Future<void> signInWithPassword(String login, String password) => _signedIn(repository.login(login, password));
 
+  /// Inscription complète : compte, boutique, puis conditions acceptées (case cochée dans le formulaire).
+  /// Si une étape après la création du compte échoue, le vendeur est connecté et la reprend dans l'app.
+  Future<void> register({
+    required String name,
+    required String phone,
+    String? email,
+    required String password,
+    required String shopName,
+    required String neighborhood,
+    String? whatsapp,
+    String? description,
+    required ContractInfo contract,
+    required String contractLocale,
+  }) async {
+    seller = await repository.register(name: name, phone: phone, email: email, password: password);
+    await store.write('session', jsonEncode(seller!.toJson()));
+    unawaited(registerDevice());
+    try {
+      shop = await repository.createShop(name: shopName, neighborhood: neighborhood, whatsapp: whatsapp, description: description);
+      shopLoaded = true;
+      final agreement = await repository.acceptContract(version: contract.version, locale: contractLocale, signerName: name.trim());
+      shop = shop!.copyWith(contract: agreement);
+    } finally {
+      if (!shopLoaded) await refresh();
+      notifyListeners();
+    }
+  }
+
+  Future<ContractInfo> publicContract() => repository.publicContract();
+
   Future<void> _signedIn(Future<Seller> signingIn) async {
     seller = await signingIn;
     await store.write('session', jsonEncode(seller!.toJson()));

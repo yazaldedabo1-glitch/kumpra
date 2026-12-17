@@ -95,6 +95,21 @@ class DemoRepository implements SellerRepository {
   }
 
   @override
+  Future<Seller> register({required String name, required String phone, String? email, required String password}) async {
+    await _wait();
+    final normalized = normalizePhone(phone);
+    if (normalized == null) throw ApiFailure('invalid_phone');
+    if (normalized == normalizePhone(demoPhone) && _shop != null) throw ApiFailure('phone_taken');
+    return Seller(name: name, phone: normalized, token: 'demo');
+  }
+
+  @override
+  Future<ContractInfo> publicContract() async {
+    await _wait();
+    return const ContractInfo(version: contractVersion, texts: demoContract, needsAcceptance: true);
+  }
+
+  @override
   void resume(Seller seller) {}
 
   @override

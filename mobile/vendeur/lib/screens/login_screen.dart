@@ -7,6 +7,7 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'register_screen.dart';
 
 /// Connexion : téléphone ou e-mail + mot de passe (par défaut), ou code reçu par WhatsApp ou SMS.
 class LoginScreen extends StatefulWidget {
@@ -21,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _code = TextEditingController();
   final _login = TextEditingController();
   final _password = TextEditingController();
-  bool _withCode = true; // nouveau vendeur : pas encore de mot de passe
+  bool _withCode = false; // téléphone ou e-mail + mot de passe ; le code SMS reste possible
   bool _showPassword = false;
   String? _sentTo;
   String _channel = 'sms';
@@ -203,15 +204,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _busy ? null : _toggleMode,
                       child: Text(s.t(_withCode ? 'login_with_password' : 'login_with_code')),
                     ),
-                    if (!_withCode)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          s.t('new_seller_hint'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: K.cinza, fontSize: 13),
-                        ),
-                      ),
+                    const SizedBox(height: 12),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    Text(s.t('no_account'), textAlign: TextAlign.center, style: TextStyle(color: K.cinza)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('open_register'),
+                      onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen())),
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: Text(s.t('create_seller_account')),
+                    ),
                     if (_busy)
                       const Padding(
                         padding: EdgeInsets.only(top: 16),

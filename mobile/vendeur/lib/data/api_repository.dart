@@ -81,6 +81,19 @@ class ApiRepository implements SellerRepository {
   Future<Seller> login(String login, String password) async =>
       _signedIn(await _send('POST', '/auth/login', {'login': login.trim(), 'password': password, 'device_name': 'app-vendeur'}));
 
+  @override
+  Future<Seller> register({required String name, required String phone, String? email, required String password}) async => _signedIn(await _send('POST', '/auth/register', {
+        'name': name.trim(),
+        'phone': phone,
+        'email': (email ?? '').trim().isEmpty ? null : email!.trim(),
+        'password': password,
+        'password_confirmation': password,
+        'device_name': 'app-vendeur',
+      }));
+
+  @override
+  Future<ContractInfo> publicContract() async => ContractInfo.fromJson(_data(await _send('GET', '/seller-contract')));
+
   Seller _signedIn(dynamic data) {
     final user = Map<String, dynamic>.from(data['user'] as Map);
     final seller = Seller(name: user['name'] as String? ?? '', phone: user['phone'] as String, token: data['token'] as String);

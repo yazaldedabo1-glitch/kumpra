@@ -40,6 +40,17 @@ class ContractController extends Controller
         ]);
     }
 
+    /** Texte en vigueur pour une personne qui n'a pas encore de compte (formulaire d'inscription). */
+    public function publicShow(): JsonResponse
+    {
+        $texts = [];
+        foreach ($this->contracts->locales() as $locale) {
+            $texts[$locale] = $this->contracts->text($locale);
+        }
+
+        return response()->json(['data' => ['version' => $this->contracts->version(), 'texts' => $texts, 'accepted' => null, 'needs_acceptance' => true]]);
+    }
+
     public function accept(Request $request): JsonResponse
     {
         $shop = $this->ownShop($request);

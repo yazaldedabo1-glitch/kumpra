@@ -76,6 +76,9 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:60,1')
         ->name('payments.orange-money.notify');
 
+    // contrat vendeur lisible avant l'inscription (commission par défaut)
+    Route::get('/seller-contract', [SellerContractController::class, 'publicShow']);
+
     // copie PDF du contrat vendeur par lien temporaire signé (ouvert dans le navigateur du téléphone)
     Route::get('/contracts/{agreement}/copy', [SellerContractController::class, 'signedCopy'])
         ->middleware(['signed', 'throttle:30,1'])
