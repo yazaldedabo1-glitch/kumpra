@@ -138,6 +138,20 @@ class AccountScreen extends StatelessWidget {
                 activeThumbColor: K.verde,
               ),
             ),
+          // suggestions « Para si » : connecté ou non (identifiant anonyme du téléphone)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: K.screen),
+            child: SwitchListTile(
+              key: const Key('personalized'),
+              value: app.personalized,
+              onChanged: app.setPersonalized,
+              secondary: Icon(Icons.auto_awesome_outlined, color: K.noite),
+              title: Text(s.t('personalized'), style: const TextStyle(fontSize: 15)),
+              subtitle: Text(s.t('personalized_hint'), style: TextStyle(fontSize: 12.5, color: K.cinza)),
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: K.verde,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(K.screen, 12, K.screen, 4),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

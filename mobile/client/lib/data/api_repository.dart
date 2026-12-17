@@ -143,6 +143,28 @@ class ApiRepository implements Repository {
     return [for (final p in data) _product(p as Map)];
   }
 
+  @override
+  Future<List<Product>> recommendations({String? visitorId, bool personalized = true}) async {
+    final data = (await _send('GET', '/recommendations?limit=20&personalized=${personalized ? 1 : 0}', headers: {if (visitorId != null && personalized) 'X-Visitor-Id': visitorId}))['data'] as List;
+    return [for (final p in data) _product(p as Map)];
+  }
+
+  @override
+  Future<List<Product>> similar(Product product) async {
+    final data = (await _send('GET', '/products/${Uri.encodeComponent(product.slug)}/similar?limit=10'))['data'] as List;
+    return [for (final p in data) _product(p as Map)];
+  }
+
+  @override
+  Future<void> sendEvents(String? visitorId, List<Map<String, dynamic>> events) async {
+    await _send('POST', '/events', body: {'events': events}, headers: {'X-Visitor-Id': ?visitorId});
+  }
+
+  @override
+  Future<void> forgetHistory(String? visitorId) async {
+    await _send('DELETE', '/events', headers: {'X-Visitor-Id': ?visitorId});
+  }
+
   Product _product(Map p) => Product(
         id: p['id'],
         slug: p['slug'],

@@ -34,7 +34,7 @@ class PrefsStore implements LocalStore {
 
   /// Clés autorisées : toute nouvelle clé lue ou écrite doit être ajoutée ici,
   /// sinon l'app plante au démarrage (vérifié par test/prefs_keys_test.dart).
-  static const keys = {'locale', 'cart', 'address', 'session', 'demo_orders', 'catalog', 'orders_cache', 'favorites', 'recent', 'last_search', 'theme'};
+  static const keys = {'locale', 'cart', 'address', 'session', 'demo_orders', 'catalog', 'orders_cache', 'favorites', 'recent', 'last_search', 'theme', 'visitor_id', 'personalized', 'events_queue'};
 
   static Future<PrefsStore> open() async => PrefsStore._(await SharedPreferencesWithCache.create(
         cacheOptions: const SharedPreferencesWithCacheOptions(allowList: keys),

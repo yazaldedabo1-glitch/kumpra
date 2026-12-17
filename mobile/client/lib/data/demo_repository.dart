@@ -133,6 +133,33 @@ class DemoRepository implements Repository {
   @override
   Future<List<Product>> bestSellers() async => [..._products]..sort((a, b) => (_sold[b.id] ?? 0).compareTo(_sold[a.id] ?? 0));
 
+  /// Gestes reçus (démonstration et tests), les plus anciens d'abord.
+  final List<Map<String, dynamic>> events = [];
+
+  /// Démo : les produits des rayons regardés d'abord, puis les plus vendus.
+  @override
+  Future<List<Product>> recommendations({String? visitorId, bool personalized = true}) async {
+    final best = await bestSellers();
+    if (!personalized) return best;
+    final seen = {for (final e in events) if (e['product_id'] != null) e['product_id'] as int};
+    final aisles = {for (final p in _products) if (seen.contains(p.id)) p.categoryId};
+    return [...best.where((p) => aisles.contains(p.categoryId) && !seen.contains(p.id)), ...best.where((p) => !aisles.contains(p.categoryId) || seen.contains(p.id))];
+  }
+
+  /// Démo : même catégorie, en stock, du prix le plus proche au plus éloigné.
+  @override
+  Future<List<Product>> similar(Product product) async {
+    final price = product.priceFrom;
+    final list = await products(categoryId: product.categoryId);
+    return ([for (final p in list) if (p.id != product.id && p.inStock) p]..sort((a, b) => (a.priceFrom - price).abs().compareTo((b.priceFrom - price).abs()))).take(10).toList();
+  }
+
+  @override
+  Future<void> sendEvents(String? visitorId, List<Map<String, dynamic>> events) async => this.events.addAll(events);
+
+  @override
+  Future<void> forgetHistory(String? visitorId) async => events.clear();
+
   /// Favoris du compte de démonstration (en mémoire).
   final List<int> _favorites = [];
 

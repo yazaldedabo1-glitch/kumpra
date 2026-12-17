@@ -2,42 +2,15 @@
 import type { Locale } from './i18n.ts';
 import { demoCategories, demoProducts, demoReviews } from './demo.ts';
 import { apiBaseUrl } from './api-url.ts';
+import { type ApiProduct, type Product, fromApi, inStock, priceFrom } from './product.ts';
+
+export { type Product, type ShopSummary, type Variant, type ApiProduct, fromApi, inStock, priceFrom, variantLabel } from './product.ts';
 
 export interface Category {
   id: number;
   slug: string;
   name: string;
   icon: string;
-}
-
-export interface Variant {
-  id: number;
-  label: string;
-  price: number;
-  compareAtPrice: number | null;
-  stock: number;
-}
-
-export interface ShopSummary {
-  slug: string;
-  name: string;
-  neighborhood: string;
-  rating?: number;
-  reviews?: number;
-  sales?: number;
-}
-
-export interface Product {
-  id: number;
-  slug: string;
-  name: string;
-  description: string;
-  categorySlug: string;
-  shop: ShopSummary;
-  variants: Variant[];
-  images: { url: string; thumbUrl: string; width: number; height: number }[];
-  /** Note moyenne des avis publiés (null : pas encore d'avis). */
-  rating?: { average: number | null; count: number };
 }
 
 export interface Review {
@@ -59,36 +32,6 @@ async function api<T>(path: string, locale: Locale): Promise<T | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`API ${path}: ${res.status}`);
   return (await res.json()) as T;
-}
-
-// --- Conversion des réponses de l'API (API Resources Laravel) ---
-interface ApiVariant { id: number; attributes: Record<string, string> | null; price: number; compare_at_price: number | null; stock: number }
-interface ApiProduct {
-  id: number; slug: string; name: string; description: string | null;
-  category?: { slug: string } | null;
-  shop?: { slug: string; name: string; neighborhood: string | null };
-  variants?: ApiVariant[];
-  images?: { url: string; thumb_url: string; width: number; height: number }[];
-  rating?: { average: number | null; count: number };
-}
-
-export function variantLabel(attributes: Record<string, string> | null): string {
-  const values = Object.values(attributes ?? {}).filter(Boolean);
-  return values.length ? values.join(' · ') : '—';
-}
-
-function fromApi(p: ApiProduct): Product {
-  return {
-    id: p.id,
-    slug: p.slug,
-    name: p.name,
-    description: p.description ?? '',
-    categorySlug: p.category?.slug ?? '',
-    shop: { slug: p.shop?.slug ?? '', name: p.shop?.name ?? '', neighborhood: p.shop?.neighborhood ?? '' },
-    variants: (p.variants ?? []).map((v) => ({ id: v.id, label: variantLabel(v.attributes), price: v.price, compareAtPrice: v.compare_at_price, stock: v.stock })),
-    images: (p.images ?? []).map((i) => ({ url: i.url, thumbUrl: i.thumb_url, width: i.width, height: i.height })),
-    rating: p.rating,
-  };
 }
 
 // --- Fonctions utilisées par les pages ---
@@ -179,12 +122,50 @@ export async function getReviews(locale: Locale, slug: string): Promise<Review[]
   return (res?.data ?? []).map((r) => ({ id: r.id, rating: r.rating, comment: r.comment, author: r.author, createdAt: r.created_at }));
 }
 
-export function priceFrom(p: Product): number {
-  return Math.min(...p.variants.map((v) => v.price));
+/**
+ * Produits semblables à une fiche, appris par l'API à partir des clients qui regardent et achètent
+ * les mêmes produits (complétés par le même rayon au prix proche). Les mêmes pour tous : mis en cache.
+ */
+export async function getSimilar(locale: Locale, product: Product, limit = 8): Promise<Product[]> {
+  if (usingDemoData) {
+    const price = priceFrom(product);
+    return demoProducts
+      .filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug && inStock(p))
+      .sort((a, b) => Math.abs(priceFrom(a) - price) - Math.abs(priceFrom(b) - price))
+      .slice(0, limit);
+  }
+  const res = await api<{ data: ApiProduct[] }>(`/products/${encodeURIComponent(product.slug)}/similar?limit=${limit}`, locale);
+  return (res?.data ?? []).map(fromApi);
 }
 
-export function inStock(p: Product): boolean {
-  return p.variants.some((v) => v.stock > 0);
+/**
+ * Suggestions « Escolhidos para si » d'un visiteur (identifiant du cookie, null s'il a refusé :
+ * produits populaires). Personnelles : jamais mises en cache.
+ */
+export async function getRecommendations(locale: Locale, visitor: string | null, limit = 12): Promise<Product[]> {
+  if (usingDemoData) return demoProducts.filter(inStock).slice(0, limit);
+  const res = await fetch(`${apiUrl}/recommendations?limit=${limit}`, {
+    headers: { Accept: 'application/json', 'Accept-Language': locale, ...(visitor ? { 'X-Visitor-Id': visitor } : {}) },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`API /recommendations: ${res.status}`);
+  return ((await res.json()) as { data: ApiProduct[] }).data.map(fromApi);
+}
+
+/** Gestes du visiteur (produit vu) ; [forget] efface son historique (cookies refusés). */
+export async function sendEvents(visitor: string, events: { type: 'view' | 'search' | 'cart'; product_id?: number; query?: string }[]): Promise<void> {
+  if (usingDemoData) return;
+  await fetch(`${apiUrl}/events`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Visitor-Id': visitor },
+    body: JSON.stringify({ events }),
+    cache: 'no-store',
+  });
+}
+
+export async function forgetVisitor(visitor: string): Promise<void> {
+  if (usingDemoData) return;
+  await fetch(`${apiUrl}/events`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-Visitor-Id': visitor }, cache: 'no-store' });
 }
 
 /** Délai de livraison dans Bissau, du quartier le plus rapide au plus lent (réglé par l'admin). */

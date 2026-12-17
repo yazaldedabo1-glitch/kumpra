@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Ops\DatabaseBackup;
 use App\Services\PaymentService;
+use App\Services\Recommendations\Recommender;
 use App\Support\Heartbeat;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Inspiring;
@@ -56,3 +57,15 @@ Schedule::call(fn () => Heartbeat::beat())->name('heartbeat')->everyMinute();
 
 // file d'attente : traitée par le cron (pas de processus permanent sur un hébergement mutualisé)
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()->when(fn () => config('queue.default') !== 'sync');
+
+// suggestions de produits : apprend les produits proches chaque heure, efface l'historique trop ancien chaque nuit
+Artisan::command('kumpra:train-recommendations', function (Recommender $recommender) {
+    $this->info($recommender->train().' paire(s) de produits proches apprises.');
+})->purpose('Apprend les produits proches à partir des gestes des clients');
+
+Artisan::command('kumpra:prune-events', function (Recommender $recommender) {
+    $this->info($recommender->prune().' geste(s) ancien(s) effacé(s).');
+})->purpose("Efface l'historique de navigation plus vieux que RECOMMENDATIONS_KEEP_DAYS");
+
+Schedule::command('kumpra:train-recommendations')->hourlyAt(17)->withoutOverlapping();
+Schedule::command('kumpra:prune-events')->dailyAt('02:40');

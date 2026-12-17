@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { htmlLang, isLocale, locales, t } from '@/lib/i18n.ts';
 import { siteUrl } from '@/lib/site.ts';
+import { CookieConsent } from '@/components/CookieConsent.tsx';
 import { themeBootScript } from '@/lib/themes.ts';
 import '../globals.css';
 
@@ -31,7 +32,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={htmlLang[locale]} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
-      <body>{children}</body>
+      <body>{children}<CookieConsent locale={locale} /></body>
     </html>
   );
 }
