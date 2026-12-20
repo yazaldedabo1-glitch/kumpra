@@ -3,6 +3,7 @@ import { api, locale, requireUser } from '@/lib/bo/api.ts';
 import { tb, tf, type BoKey } from '@/lib/bo/i18n.ts';
 import type { Dashboard } from '@/lib/bo/types.ts';
 import { fcfa } from '@/lib/format.ts';
+import { Icon } from '@/components/Icon.tsx';
 import { type Flash, Shell, Stat } from '@/components/bo/Shell.tsx';
 
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -61,9 +62,20 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const maxSales = Math.max(1, ...d.week.map((w) => w.sales));
   const monthly = d.series_unit === 'month';
   const chartTitle = !range ? tb(l, 'week_title') : tb(l, monthly ? 'period_months' : 'period_days');
+  // un libellé sur deux, trois… quand le graphique a beaucoup de barres
+  const labelEvery = Math.max(1, Math.ceil(d.week.length / 10));
+  const hour = new Date().getUTCHours();
+  const greeting = tb(l, hour < 12 ? 'greet_morning' : hour < 19 ? 'greet_afternoon' : 'greet_evening');
+  const firstName = (user.name ?? '').trim().split(/\s+/)[0];
+  const finished = d.today.delivered + d.today.failed;
+  const rate = finished ? Math.round((d.today.delivered / finished) * 100) : null;
 
   return (
-    <Shell user={user} locale={l} area="admin" path="/admin" title={isToday ? tb(l, 'day_title') : dateLabel} flash={query}>
+    <Shell
+      user={user} locale={l} area="admin" path="/admin" flash={query}
+      title={isToday ? (firstName ? `${greeting}, ${firstName}` : greeting) : dateLabel}
+      subtitle={isToday ? `${tb(l, 'day_title')} · ${dateLabel}` : undefined}
+    >
       <div className="bo-period">
         {!range && (
           <span className="bo-period-day">
@@ -90,19 +102,66 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         </details>
       </div>
 
+      <h2>{range ? `${tb(l, 'period_figures')} · ${dateLabel}` : tb(l, 'day_figures')}</h2>
+      <div className="bo-stats">
+        <Stat icon="cart" tone={1} label={tb(l, 'd_orders')} value={d.today.orders} hint={d.today.cancelled ? tf(l, 'd_cancelled', { n: d.today.cancelled }) : undefined} />
+        <Stat icon="trend" tone={2} label={tb(l, 'd_sales')} value={fcfa(d.today.sales)} />
+        <Stat icon="percent" tone={3} label={tb(l, 'd_commission')} value={fcfa(d.today.commission)} />
+        <Stat icon="moto" tone={4} label={tb(l, 'd_fees')} value={fcfa(d.today.delivery_fees)} />
+        <Stat icon="check" tone={1} label={tb(l, 'd_delivered')} value={d.today.delivered} hint={d.today.failed ? tf(l, 'd_failed', { n: d.today.failed }) : undefined} />
+        <Stat icon="cash" tone={2} label={tb(l, 'd_cash')} value={fcfa(d.today.cash_collected)} />
+      </div>
+
+      <div className="bo-dash-grid">
+        <section className="bo-card">
+          <h2>{chartTitle}</h2>
+          <div className="bo-bars" style={{ ['--n' as string]: d.week.length }}>
+            {d.week.map((w, i) => {
+              const label = monthly ? fmt(`${w.date}-15`, { month: 'short' }) : fmt(w.date, !range ? { weekday: 'short' } : d.week.length > 10 ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
+              const full = monthly ? fmt(`${w.date}-15`, { month: 'long', year: 'numeric' }) : fmt(w.date, { weekday: 'short', day: 'numeric', month: 'short' });
+              return (
+                <Link
+                  key={w.date}
+                  href={monthly ? `/admin?de=${w.date}-01&ate=${monthEnd(w.date) < today ? monthEnd(w.date) : today}` : `/admin?dia=${w.date}`}
+                  className={`bo-bar${!range && w.date === d.date ? ' current' : ''}`}
+                  title={`${full} · ${fcfa(w.sales)} · ${tf(l, 'week_orders', { n: w.orders })}`}
+                >
+                  <span className="bo-bar-col"><span style={{ height: `${Math.max(2, Math.round((w.sales / maxSales) * 100))}%` }} /></span>
+                  <span className="bo-bar-label">{i % labelEvery === 0 ? label : '\u00a0'}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="bo-card bo-rate">
+          <h2>{tb(l, 'delivery_rate')}</h2>
+          {rate === null ? <p className="muted">{tb(l, 'delivery_rate_none')}</p> : (
+            <div className="bo-ring" style={{ ['--p' as string]: rate }} role="img" aria-label={`${tb(l, 'delivery_rate')} ${rate}%`}>
+              <span>{rate}%</span>
+            </div>
+          )}
+          <dl className="bo-rate-figures">
+            <div><dt>{tb(l, 'd_delivered')}</dt><dd>{d.today.delivered}</dd></div>
+            <div><dt>{tb(l, 'd_failed_short')}</dt><dd>{d.today.failed}</dd></div>
+            <div><dt>{tb(l, 'd_cash')}</dt><dd>{fcfa(d.today.cash_collected)}</dd></div>
+          </dl>
+        </section>
+      </div>
+
       <h2>{tb(l, 'to_handle')}</h2>
       <div className="bo-stats">
-        <Stat label={tb(l, 'waiting_seller')} value={d.now.waiting_seller} href="/admin/encomendas?status=pending" />
-        <Stat label={tb(l, 'orders_to_assign')} value={d.now.to_assign} href="/admin/encomendas?status=confirmed" alert={d.now.to_assign > 0} />
-        <Stat label={tb(l, 'on_the_way')} value={d.now.on_the_way} href="/admin/estafetas" />
-        <Stat label={tb(l, 'cash_pending')} value={fcfa(d.now.cash_in_hand)} href="/admin/caixa" alert={d.now.cash_in_hand > 0} />
-        <Stat label={tb(l, 'pending_shops')} value={d.now.pending_shops} href="/admin/lojas" alert={d.now.pending_shops > 0} />
-        <Stat label={tb(l, 'pending_products')} value={d.now.pending_products} href="/admin/produtos?estado=pending_review" alert={d.now.pending_products > 0} />
-        <Stat label={tb(l, 'low_reviews')} value={d.now.low_reviews} href="/admin/avaliacoes?notas=baixas" alert={d.now.low_reviews > 0} />
+        <Stat icon="clock" tone={2} label={tb(l, 'waiting_seller')} value={d.now.waiting_seller} href="/admin/encomendas?status=pending" />
+        <Stat icon="box" tone={1} label={tb(l, 'orders_to_assign')} value={d.now.to_assign} href="/admin/encomendas?status=confirmed" alert={d.now.to_assign > 0} />
+        <Stat icon="moto" tone={4} label={tb(l, 'on_the_way')} value={d.now.on_the_way} href="/admin/estafetas" />
+        <Stat icon="cash" tone={2} label={tb(l, 'cash_pending')} value={fcfa(d.now.cash_in_hand)} href="/admin/caixa" alert={d.now.cash_in_hand > 0} />
+        <Stat icon="store" tone={1} label={tb(l, 'pending_shops')} value={d.now.pending_shops} href="/admin/lojas" alert={d.now.pending_shops > 0} />
+        <Stat icon="tag" tone={4} label={tb(l, 'pending_products')} value={d.now.pending_products} href="/admin/produtos?estado=pending_review" alert={d.now.pending_products > 0} />
+        <Stat icon="star" tone={3} label={tb(l, 'low_reviews')} value={d.now.low_reviews} href="/admin/avaliacoes?notas=baixas" alert={d.now.low_reviews > 0} />
       </div>
 
       <section className="bo-card">
-        <h2>{tb(l, 'late_title')}</h2>
+        <h2><Icon name="alert" size={18} className="bo-h-icon" />{tb(l, 'late_title')}</h2>
         {d.late.length === 0 ? <p className="muted">{tb(l, 'late_none')}</p> : (
           <div className="bo-late">
             {d.late.map((o) => (
@@ -114,34 +173,6 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             ))}
           </div>
         )}
-      </section>
-
-      <h2>{range ? `${tb(l, 'period_figures')} · ${dateLabel}` : tb(l, 'day_figures')}</h2>
-      <div className="bo-stats">
-        <Stat label={tb(l, 'd_orders')} value={d.today.orders} hint={d.today.cancelled ? tf(l, 'd_cancelled', { n: d.today.cancelled }) : undefined} />
-        <Stat label={tb(l, 'd_sales')} value={fcfa(d.today.sales)} />
-        <Stat label={tb(l, 'd_commission')} value={fcfa(d.today.commission)} />
-        <Stat label={tb(l, 'd_fees')} value={fcfa(d.today.delivery_fees)} />
-        <Stat label={tb(l, 'd_delivered')} value={d.today.delivered} hint={d.today.failed ? tf(l, 'd_failed', { n: d.today.failed }) : undefined} />
-        <Stat label={tb(l, 'd_cash')} value={fcfa(d.today.cash_collected)} />
-      </div>
-
-      <section className="bo-card">
-        <h2>{chartTitle}</h2>
-        <div className="bo-week">
-          {d.week.map((w) => (
-            <Link
-              key={w.date}
-              href={monthly ? `/admin?de=${w.date}-01&ate=${monthEnd(w.date) < today ? monthEnd(w.date) : today}` : `/admin?dia=${w.date}`}
-              className={`bo-week-row${!range && w.date === d.date ? ' current' : ''}`}
-              style={{ textDecoration: 'none' }}
-            >
-              <span>{monthly ? fmt(`${w.date}-15`, { month: 'long', year: 'numeric' }) : fmt(w.date, { weekday: 'short', day: 'numeric', month: range ? 'short' : undefined })}</span>
-              <span className="bo-week-bar"><span style={{ width: `${Math.round((w.sales / maxSales) * 100)}%` }} /></span>
-              <span className="small">{fcfa(w.sales)} · {tf(l, 'week_orders', { n: w.orders })}</span>
-            </Link>
-          ))}
-        </div>
       </section>
     </Shell>
   );

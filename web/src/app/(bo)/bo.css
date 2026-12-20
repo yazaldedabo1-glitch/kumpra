@@ -284,3 +284,117 @@ input[type=file] { padding: 8px; }
 .bo-contract-text h3 { font-size: 1rem; margin: 1.1em 0 .3em; color: var(--verde, #0f6b4f); }
 .bo-contract-text p, .bo-contract-text li { line-height: 1.5; }
 .bo-contract-text ul { padding-left: 1.2em; margin: 0 0 .6em; }
+
+/* ───────── Administration : style « verre dépoli » (fond en dégradé, cartes translucides) ─────────
+   Les couleurs viennent du thème choisi (--verde, --caju…), donc les 6 thèmes restent valables.
+   --glass-base garde la couleur pleine des cartes du thème ; --surface devient translucide dedans. */
+.bo-shell.glass {
+  --glass-base: var(--surface);
+  --glass-line: color-mix(in srgb, #fff 45%, transparent);
+  --glass-shadow: 0 10px 30px rgba(10, 20, 30, .12);
+  background:
+    radial-gradient(900px 520px at 8% -8%, color-mix(in srgb, var(--verde) 55%, #fff 45%) 0%, transparent 60%),
+    radial-gradient(800px 520px at 100% 0%, color-mix(in srgb, var(--caju) 45%, transparent) 0%, transparent 60%),
+    radial-gradient(900px 700px at 60% 110%, color-mix(in srgb, var(--verde) 70%, #fff 30%) 0%, transparent 65%),
+    linear-gradient(160deg, var(--verde-escuro) 0%, var(--verde) 55%, var(--verde-escuro) 100%);
+}
+[data-theme="noite"] .bo-shell.glass { --glass-line: color-mix(in srgb, #fff 10%, transparent); --glass-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.glass .bo-main {
+  --surface: color-mix(in srgb, var(--glass-base) 72%, transparent);
+  --surface-2: color-mix(in srgb, var(--glass-base) 50%, transparent);
+  margin: 14px 14px 14px 0; padding: 18px 26px 40px; max-width: none; border-radius: 26px;
+  background: color-mix(in srgb, var(--glass-base) 58%, transparent);
+  border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+.glass .bo-card, .glass .bo-stat, .glass .bo-table, .glass .bo-late a, .glass .bo-seg, .glass .bo-period-day, .glass .bo-tabs a, .glass .bo-chip {
+  border-color: var(--glass-line); box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.glass .bo-card, .glass .bo-stat, .glass .bo-table { border-radius: 18px; }
+/* menus déroulants : opaques pour rester lisibles */
+.glass .bo-more-menu, .glass .bo-period-custom form, .glass .theme-menu { background: var(--glass-base); }
+
+/* menu latéral sombre et translucide, groupé par sections */
+.glass .bo-side {
+  background: color-mix(in srgb, var(--verde-escuro) 45%, rgba(0, 0, 0, .35));
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(255, 255, 255, .08); padding: 18px 12px;
+}
+.glass .bo-side nav { gap: 14px; }
+.bo-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.bo-nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; padding: 0 12px 4px; font-weight: 700; }
+.bo-side nav a { display: flex; align-items: center; gap: 10px; }
+.bo-side nav a svg { opacity: .8; flex: none; }
+.glass .bo-side nav a { padding: 8px 12px; font-weight: 500; transition: background .15s; }
+.glass .bo-side nav a.active { background: rgba(255, 255, 255, .16); box-shadow: inset 3px 0 0 var(--caju); font-weight: 700; }
+.glass .bo-side nav a.active svg { opacity: 1; color: var(--caju); }
+
+/* barre du haut : recherche, palette, profil */
+.bo-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.bo-search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--glass-line, var(--linha)); color: var(--cinza); }
+.bo-search input { border: 0; background: transparent; min-height: 38px; padding: 0; font-size: 14px; }
+.bo-search input:focus { border: 0; }
+.bo-search:focus-within { border-color: var(--ink); }
+.bo-topbar .theme-picker { margin-left: auto; }
+.bo-avatar { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 3px 12px 3px 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--glass-line, var(--linha)); }
+.bo-avatar > span:first-child { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; color: var(--on-accent); background: linear-gradient(135deg, var(--caju), var(--caju-escuro)); }
+.bo-avatar-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glass .bo-top h1 { font-size: 28px; margin-bottom: 2px; letter-spacing: -.01em; }
+.bo-subtitle { margin: 0 0 16px; color: var(--cinza); font-size: 14px; }
+.bo-subtitle::first-letter { text-transform: uppercase; }
+.glass .bo-top h1:only-child { margin-bottom: 16px; }
+
+/* cartes de chiffres : pastille d'icône en dégradé, carte qui se soulève au survol */
+.bo-stat { position: relative; }
+.glass .bo-stats { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.glass .bo-stat { padding: 14px 16px 16px; gap: 6px; transition: transform .18s ease, box-shadow .18s ease; }
+.glass a.bo-stat:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(10, 20, 30, .18); border-color: var(--glass-line); }
+.bo-stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 34px; }
+.bo-stat-head .bo-stat-label { padding-top: 2px; line-height: 1.3; }
+.glass .bo-stat-head + .bo-stat-value { font-size: 22px; line-height: 1.15; }
+.bo-stat-icon { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, .15); }
+.bo-stat-icon.t1 { background: linear-gradient(135deg, var(--verde), var(--verde-escuro)); }
+.bo-stat-icon.t2 { background: linear-gradient(135deg, var(--caju), var(--caju-escuro)); color: var(--on-accent); }
+.bo-stat-icon.t3 { background: linear-gradient(135deg, color-mix(in srgb, var(--terra) 80%, #fff), var(--terra)); }
+.bo-stat-icon.t4 { background: linear-gradient(135deg, #5B8DEF, #3558C8); }
+.glass .bo-stat.alert { box-shadow: inset 0 3px 0 var(--caju), var(--glass-shadow); border-color: var(--glass-line); }
+.glass .bo-main > h2 { margin-top: 6px; }
+.bo-h-icon { vertical-align: -3px; margin-right: 6px; color: var(--terra); }
+
+/* graphique en colonnes + anneau du taux de livraison */
+.bo-dash-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 14px; margin-bottom: 18px; }
+.bo-dash-grid .bo-card { margin-bottom: 0; }
+.bo-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(2px, 1vw, 10px); align-items: end; height: 220px; }
+.bo-bar { display: grid; grid-template-rows: 1fr auto; height: 100%; text-decoration: none; color: var(--cinza); gap: 6px; }
+.bo-bar-col { display: flex; align-items: flex-end; height: 100%; border-radius: 10px; background: color-mix(in srgb, var(--verde) 10%, transparent); overflow: hidden; }
+.bo-bar-col span { display: block; width: 100%; border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--verde) 55%, #fff), var(--verde)); transition: filter .15s; }
+.bo-bar:hover .bo-bar-col span { filter: brightness(1.12); }
+.bo-bar.current .bo-bar-col span { background: linear-gradient(180deg, var(--caju), var(--caju-escuro)); }
+.bo-bar.current { color: var(--noite); font-weight: 700; }
+.bo-bar-label { font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-transform: capitalize; }
+.bo-rate { display: flex; flex-direction: column; }
+.bo-ring { --p: 0; width: 150px; aspect-ratio: 1; margin: 8px auto 14px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--verde) calc(var(--p) * 1%), color-mix(in srgb, var(--verde) 14%, transparent) 0); }
+.bo-ring span { width: 76%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--glass-base, var(--surface)); font-size: 28px; font-weight: 800; color: var(--ink-strong); }
+.bo-rate-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: auto 0 0; }
+.bo-rate-figures div { display: grid; gap: 2px; }
+.bo-rate-figures dt { font-size: 11px; color: var(--cinza); }
+.bo-rate-figures dd { margin: 0; font-weight: 800; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) { .glass .bo-stat, .bo-bar-col span { transition: none; } .glass a.bo-stat:hover { transform: none; } }
+@media (max-width: 900px) { .bo-dash-grid { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .bo-shell.glass { grid-template-columns: minmax(0, 1fr); }
+  .glass .bo-side { min-width: 0; }
+  .glass .bo-side nav { overflow-x: auto; }
+  .glass .bo-main { margin: 0 8px 8px; padding: 14px; border-radius: 20px; }
+  .glass .bo-side nav { gap: 2px; }
+  .bo-nav-group { flex-direction: row; }
+  .bo-nav-label, .bo-avatar-name { display: none; }
+  .bo-bars { height: 160px; }
+}
+@media print {
+  .bo-shell.glass { background: none; }
+  .glass .bo-main { margin: 0; border: 0; box-shadow: none; background: none; backdrop-filter: none; }
+}
