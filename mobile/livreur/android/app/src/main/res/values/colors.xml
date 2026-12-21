@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kumpra_verde">#0F6B4F</color>
+    <!-- Fond de l'icône et de l'écran de lancement : jaune pour distinguer l'app livreur. -->
+    <color name="kumpra_icone">#F5B700</color>
 </resources>
