@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kumpra_verde">#0F6B4F</color>
+    <!-- Fond de l'icône et de l'écran de lancement : rouge pour distinguer l'app vendeur. -->
+    <color name="kumpra_icone">#CE1126</color>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône adaptative Android 8+ : sac « k » Kumpra sur fond vert (design/icon.svg). -->
+<!-- Icône adaptative Android 8+ : sac « k » Kumpra sur fond rouge (app vendeur). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/kumpra_verde"/>
+    <background android:drawable="@color/kumpra_icone"/>
     <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
 </adaptive-icon>
